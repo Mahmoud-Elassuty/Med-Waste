@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { render, screen } from '@testing-library/react';
 import { router } from '../routes/router';
@@ -8,7 +9,8 @@ import { RoutePlaceholder } from '../pages/public/RoutePlaceholder';
 describe('router smoke', () => {
   it('renders the home hero and sections in order', () => {
     const memoryRouter = createMemoryRouter([{ path: '/', element: <main><HomePage /></main> }], { initialEntries: ['/'] });
-    const { container } = render(<RouterProvider router={memoryRouter} />);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { container } = render(<QueryClientProvider client={queryClient}><RouterProvider router={memoryRouter} /></QueryClientProvider>);
     expect(screen.getByRole('heading', { level: 1, name: 'MedWaste' })).toBeTruthy();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(Array.from(container.querySelectorAll('main section')).map((section) => section.id)).toEqual([

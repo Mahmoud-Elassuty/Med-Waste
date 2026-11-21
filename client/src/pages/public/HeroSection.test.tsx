@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { AiLauncher, HeroSection } from './HeroSection';
 import { HomePage } from './Home';
 
@@ -15,6 +17,11 @@ function mockMotionPreference(matches: boolean) {
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
   })));
+}
+
+function renderHomePage() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={queryClient}><MemoryRouter><HomePage /></MemoryRouter></QueryClientProvider>);
 }
 
 describe('Home hero', () => {
@@ -43,7 +50,7 @@ describe('Home hero', () => {
 
   it('scrolls each hero action to its matching section and is instant for reduced motion', () => {
     mockMotionPreference(false);
-    const { rerender } = render(<HomePage />);
+    const { rerender } = renderHomePage();
     const ids = ['packages', 'shop', 'waste-guide'];
     const buttons = ['Packages', 'Shop', 'Waste Guide'];
     const scrollMocks = ids.map((id) => {
@@ -56,14 +63,14 @@ describe('Home hero', () => {
     scrollMocks.forEach((scrollIntoView) => expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' }));
 
     mockMotionPreference(true);
-    rerender(<HomePage />);
+    rerender(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><HomePage /></MemoryRouter></QueryClientProvider>);
     fireEvent.click(screen.getByRole('button', { name: 'Packages' }));
     expect(scrollMocks[0]).toHaveBeenLastCalledWith({ behavior: 'instant', block: 'start' });
   });
 
   it('shows exactly one page h1', () => {
     mockMotionPreference(true);
-    render(<HomePage />);
+    renderHomePage();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('heading', { level: 1, name: 'MedWaste' })).toBeInTheDocument();
   });
