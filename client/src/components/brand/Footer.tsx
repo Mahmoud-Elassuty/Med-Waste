@@ -26,7 +26,7 @@ export function Footer({ compact = false }: { compact?: boolean }) {
           ].map(({ icon, label, href }) => <a key={label} href={href} aria-label={label} rel="noopener noreferrer" target="_blank" className="grid h-10 w-10 place-items-center rounded-full border border-white/20 text-white-50 hover:border-signal-500 hover:text-signal-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500"><FontAwesomeIcon icon={icon} aria-hidden="true" /></a>)}
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-8 lg:grid-cols-3">
         <FooterColumn title={t('footerQuickLinks')} links={[[t('navPackages'), '/packages'], [t('navShop'), '/shop'], [t('navWasteGuide'), '/waste-guide'], [t('navAbout'), '/about'], [t('navContact'), '/contact']]} />
         <FooterColumn title={t('footerLegal')} links={[[t('footerTerms'), '/terms'], [t('footerPrivacy'), '/privacy'], [t('footerPolicy'), '/medical-waste-policy'], [t('footerVerify'), '/manifests/verify']]} />
         <div className="grid content-start gap-4"><Eyebrow className="text-signal-500">{t('footerContact')}</Eyebrow><a className="flex items-center gap-2 text-sm text-mist-100 hover:text-white" href={`tel:${t(contactPlaceholders.phone)}`}><FontAwesomeIcon icon={faPhone} aria-hidden="true" />{t(contactPlaceholders.phone)}</a><a className="flex items-center gap-2 text-sm text-mist-100 hover:text-white" href={`mailto:${t(contactPlaceholders.email)}`}><FontAwesomeIcon icon={faEnvelope} aria-hidden="true" />{t(contactPlaceholders.email)}</a><p className="text-xs text-mist-100">{t(contactPlaceholders.hours)}</p></div>

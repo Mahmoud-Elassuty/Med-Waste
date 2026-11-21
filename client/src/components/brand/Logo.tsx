@@ -3,13 +3,14 @@ import { Wordmark } from './Wordmark';
 import { t } from '../../lib/i18n';
 
 export type LogoVariant = 'primary' | 'reverse';
-export type LogoSize = 'sm' | 'md' | 'lg';
+export type LogoSize = 'sm' | 'md' | 'lg' | 'responsive';
 export type LogoTone = 'onLight' | 'onDark';
 
 const dimensions: Record<LogoSize, { mark: string; word: string }> = {
   sm: { mark: 'h-8 w-8', word: 'text-xl' },
   md: { mark: 'h-[46px] w-[46px]', word: 'text-[25px]' },
   lg: { mark: 'h-14 w-14', word: 'text-4xl' },
+  responsive: { mark: 'h-8 w-8 sm:h-[46px] sm:w-[46px]', word: 'text-xl sm:text-[25px]' },
 };
 
 /** Brand lockup for light/dark surfaces, plus the section 01 reverse card. */

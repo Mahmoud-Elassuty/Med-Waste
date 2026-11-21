@@ -6,10 +6,11 @@ import { HomePage } from '../pages/public/Home';
 import { RoutePlaceholder } from '../pages/public/RoutePlaceholder';
 
 describe('router smoke', () => {
-  it('renders the empty home section skeleton in order', () => {
+  it('renders the home hero and sections in order', () => {
     const memoryRouter = createMemoryRouter([{ path: '/', element: <main><HomePage /></main> }], { initialEntries: ['/'] });
     const { container } = render(<RouterProvider router={memoryRouter} />);
-    expect(screen.getByRole('heading', { name: 'MedWaste home' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'MedWaste' })).toBeTruthy();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(Array.from(container.querySelectorAll('main section')).map((section) => section.id)).toEqual([
       'top', 'packages', 'shop', 'waste-guide', 'partners', 'cta',
     ]);
@@ -27,9 +28,11 @@ describe('router smoke', () => {
   });
 
   it('registers every requested public placeholder path and a catch-all', () => {
-    const paths = router.routes[0]?.children?.map((route) => route.path);
+    const children = router.routes[0]?.children;
+    const paths = children?.map((route) => route.path);
     expect(paths).toEqual(expect.arrayContaining([
       '/packages', '/shop', '/waste-guide', '/waste-guide/:key', '/about', '/contact', '/login', '/register', '*',
     ]));
+    expect(children?.find((route) => route.path === '/')?.handle).toEqual({ hero: true });
   });
 });

@@ -1,4 +1,5 @@
-import { CtaSection, HeroSection, PackagesSection, PartnersSection, ShopSection, WasteGuideSection } from './HomeSections';
+import { AiLauncher, HeroSection } from './HeroSection';
+import { CtaSection, PackagesSection, PartnersSection, ShopSection, WasteGuideSection } from './HomeSections';
 
 export function HomePage() {
   return <>
@@ -8,5 +9,6 @@ export function HomePage() {
     <WasteGuideSection />
     <PartnersSection />
     <CtaSection />
+    <AiLauncher />
   </>;
 }

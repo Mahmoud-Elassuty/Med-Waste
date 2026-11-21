@@ -1,19 +1,15 @@
 import { t } from '../../lib/i18n';
 
-export function HeroSection() {
-  return <section id="top" aria-labelledby="home-hero-heading"><h1 id="home-hero-heading" className="sr-only">{t('homeHeroHeading')}</h1></section>;
-}
-
 export function PackagesSection() {
-  return <section id="packages" aria-labelledby="home-packages-heading"><h2 id="home-packages-heading" className="sr-only">{t('homePackagesHeading')}</h2></section>;
+  return <section id="packages" aria-labelledby="home-packages-heading" className="scroll-mt-20"><h2 id="home-packages-heading" className="sr-only">{t('homePackagesHeading')}</h2></section>;
 }
 
 export function ShopSection() {
-  return <section id="shop" aria-labelledby="home-shop-heading"><h2 id="home-shop-heading" className="sr-only">{t('homeShopHeading')}</h2></section>;
+  return <section id="shop" aria-labelledby="home-shop-heading" className="scroll-mt-20"><h2 id="home-shop-heading" className="sr-only">{t('homeShopHeading')}</h2></section>;
 }
 
 export function WasteGuideSection() {
-  return <section id="waste-guide" aria-labelledby="home-waste-guide-heading"><h2 id="home-waste-guide-heading" className="sr-only">{t('homeWasteGuideHeading')}</h2></section>;
+  return <section id="waste-guide" aria-labelledby="home-waste-guide-heading" className="scroll-mt-20"><h2 id="home-waste-guide-heading" className="sr-only">{t('homeWasteGuideHeading')}</h2></section>;
 }
 
 export function PartnersSection() {

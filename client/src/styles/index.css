@@ -6,6 +6,8 @@
 *, *::before, *::after { box-sizing: border-box; }
 body { @apply bg-white-50 text-ink-900; }
 :focus-visible { outline: 3px solid theme('colors.signal.500'); outline-offset: 3px; box-shadow: 0 0 0 2px theme('colors.ink.900'); }
+.hazard-divider { background: repeating-linear-gradient(135deg, theme('colors.signal.500') 0 12px, theme('colors.ink.900') 12px 24px); }
+.ai-launcher { right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }

@@ -2,4 +2,5 @@
 
 interface ImportMetaEnv {
   readonly VITE_DATA_SOURCE?: 'local' | 'api';
+  readonly VITE_FEATURE_AI?: string;
 }

@@ -40,13 +40,13 @@ export function Navbar({ variant = 'public', hasHero = false, cartCount: provide
   const foreground = solid ? 'text-teal-700' : 'text-white';
   const linkClasses = `rounded px-1 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors hover:text-signal-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 ${foreground}`;
   const navLinks = items.map((item) => <NavLink key={item.to} to={item.to} aria-current={pathname === item.to ? 'page' : undefined} className={({ isActive }) => `${linkClasses} ${isActive ? 'border-b-2 border-signal-500' : ''}`}>{t(item.label)}</NavLink>);
-  return <div className={hasHero ? 'absolute inset-x-0 top-0 z-40' : 'sticky top-0 z-40'}>
+  return <div className={hasHero ? 'fixed inset-x-0 top-0 z-40' : 'sticky top-0 z-40'}>
     <a href="#main-content" className="sr-only z-[60] rounded-full bg-signal-500 px-4 py-2 font-semibold text-ink-900 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">{t('navSkip')}</a>
     <header className={`min-h-20 border-b border-transparent transition-colors duration-200 motion-reduce:transition-none ${solid ? 'border-mist-100 bg-white shadow-sm' : 'bg-ink-900/25 backdrop-blur-sm'}`} data-nav-state={solid ? 'solid' : 'transparent'}>
       <Container className="flex min-h-20 items-center justify-between gap-3">
-        <Link to={variant === 'customer' ? '/app/dashboard' : '/'} aria-label={t('appName')} className="shrink-0"><Logo tone={solid ? 'onLight' : 'onDark'} size="md" /></Link>
+        <Link to={variant === 'customer' ? '/app/dashboard' : '/'} aria-label={t('appName')} className="shrink-0"><Logo tone={solid ? 'onLight' : 'onDark'} size="responsive" /></Link>
         <nav aria-label={variant === 'customer' ? t('navCustomer') : t('navPrimary')} className="hidden items-center gap-4 lg:flex">{navLinks}</nav>
-        {variant === 'public' ? <div className="hidden items-center gap-4 md:flex"><Link className={linkClasses} to="/login">{t('navLogin')}</Link><Button size="sm" to="/app/dashboard">{t('navGetStarted')}</Button></div> : <div className="flex items-center gap-1.5">
+        {variant === 'public' ? <div className="hidden items-center gap-4 lg:flex"><Link className={linkClasses} to="/login">{t('navLogin')}</Link><Button size="sm" to="/app/dashboard">{t('navGetStarted')}</Button></div> : <div className="flex items-center gap-1.5">
           <IconLink to="/app/cart" label={t('navCart')} icon={faCartShopping} count={cartCount} dark={!solid} />
           <IconLink to="/app/notifications" label={t('navNotifications')} icon={faBell} count={unreadCount} dark={!solid} />
           <details className="relative hidden sm:block"><summary className={`${linkClasses} flex cursor-pointer list-none items-center gap-2`}><FontAwesomeIcon icon={faUser} aria-hidden="true" />{user?.name ?? t('navAccount')}</summary><div className="absolute right-0 top-full mt-2 grid min-w-44 gap-1 rounded-2xl border border-mist-100 bg-white p-2 text-ink-900 shadow-lg"><span className="px-3 py-2 text-xs text-slate-500">{user?.name ?? t('navAccount')}</span><Link to="/app/settings" className="rounded-xl px-3 py-2 text-sm hover:bg-mist-100">{t('navSettings')}</Link></div></details>

@@ -23,7 +23,7 @@ const lazyRoute = (Component: LazyExoticComponent<ComponentType>) => <Suspense f
 
 export const router = createBrowserRouter([
   { element: lazyRoute(PublicLayout), children: [
-    { path: '/', element: lazyRoute(HomePage) },
+    { path: '/', element: lazyRoute(HomePage), handle: { hero: true } },
     { path: '/styleguide', element: lazyRoute(Styleguide) },
     { path: '/packages', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'navPackages' } },
     { path: '/shop', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'navShop' } },
