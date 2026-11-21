@@ -66,10 +66,9 @@ export function Styleguide() {
     </Container>
 
     <section className="border-y border-mist-100 bg-white py-12 sm:py-16">
-      <Container><Eyebrow>02 / {t('sectionNav')}</Eyebrow><h2 className="mb-6 mt-3 font-display text-3xl">{t('navTransparent')}</h2>
-        <div className="relative min-h-24 overflow-hidden rounded-2xl bg-ink-900"><div className="absolute inset-0 bg-ink-900" /><Navbar hasHero previewState="transparent" /></div>
-        <div className="mt-4 overflow-hidden rounded-2xl border border-mist-100 bg-white"><Navbar previewState="solid" /></div>
-        <p className="mt-3 text-xs text-slate-500">{t('navSolid')} · {t('stateFocus')}</p>
+      <Container><Eyebrow>02 / {t('sectionNav')}</Eyebrow><h2 className="mb-6 mt-3 font-display text-3xl">{t('sectionNav')}</h2>
+        <div className="overflow-hidden rounded-2xl border border-mist-100 bg-white"><Navbar isAuthenticated={false} cartCount={0} /></div>
+        <p className="mt-3 text-xs text-slate-500">{t('stateFocus')}</p>
       </Container>
     </section>
 

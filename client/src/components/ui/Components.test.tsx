@@ -1,10 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
 import { Button } from './Button';
 import { Modal } from './Modal';
-import { Navbar } from '../brand/Navbar';
 import { StatusChip, WasteChip, RiskBadge } from './Chips';
 import { Table } from './Table';
 
@@ -42,16 +40,6 @@ describe('shared UI foundations', () => {
     expect(screen.getByText('On the way')).toBeInTheDocument();
     expect(screen.getByText('Sharps')).toBeInTheDocument();
     expect(screen.getByText('High risk')).toBeInTheDocument();
-  });
-
-  it('navbar transitions from transparent to solid after 80px', () => {
-    let scrollY = 0;
-    Object.defineProperty(window, 'scrollY', { configurable: true, get: () => scrollY });
-    render(<MemoryRouter><Navbar hasHero /></MemoryRouter>);
-    expect(document.querySelector('header')).toHaveAttribute('data-nav-state', 'transparent');
-    scrollY = 81;
-    fireEvent.scroll(window);
-    expect(document.querySelector('header')).toHaveAttribute('data-nav-state', 'solid');
   });
 
   it('table renders empty and loading states', () => {
