@@ -1,0 +1,73 @@
+import { wasteTypeDTOArraySchema, type WasteTypeDTO } from '@medwaste/shared';
+
+// CONTENT REVIEW REQUIRED before launch
+const wasteTypeContent: WasteTypeDTO[] = [
+  {
+    key: 'infectious',
+    name: 'Infectious waste',
+    color: 'pending-content-review',
+    containerColor: 'pending-content-review',
+    containerLabel: 'Labeled infectious waste bag',
+    risk: 'high',
+    description: 'Waste that may have been in contact with infectious material.',
+    handling: 'Keep it in a closed, labeled container and avoid compressing it by hand.',
+    suggestedProducts: ['MW-DEMO-BAG-001'],
+  },
+  {
+    key: 'sharps',
+    name: 'Sharps waste',
+    color: 'pending-content-review',
+    containerColor: 'pending-content-review',
+    containerLabel: 'Rigid sharps container',
+    risk: 'high',
+    description: 'Needles and other items with a sharp edge or point.',
+    handling: 'Place items directly into a rigid container and do not overfill it.',
+    suggestedProducts: ['MW-DEMO-SHARP-001'],
+  },
+  {
+    key: 'pathological',
+    name: 'Pathological waste',
+    color: 'pending-content-review',
+    containerColor: 'pending-content-review',
+    containerLabel: 'Sealed labeled container',
+    risk: 'high',
+    description: 'Tissue or specimen waste from clinical activity.',
+    handling: 'Keep it separate in a sealed, clearly labeled container.',
+    suggestedProducts: [],
+  },
+  {
+    key: 'pharmaceutical',
+    name: 'Pharmaceutical waste',
+    color: 'pending-content-review',
+    containerColor: 'pending-content-review',
+    containerLabel: 'Labeled pharmaceutical container',
+    risk: 'medium',
+    description: 'Unused or discarded medicines and related materials.',
+    handling: 'Keep it in a closed, labeled container, separate from other streams.',
+    suggestedProducts: [],
+  },
+  {
+    key: 'chemical',
+    name: 'Chemical waste',
+    color: 'pending-content-review',
+    containerColor: 'pending-content-review',
+    containerLabel: 'Closed labeled chemical container',
+    risk: 'high',
+    description: 'Discarded chemical materials from facility activities.',
+    handling: 'Keep containers closed and labeled; do not combine unknown materials.',
+    suggestedProducts: [],
+  },
+  {
+    key: 'general',
+    name: 'General waste',
+    color: 'pending-content-review',
+    containerColor: 'pending-content-review',
+    containerLabel: 'General waste bag',
+    risk: 'low',
+    description: 'Routine non-clinical waste kept separate from other streams.',
+    handling: 'Keep it separate from clinical waste streams.',
+    suggestedProducts: [],
+  },
+];
+
+export const wasteTypes: WasteTypeDTO[] = wasteTypeDTOArraySchema.parse(wasteTypeContent);
