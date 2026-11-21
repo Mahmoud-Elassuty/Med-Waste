@@ -7,6 +7,7 @@
 - Verify before launch: `claim_homeShopCertifiedSupplies` (“Certified supplies”). Confirm the certification claim and scope.
 - Verify before launch: `claim_homeShopMinistryCompliant` (“Ministry-compliant”). Confirm the ministry-compliance claim and scope.
 - Verify before launch: `claim_homeShop48HourDelivery` (“within 48 hours”). Confirm the delivery estimate and service area.
+- Verify before launch: `claim_homePartnersEyebrow` (“Trusted by healthcare facilities”). Confirm that the displayed partners approve this endorsement.
 
 ## Placeholders
 

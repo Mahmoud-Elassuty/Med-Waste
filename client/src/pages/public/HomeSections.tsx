@@ -5,6 +5,7 @@ import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import { faArrowRight, faBagShopping, faBoxOpen, faCheck, faPlus, faRotateRight, faTruck, faWeightHanging } from '@fortawesome/free-solid-svg-icons';
 import { weekdayLabels, type ProductCategory, type WasteType } from '@medwaste/shared';
 import type { PackageDTO, ProductPublicDTO } from '@medwaste/shared';
+import { partners as partnerData, type Partner } from '../../content/partners';
 import { useFeaturedProducts, usePackages } from '../../hooks';
 import { cartStore } from '../../lib/cart';
 import { formatMoney, pluralize } from '../../lib/format';
@@ -288,12 +289,24 @@ function FeatureTile({ icon, tone }: { icon: IconProp; tone: 'teal' | 'signal' }
   </div>;
 }
 
-export function WasteGuideSection() {
-  return <section id="waste-guide" aria-labelledby="home-waste-guide-heading" className="scroll-mt-20"><h2 id="home-waste-guide-heading" className="sr-only">{t('homeWasteGuideHeading')}</h2></section>;
-}
+export function PartnersSection({ partners = partnerData }: { partners?: Partner[] }) {
+  const approvedPartners = partners.filter((partner) => partner.approved);
+  if (approvedPartners.length === 0) return null;
 
-export function PartnersSection() {
-  return <section id="partners" aria-labelledby="home-partners-heading"><h2 id="home-partners-heading" className="sr-only">{t('homePartnersHeading')}</h2></section>;
+  return <section id="partners" aria-label={t('claim_homePartnersEyebrow')} className="bg-white py-14 sm:py-16">
+    <Container>
+      <Eyebrow className="mb-6 text-center">{t('claim_homePartnersEyebrow')}</Eyebrow>
+      <ul className="grid grid-cols-2 overflow-hidden rounded-2xl border border-mist-100 sm:grid-cols-3 lg:grid-cols-5">
+        {approvedPartners.map((partner, index) => <li key={`${partner.name}-${index}`} className="flex min-h-20 items-center justify-center border-b border-r border-mist-100 px-4 py-5 last:border-r-0 sm:min-h-24">
+          {partner.url
+            ? <a href={partner.url} className="grid min-h-10 place-items-center rounded text-center text-sm font-semibold text-slate-500 transition-colors hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">{partner.logoUrl ? <img src={partner.logoUrl} alt={partner.name} width={160} height={48} loading="lazy" decoding="async" className="max-h-12 max-w-full object-contain" /> : partner.name}</a>
+            : partner.logoUrl
+              ? <img src={partner.logoUrl} alt={partner.name} width={160} height={48} loading="lazy" decoding="async" className="max-h-12 max-w-full object-contain" />
+              : <span className="text-center text-sm font-semibold text-slate-500">{partner.name}</span>}
+        </li>)}
+      </ul>
+    </Container>
+  </section>;
 }
 
 export function CtaSection() {

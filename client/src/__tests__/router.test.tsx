@@ -7,14 +7,15 @@ import { HomePage } from '../pages/public/Home';
 import { RoutePlaceholder } from '../pages/public/RoutePlaceholder';
 
 describe('router smoke', () => {
-  it('renders the home hero and sections in order', () => {
+  it('renders the home hero and sections in order', async () => {
     const memoryRouter = createMemoryRouter([{ path: '/', element: <main><HomePage /></main> }], { initialEntries: ['/'] });
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const { container } = render(<QueryClientProvider client={queryClient}><RouterProvider router={memoryRouter} /></QueryClientProvider>);
     expect(screen.getByRole('heading', { level: 1, name: 'MedWaste' })).toBeTruthy();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    await screen.findByRole('heading', { level: 2, name: 'Know your waste. Handle it safely.' }, { timeout: 5000 });
     expect(Array.from(container.querySelectorAll('main section')).map((section) => section.id)).toEqual([
-      'top', 'packages', 'shop', 'waste-guide', 'partners', 'cta',
+      'top', 'packages', 'shop', 'waste-guide', 'cta',
     ]);
   });
 

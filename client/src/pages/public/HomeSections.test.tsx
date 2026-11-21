@@ -10,7 +10,7 @@ import { products } from '../../content/products';
 import { packages } from '../../content/packages';
 import { cartStore, useCartCount } from '../../lib/cart';
 import { formatMoney } from '../../lib/format';
-import { PackagesSection, ShopSection } from './HomeSections';
+import { PackagesSection, PartnersSection, ShopSection } from './HomeSections';
 
 function createQueryClient() {
   return new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity, gcTime: Infinity } } });
@@ -35,6 +35,20 @@ afterEach(() => {
 beforeEach(() => cartStore.clear());
 
 describe('Home packages and shop sections', () => {
+  it('renders no Partners section when the approved list is empty', () => {
+    const { container } = render(<PartnersSection partners={[]} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('renders only approved partner names or logos with optional links', () => {
+    render(<PartnersSection partners={[
+      { name: 'Approved Clinic', logoUrl: '/partners/approved.svg', url: 'https://example.test', approved: true },
+    ]} />);
+    expect(screen.getByRole('region', { name: 'Trusted by healthcare facilities' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Approved Clinic' })).toHaveAttribute('src', '/partners/approved.svg');
+    expect(screen.getByRole('link', { name: 'Approved Clinic' })).toHaveAttribute('href', 'https://example.test');
+  });
+
   it('renders three local plans, exactly one popular chip, and Saturday-first evenly selected days', async () => {
     renderSection(<PackagesSection />);
     const cards = await screen.findAllByTestId('package-card');

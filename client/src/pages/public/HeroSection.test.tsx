@@ -50,8 +50,9 @@ describe('Home hero', () => {
 
   it('scrolls each hero action to its matching section and is instant for reduced motion', () => {
     mockMotionPreference(false);
-    const { rerender } = renderHomePage();
     const ids = ['packages', 'shop', 'waste-guide'];
+    const targets = ids.map((id) => <section key={id} id={id} />);
+    const { rerender } = render(<><HeroSection />{targets}</>);
     const buttons = ['Packages', 'Shop', 'Waste Guide'];
     const scrollMocks = ids.map((id) => {
       const target = document.getElementById(id)!;
@@ -63,7 +64,7 @@ describe('Home hero', () => {
     scrollMocks.forEach((scrollIntoView) => expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' }));
 
     mockMotionPreference(true);
-    rerender(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><HomePage /></MemoryRouter></QueryClientProvider>);
+    rerender(<><HeroSection />{targets}</>);
     fireEvent.click(screen.getByRole('button', { name: 'Packages' }));
     expect(scrollMocks[0]).toHaveBeenLastCalledWith({ behavior: 'instant', block: 'start' });
   });
