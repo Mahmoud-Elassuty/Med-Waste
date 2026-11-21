@@ -15,6 +15,10 @@ describe('validated local content', () => {
     expect(wasteTypeDTOArraySchema.safeParse(wasteTypes).success).toBe(true);
   });
 
+  it('gives every demo product a positive price and stock quantity', () => {
+    expect(products.every((product) => product.price > 0 && product.stock > 0)).toBe(true);
+  });
+
   it('rejects invalid package prices, product stock, and waste risk values', () => {
     expect(packageDTOArraySchema.safeParse([{ ...packages[0], priceMonthly: '1450' }]).success).toBe(false);
     expect(productPublicDTOArraySchema.safeParse([{ ...products[0], stock: -1 }]).success).toBe(false);

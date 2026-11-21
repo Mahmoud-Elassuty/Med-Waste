@@ -4,34 +4,34 @@ import { productPublicDTOArraySchema, type ProductPublicDTO } from '@medwaste/sh
 const productContent: ProductPublicDTO[] = [
   {
     sku: 'MW-DEMO-SHARP-001',
-    name: 'Sharps container',
+    name: '5L Yellow Biohazard Sharps Container',
     slug: 'sharps-container',
     category: 'containers',
     wasteTypes: ['sharps'],
-    price: 0, // PLACEHOLDER: price pending confirmation.
-    stock: 0, // PLACEHOLDER: inventory not provided.
+    price: 185,
+    stock: 25,
     images: [], // PLACEHOLDER: product photography needed.
     description: 'A rigid container for collecting sharps.',
   },
   {
     sku: 'MW-DEMO-BAG-001',
-    name: 'Red infectious waste bags',
+    name: 'Heavy-Duty Red Infectious Bags (50 pcs)',
     slug: 'red-infectious-waste-bags',
     category: 'bags',
     wasteTypes: ['infectious'],
-    price: 0, // PLACEHOLDER: price pending confirmation.
-    stock: 0, // PLACEHOLDER: inventory not provided.
+    price: 320,
+    stock: 25,
     images: [], // PLACEHOLDER: product photography needed.
     description: 'Bags for collecting infectious waste.',
   },
   {
     sku: 'MW-DEMO-LABEL-001',
-    name: 'Waste warning labels',
+    name: 'Autoclave Biohazard Warning Labels (500 pcs)',
     slug: 'waste-warning-labels',
     category: 'labels',
-    wasteTypes: ['infectious', 'sharps', 'pathological', 'pharmaceutical', 'chemical'],
-    price: 0, // PLACEHOLDER: price pending confirmation.
-    stock: 0, // PLACEHOLDER: inventory not provided.
+    wasteTypes: [],
+    price: 240,
+    stock: 25,
     images: [], // PLACEHOLDER: product photography needed.
     description: 'Labels for identifying waste containers.',
   },
