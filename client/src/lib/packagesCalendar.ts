@@ -1,4 +1,17 @@
-import { WEEK_START } from '@medwaste/shared';
+import { WEEK_START, type PackageDTO } from '@medwaste/shared';
+
+const weekdayOrder = Array.from({ length: 7 }, (_, offset) => (WEEK_START + offset) % 7);
+
+/** Uses the configured schedule, or a balanced Saturday-first illustration for API data without one. */
+export function getPackagePickupWeekdays(plan: PackageDTO): number[] {
+  const configuredWeekdays = plan.pickupWeekdays;
+  if (configuredWeekdays) return weekdayOrder.filter((day) => configuredWeekdays.includes(day));
+
+  const count = Math.min(weekdayOrder.length, Math.max(0, plan.pickupsPerWeek));
+  if (count === 0) return [];
+  const selectedIndexes = new Set(Array.from({ length: count }, (_, index) => Math.floor(index * weekdayOrder.length / count)));
+  return weekdayOrder.filter((_, index) => selectedIndexes.has(index));
+}
 
 export interface CalendarDay {
   date: number;

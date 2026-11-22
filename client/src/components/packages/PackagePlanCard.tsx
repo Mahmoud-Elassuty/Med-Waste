@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { WEEK_START, weekdayLabels, type PackageDTO } from '@medwaste/shared';
 import { formatMoney, pluralize } from '../../lib/format';
 import { t, type TranslationKey } from '../../lib/i18n';
+import { getPackagePickupWeekdays } from '../../lib/packagesCalendar';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Eyebrow } from '../ui/Eyebrow';
@@ -30,15 +31,8 @@ export function PackagePlanCard({ plan, variant }: PackagePlanCardProps) {
   return variant === 'home' ? <HomePlanCard plan={plan} /> : <DetailedPlanCard plan={plan} />;
 }
 
-function getPickupWeekdays(plan: PackageDTO): number[] {
-  if (plan.pickupWeekdays) return weekdayOrder.filter((day) => plan.pickupWeekdays!.includes(day));
-  const count = Math.min(weekdayOrder.length, Math.max(0, plan.pickupsPerWeek));
-  const selectedIndexes = new Set(Array.from({ length: count }, (_, index) => Math.floor(index * weekdayOrder.length / count)));
-  return weekdayOrder.filter((_, index) => selectedIndexes.has(index));
-}
-
 function HomePlanCard({ plan }: { plan: PackageDTO }) {
-  const selectedWeekdays = getPickupWeekdays(plan);
+  const selectedWeekdays = getPackagePickupWeekdays(plan);
   const selectedIndexes = new Set(selectedWeekdays.map((day) => weekdayOrder.indexOf(day)));
   const pickupNames = selectedWeekdays.map((day) => t(weekdayNameKeys[day]!)).join(', ') || t('packagesNoPickupDays');
   const audience = plan.audience ?? plan.name;
@@ -89,7 +83,7 @@ function HomePlanCard({ plan }: { plan: PackageDTO }) {
 }
 
 function DetailedPlanCard({ plan }: { plan: PackageDTO }) {
-  const selectedWeekdays = getPickupWeekdays(plan);
+  const selectedWeekdays = getPackagePickupWeekdays(plan);
   const pickupNames = selectedWeekdays.map((day) => t(weekdayNameKeys[day]!)).join(', ') || t('packagesNoPickupDays');
   const cardStyle = plan.isPopular
     ? 'border-ink-900 bg-ink-900 text-white shadow-xl ring-1 ring-ink-900/5 lg:-my-4 lg:py-2'

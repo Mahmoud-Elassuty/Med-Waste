@@ -4,12 +4,13 @@
 
 - Added the `/packages` body with query-backed plan data, three subscription cards, a Saturday-first current-month pickup calendar, expected-weight slider, cost estimate, custom-plan CTA, three-step strip, and feature-flagged assistant link.
 - Added a shared `PackagePlanCard` with compact Home and full detail variants. Both surfaces now share the same audience/popular treatment, pickup-weekday data, tokens, and card hover behavior.
+- Centralized the Saturday-first illustrative pickup schedule so the Home cards, detail cards, and calendar preview stay consistent when API data omits optional weekdays.
 - Added a consistent left-aligned `Breadcrumbs` component. The duplicate `PACKAGES` eyebrow was removed; the Home / Packages breadcrumb remains.
 - Added subtle lift and shadow feedback to enabled buttons, with reduced-motion handling.
 - Added the package-manifest claim to `docs/CONTENT_TODO.md` for verification before launch.
 - Added pricing/calendar unit tests and page tests for plan selection, Home deep links, retry/loading/empty/error states, and axe accessibility.
 - Captured the page at 360, 768, 1024, 1280, and 1536 px and the Home package cards at 360 and 1280 px in `.scratch/packages/`; measured no horizontal overflow at any width.
-- Final gates passed: `npm run lint`, `npm run typecheck`, `npm test` (20 files / 90 tests), and `npm run build`.
+- Final gates passed after the shared weekday fallback: `npm run lint`, `npm run typecheck`, `npm test` (20 files / 91 tests), and `npm run build`.
 
 ## In progress
 

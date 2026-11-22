@@ -12,7 +12,7 @@ import {
 import { WEEK_START, weekdayLabels, type PackageDTO } from '@medwaste/shared';
 import { t } from '../../lib/i18n';
 import { usePackages } from '../../hooks';
-import { formatMonthTitle, buildMonthGrid, countMonthlyPickups } from '../../lib/packagesCalendar';
+import { formatMonthTitle, buildMonthGrid, countMonthlyPickups, getPackagePickupWeekdays } from '../../lib/packagesCalendar';
 import { calculateEstimatedMonthlyCost } from '../../lib/pricing';
 import { PackagePlanCard } from '../../components/packages/PackagePlanCard';
 import { Button } from '../../components/ui/Button';
@@ -61,7 +61,7 @@ export function PackagesPage({ now: injectedNow }: { now?: Date }) {
   const effectiveLoading = forcedState === 'loading' || (forcedState !== 'empty' && forcedState !== 'error' && isLoading);
   const effectiveError = forcedState === 'error' || (forcedState !== 'loading' && forcedState !== 'empty' && isError);
   const effectiveEmpty = forcedState === 'empty' || (!effectiveLoading && !effectiveError && sortedPlans.length === 0);
-  const pickupWeekdays = selectedPlan?.pickupWeekdays ?? [];
+  const pickupWeekdays = selectedPlan ? getPackagePickupWeekdays(selectedPlan) : [];
   const calendar = selectedPlan ? buildMonthGrid(currentMonth, pickupWeekdays) : [];
   const monthlyPickupCount = selectedPlan ? countMonthlyPickups(currentMonth, pickupWeekdays) : 0;
   const overage = selectedPlan ? Math.max(0, expectedKg - selectedPlan.includedKgPerMonth) : 0;
