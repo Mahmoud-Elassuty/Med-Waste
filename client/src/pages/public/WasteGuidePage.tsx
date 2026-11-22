@@ -8,11 +8,12 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { t, type TranslationKey } from '../../lib/i18n';
 import { useWasteTypes } from '../../hooks';
 
-const WASTE_STREAMS: Record<WasteType, { image: string; altKey: TranslationKey; nameKey: TranslationKey; tint: string; dot: string; border: string }> = {
+const WASTE_STREAMS: Record<WasteType, { image: string; altKey: TranslationKey; nameKey: TranslationKey; captionKey: TranslationKey; tint: string; dot: string; border: string }> = {
   infectious: {
     image: '/waste-guide/infectious.jpg',
     altKey: 'wasteGuideInfectiousImageAlt',
     nameKey: 'wasteGuideInfectious',
+    captionKey: 'wasteGuideInfectiousCaption',
     tint: 'bg-waste-infectious/60',
     dot: 'bg-waste-infectious',
     border: 'border-waste-infectious',
@@ -21,6 +22,7 @@ const WASTE_STREAMS: Record<WasteType, { image: string; altKey: TranslationKey; 
     image: '/waste-guide/sharps.jpg',
     altKey: 'wasteGuideSharpsImageAlt',
     nameKey: 'wasteGuideSharps',
+    captionKey: 'wasteGuideSharpsCaption',
     tint: 'bg-waste-sharps/60',
     dot: 'bg-waste-sharps',
     border: 'border-waste-sharps',
@@ -29,6 +31,7 @@ const WASTE_STREAMS: Record<WasteType, { image: string; altKey: TranslationKey; 
     image: '/waste-guide/pathological.jpg',
     altKey: 'wasteGuidePathologicalImageAlt',
     nameKey: 'wasteGuidePathological',
+    captionKey: 'wasteGuidePathologicalCaption',
     tint: 'bg-waste-pathological/60',
     dot: 'bg-waste-pathological',
     border: 'border-waste-pathological',
@@ -37,6 +40,7 @@ const WASTE_STREAMS: Record<WasteType, { image: string; altKey: TranslationKey; 
     image: '/waste-guide/pharmaceutical.jpg',
     altKey: 'wasteGuidePharmaceuticalImageAlt',
     nameKey: 'wasteGuidePharmaceutical',
+    captionKey: 'wasteGuidePharmaceuticalCaption',
     tint: 'bg-waste-pharmaceutical/60',
     dot: 'bg-waste-pharmaceutical',
     border: 'border-waste-pharmaceutical',
@@ -45,6 +49,7 @@ const WASTE_STREAMS: Record<WasteType, { image: string; altKey: TranslationKey; 
     image: '/waste-guide/chemical.jpg',
     altKey: 'wasteGuideChemicalImageAlt',
     nameKey: 'wasteGuideChemical',
+    captionKey: 'wasteGuideChemicalCaption',
     tint: 'bg-waste-chemical/60',
     dot: 'bg-waste-chemical',
     border: 'border-waste-chemical',
@@ -53,6 +58,7 @@ const WASTE_STREAMS: Record<WasteType, { image: string; altKey: TranslationKey; 
     image: '/waste-guide/general.jpg',
     altKey: 'wasteGuideGeneralImageAlt',
     nameKey: 'wasteGuideGeneral',
+    captionKey: 'wasteGuideGeneralCaption',
     tint: 'bg-waste-general/60',
     dot: 'bg-waste-general',
     border: 'border-waste-general',
@@ -114,7 +120,7 @@ function WasteGuidePanel({ wasteType, index }: { wasteType: WasteTypeDTO; index:
     aria-label={`${t(stream.nameKey)}. ${t('wasteGuideExploreStream')}`}
     data-testid="waste-guide-page-panel"
     data-waste-key={wasteType.key}
-    className={`group relative isolate flex min-h-[210px] flex-1 flex-col justify-between overflow-hidden border-t-4 bg-ink-900 p-6 text-white transition-[flex] duration-500 ease-out focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 lg:h-full lg:min-h-0 lg:basis-0 lg:hover:flex-[1.75] lg:focus-visible:flex-[1.75] motion-reduce:transition-none sm:p-7 ${stream.border}`}
+    className={`group relative isolate flex min-h-[210px] flex-1 flex-col justify-between overflow-hidden border-t-4 bg-ink-900 p-6 text-white transition-[flex] duration-500 ease-out focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 lg:h-full lg:min-h-0 lg:basis-0 xl:px-3 xl:transition-[flex] xl:duration-500 xl:hover:flex-[1.35] xl:focus-visible:flex-[1.35] 2xl:p-7 2xl:hover:flex-[1.65] 2xl:focus-visible:flex-[1.65] motion-reduce:transition-none sm:p-7 ${stream.border}`}
   >
     <img
       src={stream.image}
@@ -123,9 +129,9 @@ function WasteGuidePanel({ wasteType, index }: { wasteType: WasteTypeDTO; index:
       height={512}
       loading={index < 2 ? 'eager' : 'lazy'}
       decoding="async"
-      className="absolute inset-0 z-0 h-full w-full object-cover"
+      className="absolute inset-0 z-0 h-full w-full object-cover transition-transform duration-700 ease-out xl:group-hover:scale-105 motion-reduce:transition-none"
     />
-    <div aria-hidden="true" className={`absolute inset-0 z-10 transition-opacity duration-500 lg:group-hover:opacity-40 lg:group-focus-visible:opacity-40 motion-reduce:transition-none ${stream.tint}`} />
+    <div aria-hidden="true" className={`absolute inset-0 z-10 transition-opacity duration-500 lg:group-hover:opacity-25 lg:group-focus-visible:opacity-25 motion-reduce:transition-none ${stream.tint}`} />
     <div aria-hidden="true" className="absolute inset-0 z-10 bg-gradient-to-t from-ink-900/90 via-ink-900/60 to-ink-900/65" />
 
     <div className="relative z-20 flex items-center justify-between font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-white">
@@ -135,8 +141,8 @@ function WasteGuidePanel({ wasteType, index }: { wasteType: WasteTypeDTO; index:
 
     <div className="relative z-20 mt-8">
       <h2 className="font-display text-2xl font-semibold leading-tight tracking-[-0.03em] text-white sm:text-3xl">{t(stream.nameKey)}</h2>
-      <p className="mt-2 line-clamp-2 max-w-sm text-sm leading-5 text-white/90">{wasteType.description}</p>
-      <span className="mt-4 inline-flex items-center gap-2 font-mono text-[10px] font-medium uppercase tracking-[0.15em] text-signal-500 transition-transform duration-300 group-hover:translate-x-1 group-focus-visible:translate-x-1 motion-reduce:transition-none">
+      <p className="mt-2 line-clamp-2 max-w-sm text-xs leading-5 text-white/90 xl:whitespace-nowrap">{t(stream.captionKey)}</p>
+      <span className="mt-4 inline-flex items-center gap-2 font-mono text-[10px] font-medium uppercase tracking-[0.15em] text-signal-500 transition-[opacity,transform] duration-300 lg:translate-y-2 lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100 lg:group-focus-visible:translate-y-0 lg:group-focus-visible:opacity-100 group-hover:translate-x-1 group-focus-visible:translate-x-1 motion-reduce:transition-none">
         {t('wasteGuideExploreStream')} <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
       </span>
     </div>

@@ -27,6 +27,20 @@ describe('Waste Guide page section', () => {
       '/waste-guide/infectious.jpg', '/waste-guide/sharps.jpg', '/waste-guide/pathological.jpg',
       '/waste-guide/pharmaceutical.jpg', '/waste-guide/chemical.jpg', '/waste-guide/general.jpg',
     ]);
+    expect(panels.map((panel) => panel.textContent)).toEqual(expect.arrayContaining([
+      expect.stringContaining('Blood-contaminated items'),
+      expect.stringContaining('Needles, blades, lancets'),
+      expect.stringContaining('Tissues and specimens'),
+      expect.stringContaining('Expired or unused medicines'),
+      expect.stringContaining('Reagents and disinfectants'),
+      expect.stringContaining('Non-hazardous clinic waste'),
+    ]));
+    const exploreLinkText = within(panels[0]!).getByText('Explore stream');
+    expect(exploreLinkText).toHaveClass('lg:opacity-0', 'lg:group-hover:opacity-100', 'lg:group-focus-visible:opacity-100');
+    expect(panels[0]).toHaveClass('xl:hover:flex-[1.35]', '2xl:hover:flex-[1.65]');
+    const photo = within(panels[0]!).getByRole('img', { name: 'Labeled red infectious waste bags in a clinical work area' });
+    expect(photo).toHaveClass('xl:group-hover:scale-105', 'motion-reduce:transition-none');
+    expect(within(panels[0]!).getByText('Blood-contaminated items')).toHaveClass('xl:whitespace-nowrap');
   });
 
   it('has one page title, meaningful photo alternatives, and no axe violations', async () => {

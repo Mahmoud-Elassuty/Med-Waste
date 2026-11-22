@@ -9,6 +9,8 @@
 - Matched the latest reference with a large two-column title/description intro, color accents, expandable panels, and a guidance note below the images.
 - Added page rendering, image mapping, navigation target, heading, and axe accessibility coverage.
 - Final quality gates passed: lint, typecheck, 93 tests, and production build.
+- Updated all six captions to match the supplied design wording and reveal “Explore stream” on desktop hover or keyboard focus (always available on mobile).
+- Hover expands the selected image panel, lightens its tint, and reveals the action; captions stay on one line in the desktop layout.
 
 ## In progress
 
