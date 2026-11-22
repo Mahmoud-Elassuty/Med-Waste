@@ -52,6 +52,9 @@ describe('Packages page', () => {
     expect(screen.getAllByText('Packages')).toHaveLength(1);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(await screen.findByRole('heading', { level: 1, name: 'Choose the plan that fits your facility.' })).toBeInTheDocument();
+    const customCta = container.querySelector('[data-testid="packages-photo-cta"]');
+    expect(customCta?.querySelector('img')).toHaveAttribute('src', '/images/packages-custom-facility.png');
+    expect(customCta?.querySelector('img')).toHaveAttribute('loading', 'lazy');
     await expectAccessible(container);
   });
 

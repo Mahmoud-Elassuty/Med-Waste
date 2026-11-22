@@ -257,6 +257,7 @@ export function PartnersSection({ partners = partnerData }: { partners?: Partner
 export interface CtaSectionProps {
   sectionId?: string;
   headingId?: string;
+  backgroundImage?: string;
   eyebrowKey?: TranslationKey;
   headingKey?: TranslationKey;
   lineKey?: TranslationKey | null;
@@ -270,6 +271,7 @@ export interface CtaSectionProps {
 export function CtaSection({
   sectionId = 'cta',
   headingId = 'home-cta-heading',
+  backgroundImage,
   eyebrowKey = 'homeCtaEyebrow',
   headingKey = 'homeCtaHeading',
   lineKey = 'homeCtaLine',
@@ -279,6 +281,24 @@ export function CtaSection({
   secondaryLabelKey = 'homeCtaViewPackages',
   secondaryTo = '/packages',
 }: CtaSectionProps = {}) {
+  if (backgroundImage) return <section id={sectionId} aria-labelledby={headingId} className="bg-white px-5 py-10 sm:py-14">
+    <Container>
+      <div data-testid="packages-photo-cta" className="relative isolate flex min-h-[240px] items-center overflow-hidden rounded-3xl bg-ink-900 sm:min-h-[280px] lg:min-h-[320px]">
+        <img src={backgroundImage} alt="" aria-hidden="true" width={1920} height={1080} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center" />
+        <div aria-hidden="true" className="absolute inset-0 bg-ink-900/60" />
+        <Container className="relative z-10 grid justify-items-start py-10 sm:py-12 lg:py-14">
+          <Eyebrow className="text-signal-500">{t(eyebrowKey)}</Eyebrow>
+          <h2 id={headingId} className="mt-2 max-w-[640px] text-left font-display text-[clamp(1.75rem,3.2vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.04em] text-white">{t(headingKey)}</h2>
+          {lineKey && <p className="mt-3 text-xs text-teal-300 sm:text-sm">{t(lineKey)}</p>}
+          <div className="mt-5 flex flex-wrap items-center justify-start gap-3">
+            <Button to={primaryTo} size="md" variant="primary" trailingIcon={primaryTrailingIcon} className="text-ink-900">{t(primaryLabelKey)}</Button>
+            {secondaryLabelKey && <Button to={secondaryTo} size="md" variant="outline" className="border-white/50 text-white hover:bg-white/10">{t(secondaryLabelKey)}</Button>}
+          </div>
+        </Container>
+      </div>
+    </Container>
+  </section>;
+
   return <section id={sectionId} aria-labelledby={headingId} className="relative isolate overflow-hidden bg-ink-900 px-5 py-14 text-center text-white lg:py-20">
     <LogoMark aria-hidden="true" className="pointer-events-none absolute -bottom-20 -right-20 h-[22.5rem] w-[22.5rem] text-white/[0.05] sm:-bottom-24 sm:-right-24" />
     <Container className="relative z-10 grid justify-items-center">

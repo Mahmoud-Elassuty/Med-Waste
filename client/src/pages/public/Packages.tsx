@@ -104,6 +104,7 @@ export function PackagesPage({ now: injectedNow }: { now?: Date }) {
     <CtaSection
       sectionId="packages-custom-cta"
       headingId="packages-custom-cta-heading"
+      backgroundImage="/images/packages-custom-facility.png"
       eyebrowKey="packagesCustomEyebrow"
       headingKey="packagesCustomHeading"
       lineKey={null}
