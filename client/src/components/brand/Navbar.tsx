@@ -63,7 +63,7 @@ export function Navbar({ isAuthenticated, role, cartCount }: {
     }} className="sr-only z-[60] rounded-full bg-signal-500 px-4 py-2 font-semibold text-ink-900 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">{t('navSkip')}</a>
     <header className={`min-h-20 border-b border-transparent transition-colors duration-200 motion-reduce:transition-none ${solid ? 'border-mist-100 bg-white shadow-sm' : 'bg-ink-900/25 backdrop-blur-sm'}`} data-nav-state={solid ? 'solid' : 'transparent'}>
       <Container className="flex min-h-20 items-center justify-between gap-3">
-        <Link to="/" aria-label={t('appName')} className="shrink-0"><Logo tone={solid ? 'onLight' : 'onDark'} size="responsive" /></Link>
+        <Link to="/" aria-label={t('logoHome')} className="shrink-0"><Logo tone={solid ? 'onLight' : 'onDark'} size="responsive" /></Link>
         <nav aria-label={t('navPrimary')} className="hidden items-center gap-3 lg:flex">{renderLinks()}</nav>
         <div className="flex items-center gap-2 lg:gap-3">
           <IconLink to="/app/cart" label={t('navCart')} count={cartCount} dark={!solid} />

@@ -6,7 +6,7 @@ export default {
     extend: {
       colors: {
         ink: { 900: '#0A1F26' }, teal: { 700: '#12414A', 500: '#2C7A7B' }, mist: { 100: '#DCE9E8' },
-        'white-50': '#F6F8F8', slate: { 500: '#566B6E' }, signal: { 500: '#F2C230' },
+        'white-50': '#F6F8F8', footer: '#F6F8F7', slate: { 500: '#566B6E' }, signal: { 500: '#F2C230' },
         'waste-infectious': '#C8372D', 'waste-sharps': '#D9661F', 'waste-pathological': '#6B48A1',
         'waste-pharmaceutical': '#2B6CB0', 'waste-chemical': '#1F7A8C', 'waste-general': '#6B7280',
         // TODO: replace with doc 18.3

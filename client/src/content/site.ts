@@ -15,14 +15,14 @@ const siteContentSchema = z.object({
 export type SiteContent = z.infer<typeof siteContentSchema>;
 
 const siteData: SiteContent = {
-  address: '', // PLACEHOLDER: provide an approved public address.
-  phone: '', // PLACEHOLDER: provide an approved contact number.
-  email: '', // PLACEHOLDER: provide an approved contact email.
-  hours: '', // PLACEHOLDER: provide confirmed working hours.
+  address: 'Egypt', // PLACEHOLDER: replace with the approved public address.
+  phone: '+20 000 000 0000', // PLACEHOLDER: replace with an approved contact number.
+  email: 'hello@example.com', // PLACEHOLDER: replace with an approved contact email.
+  hours: 'Sat–Thu', // PLACEHOLDER: replace with confirmed working hours.
   socialUrls: {
-    linkedin: '', // PLACEHOLDER: provide an approved LinkedIn URL.
-    facebook: '', // PLACEHOLDER: provide an approved Facebook URL.
-    whatsapp: '', // PLACEHOLDER: provide an approved WhatsApp URL.
+    linkedin: '#', // PLACEHOLDER: replace with the approved LinkedIn URL.
+    facebook: '#', // PLACEHOLDER: replace with the approved Facebook URL.
+    whatsapp: '#', // PLACEHOLDER: replace with the approved WhatsApp URL.
   },
   license: undefined, // PLACEHOLDER: add the approved operator license or leave unset.
 };

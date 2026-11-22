@@ -311,15 +311,15 @@ export function PartnersSection({ partners = partnerData }: { partners?: Partner
 }
 
 export function CtaSection() {
-  return <section id="cta" aria-labelledby="home-cta-heading" className="relative isolate overflow-hidden bg-ink-900 px-5 py-24 text-center text-white sm:py-28 lg:py-32">
-    <LogoMark aria-hidden="true" className="pointer-events-none absolute -bottom-28 -right-28 h-[30rem] w-[30rem] text-white/[0.035] sm:-bottom-36 sm:-right-32 sm:h-[42rem] sm:w-[42rem]" />
+  return <section id="cta" aria-labelledby="home-cta-heading" className="relative isolate overflow-hidden bg-ink-900 px-5 py-14 text-center text-white lg:py-20">
+    <LogoMark aria-hidden="true" className="pointer-events-none absolute -bottom-20 -right-20 h-[22.5rem] w-[22.5rem] text-white/[0.05] sm:-bottom-24 sm:-right-24" />
     <Container className="relative z-10 grid justify-items-center">
       <Eyebrow className="text-signal-500">{t('homeCtaEyebrow')}</Eyebrow>
-      <h2 id="home-cta-heading" className="mt-4 max-w-4xl font-display text-[clamp(2.35rem,5vw,4.5rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-white">{t('homeCtaHeading')}</h2>
-      <p className="mt-5 text-sm text-teal-300 sm:text-base">{t('homeCtaLine')}</p>
-      <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-        <Button to="/register" variant="primary" className="text-ink-900">{t('navGetStarted')}</Button>
-        <Button to="/packages" variant="outline" className="border-white/50 text-white hover:bg-white/10">{t('homeCtaViewPackages')}</Button>
+      <h2 id="home-cta-heading" className="mt-2 max-w-[640px] font-display text-[clamp(1.75rem,3.2vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.04em] text-white">{t('homeCtaHeading')}</h2>
+      <p className="mt-3 text-xs text-teal-300 sm:text-sm">{t('homeCtaLine')}</p>
+      <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+        <Button to="/register" size="md" variant="primary" className="text-ink-900">{t('navGetStarted')}</Button>
+        <Button to="/packages" size="md" variant="outline" className="border-white/50 text-white hover:bg-white/10">{t('homeCtaViewPackages')}</Button>
       </div>
     </Container>
   </section>;

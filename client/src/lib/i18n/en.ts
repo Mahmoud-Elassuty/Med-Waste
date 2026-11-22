@@ -1,5 +1,6 @@
 export const en = {
-  appName: 'MedWaste',
+    appName: 'MedWaste',
+    logoHome: 'MedWaste home',
   tagline: 'From pickup to proof.',
   styleguideTitle: 'Styleguide',
   styleguideColors: 'Clinical calm palette',
@@ -49,7 +50,7 @@ export const en = {
   homeCtaLine: 'Safe. Simple. Reliable.', homeCtaViewPackages: 'View Packages',
   homeSeoTitle: 'MedWaste | From pickup to proof.',
   homeSeoDescription: 'A digital platform for managing medical waste pickups, documentation, and safety supplies.',
-  homeSeoImageAlt: 'MedWaste medical waste management platform',
+    homeSeoImageAlt: 'MedWaste official logo mark',
   homeWasteGuideEyebrow: 'Waste guide', homeWasteGuideTitle: 'Know your waste. Handle it safely.',
   homeWasteGuideDescription: 'Clear, practical guidance for sorting, storing and preparing each of the six waste streams for collection.',
   homeWasteGuideExplore: 'Explore Waste Guide', homeWasteGuideClassification: 'Classification guide',

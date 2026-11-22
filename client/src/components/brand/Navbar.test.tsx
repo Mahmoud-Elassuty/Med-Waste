@@ -32,6 +32,7 @@ describe('unified navbar', () => {
   it('shows the same links in the same order for guests and authenticated users', () => {
     renderNavbar();
     expect(primaryLinks()).toEqual(sharedLinkNames);
+    expect(screen.getByRole('link', { name: 'MedWaste home' })).toHaveAttribute('href', '/');
     cleanup();
     renderNavbar({ authenticated: true, role: 'customer' });
     expect(primaryLinks()).toEqual(sharedLinkNames);

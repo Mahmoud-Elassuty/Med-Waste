@@ -55,7 +55,7 @@ export function HomeSeo() {
     const created: Element[] = [];
     const previousValues = new Map<Element, string | null>();
     const canonicalUrl = new URL('/', window.location.origin).href;
-    const imageUrl = new URL('/media/hero-poster.jpg', window.location.origin).href;
+    const imageUrl = new URL('/logo-mark.svg', window.location.origin).href;
     const title = t('homeSeoTitle');
     const description = t('homeSeoDescription');
 

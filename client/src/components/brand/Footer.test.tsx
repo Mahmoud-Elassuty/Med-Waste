@@ -13,7 +13,12 @@ describe('public footer', () => {
   });
 
   it('shows quick links, legal links, Verify Manifest, copyright year, and tagline', () => {
-    render(<MemoryRouter><Footer /></MemoryRouter>);
+    const { container } = render(<MemoryRouter><Footer /></MemoryRouter>);
+    expect(container.querySelector('footer')).toHaveClass('bg-footer');
+    expect(container.querySelector('footer')?.className).not.toMatch(/(?:bg|text|border)-\[#/);
+    expect(screen.getByText('Egypt')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '+20 000 000 0000' })).toHaveAttribute('href', 'tel:+200000000000');
+    expect(screen.getByRole('link', { name: 'hello@example.com' })).toHaveAttribute('href', 'mailto:hello@example.com');
     expect(screen.getByRole('link', { name: 'Packages' })).toHaveAttribute('href', '/packages');
     expect(screen.getByRole('link', { name: 'Terms & Conditions' })).toHaveAttribute('href', '/terms');
     expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy');
@@ -21,5 +26,8 @@ describe('public footer', () => {
     expect(screen.getByRole('link', { name: 'Verify Manifest' })).toHaveAttribute('href', '/verify');
     expect(screen.getByText(`© ${new Date().getFullYear()} MedWaste. All rights reserved.`)).toBeInTheDocument();
     expect(screen.getByText('Every pickup, traced.')).toBeInTheDocument();
+    if (import.meta.env.DEV) {
+      expect(screen.getByText('Placeholder contact details. Replace before launch.')).toBeInTheDocument();
+    }
   });
 });

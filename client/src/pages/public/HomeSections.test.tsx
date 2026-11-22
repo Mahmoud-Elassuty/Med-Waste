@@ -42,6 +42,10 @@ describe('Home packages and shop sections', () => {
     expect(screen.getByText('Safe. Simple. Reliable.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Get Started' })).toHaveAttribute('href', '/register');
     expect(screen.getByRole('link', { name: 'View Packages' })).toHaveAttribute('href', '/packages');
+    expect(screen.getByRole('link', { name: 'Get Started' })).toHaveClass('min-h-11');
+    expect(screen.getByRole('link', { name: 'View Packages' })).toHaveClass('min-h-11');
+    expect(screen.getByRole('link', { name: 'Get Started' })).not.toHaveClass('min-h-12');
+    expect(screen.getByRole('link', { name: 'View Packages' })).not.toHaveClass('min-h-12');
     expect(document.querySelector('#cta svg[aria-hidden="true"]')).toBeInTheDocument();
   });
 
