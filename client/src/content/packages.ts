@@ -5,7 +5,7 @@ const packageContent: PackageDTO[] = [
   {
     code: 'basic',
     name: 'Basic',
-    audience: 'Basic Clinic',
+    audience: 'Small Clinics',
     pickupsPerWeek: 1,
     includedKgPerMonth: 40,
     priceMonthly: 1450,
@@ -15,11 +15,12 @@ const packageContent: PackageDTO[] = [
     features: ['1 pickup per week', 'Up to 40 kg per month'],
     isPopular: false,
     sortOrder: 1,
+    pickupWeekdays: [0],
   },
   {
     code: 'standard',
     name: 'Standard',
-    audience: 'Standard Center',
+    audience: 'Growing Clinics',
     pickupsPerWeek: 2,
     includedKgPerMonth: 100,
     priceMonthly: 2800,
@@ -29,11 +30,12 @@ const packageContent: PackageDTO[] = [
     features: ['2 pickups per week', 'Up to 100 kg per month'],
     isPopular: true,
     sortOrder: 2,
+    pickupWeekdays: [1, 4],
   },
   {
     code: 'premium',
     name: 'Premium',
-    audience: 'Hospital Pro',
+    audience: 'Hospitals',
     pickupsPerWeek: 3,
     includedKgPerMonth: 250,
     priceMonthly: 5200,
@@ -43,6 +45,7 @@ const packageContent: PackageDTO[] = [
     features: ['3 pickups per week', 'Up to 250 kg per month'],
     isPopular: false,
     sortOrder: 3,
+    pickupWeekdays: [2, 4, 6],
   },
 ];
 

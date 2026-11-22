@@ -68,6 +68,7 @@ describe('Home packages and shop sections', () => {
     const cards = await screen.findAllByTestId('package-card');
     expect(cards).toHaveLength(3);
     expect(screen.getAllByText('Popular')).toHaveLength(1);
+    expect(cards[1]).toHaveClass('hover:-translate-y-1', 'hover:shadow-xl');
 
     const labels = weekdayLabels();
     for (const card of cards) {

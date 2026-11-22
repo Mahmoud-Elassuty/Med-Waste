@@ -6,7 +6,7 @@ import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import { cn } from '../../lib/cn';
 import { Spinner } from './Spinner';
 
-const buttonStyles = cva('inline-flex items-center justify-center gap-2 rounded-full font-sans text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white-50 disabled:pointer-events-none disabled:opacity-50', {
+const buttonStyles = cva('inline-flex items-center justify-center gap-2 rounded-full font-sans text-sm font-semibold transition-[color,background-color,border-color,box-shadow,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white-50 disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none', {
   variants: {
     variant: {
       primary: 'bg-signal-500 text-ink-900 hover:bg-signal-500/90',
@@ -33,7 +33,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, Va
 /** Pill action with five brand treatments, loading state, icons, and styled links. */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button({ variant, size, loading = false, leadingIcon, trailingIcon, href, to, asChild = false, disabled, className, children, onClick, ...props }, ref) {
   const blocked = Boolean(disabled || loading);
-  const classes = cn(buttonStyles({ variant, size }), blocked && 'pointer-events-none opacity-50', className);
+  const classes = cn(buttonStyles({ variant, size }), !blocked && 'hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:scale-[0.99] active:shadow-sm motion-reduce:transform-none', blocked && 'pointer-events-none opacity-50', className);
   const contents = <>{loading ? <Spinner /> : leadingIcon ? <FontAwesomeIcon aria-hidden="true" icon={leadingIcon} /> : null}{children}{!loading && trailingIcon ? <FontAwesomeIcon aria-hidden="true" icon={trailingIcon} /> : null}</>;
   if (asChild) {
     if (!isValidElement(children)) throw new Error('Button asChild requires one React element child.');

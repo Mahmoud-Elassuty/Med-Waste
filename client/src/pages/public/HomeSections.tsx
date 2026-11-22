@@ -2,13 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
-import { faArrowRight, faBagShopping, faBoxOpen, faCheck, faPlus, faRotateRight, faTruck, faWeightHanging } from '@fortawesome/free-solid-svg-icons';
-import { weekdayLabels, type ProductCategory, type WasteType } from '@medwaste/shared';
-import type { PackageDTO, ProductPublicDTO } from '@medwaste/shared';
+import { faArrowRight, faBagShopping, faBoxOpen, faCheck, faPlus, faRotateRight, faTruck } from '@fortawesome/free-solid-svg-icons';
+import type { ProductCategory, WasteType, ProductPublicDTO } from '@medwaste/shared';
 import { partners as partnerData, type Partner } from '../../content/partners';
 import { useFeaturedProducts, usePackages } from '../../hooks';
 import { cartStore } from '../../lib/cart';
-import { formatMoney, pluralize } from '../../lib/format';
+import { formatMoney } from '../../lib/format';
 import { t, type TranslationKey } from '../../lib/i18n';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -17,6 +16,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { Eyebrow } from '../../components/ui/Eyebrow';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { LogoMark } from '../../components/brand/LogoMark';
+import { PackagePlanCard } from '../../components/packages/PackagePlanCard';
 
 const categoryLabels: Record<ProductCategory, TranslationKey> = {
   containers: 'shopCategoryContainers',
@@ -66,7 +66,7 @@ export function PackagesSection() {
           {!isLoading && !isError && sortedPackages.length === 0 && <EmptyState icon={faBoxOpen} title={t('homePackagesEmptyTitle')} description={t('homePackagesEmptyDescription')} />}
           {!isLoading && !isError && sortedPackages.length > 0 && <>
             <div className="grid items-center gap-4 min-[560px]:grid-cols-3">
-              {sortedPackages.map((plan) => <PackageCard key={plan.code} plan={plan} />)}
+              {sortedPackages.map((plan) => <PackagePlanCard key={plan.code} plan={plan} variant="home" />)}
             </div>
             <div className="mt-6 text-center min-[560px]:text-right">
               <Link to="/contact?topic=custom" className="inline-flex items-center gap-2 rounded px-2 py-2 text-xs font-semibold text-teal-700 transition-colors hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">{t('homePackagesCustomPlan')}<FontAwesomeIcon aria-hidden="true" icon={faArrowRight} /></Link>
@@ -76,62 +76,6 @@ export function PackagesSection() {
       </div>
     </Container>
   </section>;
-}
-
-function PackageCard({ plan }: { plan: PackageDTO }) {
-  const days = weekdayLabels();
-  const selectedDays = new Set(Array.from(
-    { length: Math.min(days.length, plan.pickupsPerWeek) },
-    (_, index) => Math.floor(index * days.length / plan.pickupsPerWeek),
-  ));
-  const audience = plan.audience ?? plan.name;
-  const cardClasses = plan.isPopular
-    ? 'relative z-10 flex h-full min-h-[23rem] -translate-y-0 flex-col rounded-3xl bg-ink-900 p-5 text-white shadow-xl ring-1 ring-ink-900/5 transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 sm:p-5 lg:-translate-y-5 lg:p-6 motion-reduce:transition-none'
-    : 'flex h-full min-h-[20rem] flex-col rounded-3xl border border-mist-100 bg-white p-5 text-ink-900 shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 sm:p-5 lg:p-6 motion-reduce:transition-none';
-
-  return <Link
-    to={`/packages?plan=${encodeURIComponent(plan.code)}`}
-    aria-label={t('homePackagesChoosePlanFor').replace('{plan}', plan.name)}
-    data-testid="package-card"
-    data-plan-code={plan.code}
-    className={cardClasses}
-  >
-    <div className="flex min-h-8 items-start justify-between gap-2">
-      <p className={`font-mono text-[9px] font-medium uppercase tracking-[0.18em] ${plan.isPopular ? 'text-mist-100' : 'text-teal-700'}`}>{audience}</p>
-      {plan.isPopular && <span className="shrink-0 rounded-full bg-signal-500 px-2.5 py-1 font-mono text-[8px] font-semibold uppercase tracking-[0.12em] text-ink-900">{t('homePackagesPopular')}</span>}
-    </div>
-
-    <h3 className="mt-3 font-display text-xl font-semibold leading-[1.02] tracking-[-0.025em] sm:text-[1.35rem]">
-      {pluralize(plan.pickupsPerWeek, t('homePackagesPickupSingular'), t('homePackagesPickupPlural'))}<span className="block">/ {t('homePackagesWeek')}</span>
-    </h3>
-
-    <div className="mt-5" role="group" aria-label={t('homePackagesIllustrativeDays')} data-testid="package-weekday-row">
-      <div className="grid grid-cols-7 gap-1.5">
-        {days.map((day, index) => <span key={`${day}-${index}`} className="grid justify-items-center gap-1" data-testid="package-weekday" data-day-index={index}>
-          <span
-            aria-hidden="true"
-            data-testid="package-day-dot"
-            data-selected={selectedDays.has(index)}
-            className={`h-3.5 w-3.5 rounded-full border ${selectedDays.has(index)
-              ? plan.isPopular ? 'border-signal-500 bg-signal-500 ring-2 ring-signal-500/20' : 'border-teal-500 bg-teal-500 ring-2 ring-teal-500/15'
-              : plan.isPopular ? 'border-white/25 bg-transparent' : 'border-mist-100 bg-white'}`}
-          />
-          <span className={`font-mono text-[8px] uppercase ${plan.isPopular ? 'text-mist-100' : 'text-slate-500'}`} data-testid="package-weekday-label">{day}</span>
-        </span>)}
-      </div>
-    </div>
-
-    <p className={`mt-5 flex items-center gap-2 text-xs ${plan.isPopular ? 'text-mist-100' : 'text-slate-500'}`}>
-      <FontAwesomeIcon icon={faWeightHanging} aria-hidden="true" className={plan.isPopular ? 'text-signal-500' : 'text-teal-500'} />
-      <span>{t('homePackagesUpTo')} <strong className={plan.isPopular ? 'font-semibold text-white' : 'font-semibold text-ink-900'}>{new Intl.NumberFormat('en-EG').format(plan.includedKgPerMonth)} {t('homePackagesKgPerMonth')}</strong></span>
-    </p>
-
-    <div className={`mt-auto border-t pt-4 ${plan.isPopular ? 'mt-5 border-white/15' : 'mt-5 border-mist-100'}`}>
-      <p className="font-display text-[1.6rem] font-semibold leading-none tracking-[-0.04em]">{formatMoney(plan.priceMonthly)}</p>
-      <p className={`mt-1.5 text-[10px] ${plan.isPopular ? 'text-mist-100' : 'text-slate-500'}`}>{t('homePackagesPerMonth')}</p>
-      {plan.isPopular && <span aria-hidden="true" className="mt-5 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-full bg-signal-500 px-4 text-xs font-semibold text-ink-900 shadow-sm">{t('homePackagesChoosePlan')}<FontAwesomeIcon icon={faArrowRight} /></span>}
-    </div>
-  </Link>;
 }
 
 function PackageSkeletons() {
@@ -310,16 +254,40 @@ export function PartnersSection({ partners = partnerData }: { partners?: Partner
   </section>;
 }
 
-export function CtaSection() {
-  return <section id="cta" aria-labelledby="home-cta-heading" className="relative isolate overflow-hidden bg-ink-900 px-5 py-14 text-center text-white lg:py-20">
+export interface CtaSectionProps {
+  sectionId?: string;
+  headingId?: string;
+  eyebrowKey?: TranslationKey;
+  headingKey?: TranslationKey;
+  lineKey?: TranslationKey | null;
+  primaryLabelKey?: TranslationKey;
+  primaryTo?: string;
+  primaryTrailingIcon?: IconProp;
+  secondaryLabelKey?: TranslationKey | null;
+  secondaryTo?: string;
+}
+
+export function CtaSection({
+  sectionId = 'cta',
+  headingId = 'home-cta-heading',
+  eyebrowKey = 'homeCtaEyebrow',
+  headingKey = 'homeCtaHeading',
+  lineKey = 'homeCtaLine',
+  primaryLabelKey = 'navGetStarted',
+  primaryTo = '/register',
+  primaryTrailingIcon,
+  secondaryLabelKey = 'homeCtaViewPackages',
+  secondaryTo = '/packages',
+}: CtaSectionProps = {}) {
+  return <section id={sectionId} aria-labelledby={headingId} className="relative isolate overflow-hidden bg-ink-900 px-5 py-14 text-center text-white lg:py-20">
     <LogoMark aria-hidden="true" className="pointer-events-none absolute -bottom-20 -right-20 h-[22.5rem] w-[22.5rem] text-white/[0.05] sm:-bottom-24 sm:-right-24" />
     <Container className="relative z-10 grid justify-items-center">
-      <Eyebrow className="text-signal-500">{t('homeCtaEyebrow')}</Eyebrow>
-      <h2 id="home-cta-heading" className="mt-2 max-w-[640px] font-display text-[clamp(1.75rem,3.2vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.04em] text-white">{t('homeCtaHeading')}</h2>
-      <p className="mt-3 text-xs text-teal-300 sm:text-sm">{t('homeCtaLine')}</p>
+      <Eyebrow className="text-signal-500">{t(eyebrowKey)}</Eyebrow>
+      <h2 id={headingId} className="mt-2 max-w-[640px] font-display text-[clamp(1.75rem,3.2vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.04em] text-white">{t(headingKey)}</h2>
+      {lineKey && <p className="mt-3 text-xs text-teal-300 sm:text-sm">{t(lineKey)}</p>}
       <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-        <Button to="/register" size="md" variant="primary" className="text-ink-900">{t('navGetStarted')}</Button>
-        <Button to="/packages" size="md" variant="outline" className="border-white/50 text-white hover:bg-white/10">{t('homeCtaViewPackages')}</Button>
+        <Button to={primaryTo} size="md" variant="primary" trailingIcon={primaryTrailingIcon} className="text-ink-900">{t(primaryLabelKey)}</Button>
+        {secondaryLabelKey && <Button to={secondaryTo} size="md" variant="outline" className="border-white/50 text-white hover:bg-white/10">{t(secondaryLabelKey)}</Button>}
       </div>
     </Container>
   </section>;

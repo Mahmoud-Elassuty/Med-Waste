@@ -10,6 +10,7 @@ Items below need confirmation or approved replacements before launch. Paths name
 - Verify before launch: `claim_homeShopMinistryCompliant` (“Ministry-compliant”) — confirm the exact compliance claim. Key: `client/src/lib/i18n/en.ts`; rendered by `client/src/pages/public/HomeSections.tsx`.
 - Verify before launch: `claim_homeShop48HourDelivery` (“within 48 hours”) — confirm the delivery time and service area. Key: `client/src/lib/i18n/en.ts`; rendered by `client/src/pages/public/HomeSections.tsx`.
 - Verify before launch: `claim_homePartnersEyebrow` (“Trusted by healthcare facilities”) — use only after partner names/logos and the endorsement are approved. Key: `client/src/lib/i18n/en.ts`; rendered by `client/src/pages/public/HomeSections.tsx` when approved partner data exists.
+- Verify before launch: `claim_packagesManifestSubline` (“Every collection ends with a signed digital manifest”) — confirm that every collection produces a signed digital manifest. Key: `client/src/lib/i18n/en.ts`; rendered by `client/src/pages/public/Packages.tsx`.
 
 ## Placeholders and demo content
 

@@ -8,7 +8,6 @@ import { afterEach } from 'vitest';
 import { router } from '../routes/router';
 import { HomePage, HomeSectionFallback } from '../pages/public/Home';
 import { PublicLayout } from '../layouts/PublicLayout';
-import { RoutePlaceholder } from '../pages/public/RoutePlaceholder';
 
 afterEach(cleanup);
 
@@ -80,15 +79,13 @@ describe('router smoke', () => {
     expect(document.getElementById('main-content')).toHaveFocus();
   });
 
-  it('renders a placeholder route with a title and later-phase message', () => {
-    const memoryRouter = createMemoryRouter([{
-      path: '/packages',
-      element: <RoutePlaceholder />,
-      handle: { titleKey: 'navPackages' },
-    }], { initialEntries: ['/packages'] });
-    render(<RouterProvider router={memoryRouter} />);
-    expect(screen.getByRole('heading', { name: 'Packages' })).toBeTruthy();
-    expect(screen.getByText('Coming in a later phase')).toBeTruthy();
+  it('renders the data-driven Packages page instead of a placeholder route', async () => {
+    const memoryRouter = createMemoryRouter(router.routes, { initialEntries: ['/packages'] });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={queryClient}><RouterProvider router={memoryRouter} /></QueryClientProvider>);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Choose the plan that fits your facility.' })).toBeInTheDocument();
+    expect(await screen.findAllByTestId('package-plan-card')).toHaveLength(3);
+    expect(screen.queryByText('Coming in a later phase')).not.toBeInTheDocument();
   });
 
   it('registers every requested public placeholder path and a catch-all', () => {

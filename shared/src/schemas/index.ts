@@ -20,6 +20,8 @@ export const packageDTOSchema = z.object({
   isPopular: z.boolean(),
   sortOrder: z.number().int(),
   audience: z.string().optional(),
+  /** Display schedule for the public package preview; JavaScript weekday indexes (Sunday = 0). */
+  pickupWeekdays: z.array(z.number().int().min(0).max(6)).optional(),
 });
 export type PackageDTO = z.infer<typeof packageDTOSchema>;
 export const packageDTOArraySchema = z.array(packageDTOSchema);
