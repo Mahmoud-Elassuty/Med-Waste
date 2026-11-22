@@ -4,6 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowLeft, faArrowRight, faBox, faCheck, faCircleExclamation, faLayerGroup, faPlus, faTag, faTruck, faXmark } from '@fortawesome/free-solid-svg-icons';
 import type { ProductCategory, WasteType, ProductPublicDTO } from '@medwaste/shared';
 import { WASTE_TYPES } from '@medwaste/shared';
+import { getProductsForWasteType } from '../../content/products';
 import { useProducts, useWasteTypes } from '../../hooks';
 import { cartStore } from '../../lib/cart';
 import { formatMoney } from '../../lib/format';
@@ -16,18 +17,18 @@ import type { WasteTypeDTO } from '@medwaste/shared';
 
 const wastePresentation: Record<WasteType, {
   nameKey: TranslationKey;
-  captionKey: TranslationKey;
-  imageAltKey: TranslationKey;
+  headingSize: string;
   border: string;
   tint: string;
   ink: string;
+  accent: { border: string; text: string; background: string };
 }> = {
-  infectious: { nameKey: 'wasteGuideInfectious', captionKey: 'wasteGuideInfectiousCaption', imageAltKey: 'wasteGuideInfectiousImageAlt', border: 'border-waste-infectious', tint: 'bg-waste-infectious/20', ink: 'text-waste-infectious' },
-  sharps: { nameKey: 'wasteGuideSharps', captionKey: 'wasteGuideSharpsCaption', imageAltKey: 'wasteGuideSharpsImageAlt', border: 'border-waste-sharps', tint: 'bg-waste-sharps/20', ink: 'text-waste-sharps' },
-  pathological: { nameKey: 'wasteGuidePathological', captionKey: 'wasteGuidePathologicalCaption', imageAltKey: 'wasteGuidePathologicalImageAlt', border: 'border-waste-pathological', tint: 'bg-waste-pathological/20', ink: 'text-waste-pathological' },
-  pharmaceutical: { nameKey: 'wasteGuidePharmaceutical', captionKey: 'wasteGuidePharmaceuticalCaption', imageAltKey: 'wasteGuidePharmaceuticalImageAlt', border: 'border-waste-pharmaceutical', tint: 'bg-waste-pharmaceutical/20', ink: 'text-waste-pharmaceutical' },
-  chemical: { nameKey: 'wasteGuideChemical', captionKey: 'wasteGuideChemicalCaption', imageAltKey: 'wasteGuideChemicalImageAlt', border: 'border-waste-chemical', tint: 'bg-waste-chemical/20', ink: 'text-waste-chemical' },
-  general: { nameKey: 'wasteGuideGeneral', captionKey: 'wasteGuideGeneralCaption', imageAltKey: 'wasteGuideGeneralImageAlt', border: 'border-waste-general', tint: 'bg-waste-general/20', ink: 'text-waste-general' },
+  infectious: { nameKey: 'wasteGuideInfectious', headingSize: 'text-[clamp(3rem,9vw,7.5rem)]', border: 'border-waste-infectious', tint: 'bg-waste-infectious/20', ink: 'text-waste-infectious', accent: { border: 'border-waste-infectious', text: 'text-waste-infectious', background: 'bg-waste-infectious/10' } },
+  sharps: { nameKey: 'wasteGuideSharps', headingSize: 'text-[clamp(3rem,9vw,7.5rem)]', border: 'border-waste-sharps', tint: 'bg-waste-sharps/20', ink: 'text-waste-sharps', accent: { border: 'border-waste-sharps', text: 'text-waste-sharps', background: 'bg-waste-sharps/10' } },
+  pathological: { nameKey: 'wasteGuidePathological', headingSize: 'text-[clamp(2.5rem,6vw,5rem)]', border: 'border-waste-pathological', tint: 'bg-waste-pathological/20', ink: 'text-waste-pathological', accent: { border: 'border-waste-pathological', text: 'text-waste-pathological', background: 'bg-waste-pathological/10' } },
+  pharmaceutical: { nameKey: 'wasteGuidePharmaceutical', headingSize: 'text-[clamp(2.5rem,6vw,5rem)]', border: 'border-waste-pharmaceutical', tint: 'bg-waste-pharmaceutical/20', ink: 'text-waste-pharmaceutical', accent: { border: 'border-waste-pharmaceutical', text: 'text-waste-pharmaceutical', background: 'bg-waste-pharmaceutical/10' } },
+  chemical: { nameKey: 'wasteGuideChemical', headingSize: 'text-[clamp(3rem,9vw,7.5rem)]', border: 'border-waste-chemical', tint: 'bg-waste-chemical/20', ink: 'text-waste-chemical', accent: { border: 'border-waste-chemical', text: 'text-waste-chemical', background: 'bg-waste-chemical/10' } },
+  general: { nameKey: 'wasteGuideGeneral', headingSize: 'text-[clamp(3rem,9vw,7.5rem)]', border: 'border-waste-general', tint: 'bg-waste-general/20', ink: 'text-waste-general', accent: { border: 'border-waste-general', text: 'text-waste-general', background: 'bg-waste-general/10' } },
 };
 
 const riskLabels: Record<WasteTypeDTO['risk'], TranslationKey> = {
@@ -44,20 +45,6 @@ const categoryImage: Record<WasteType, string> = {
   chemical: '/waste-guide/chemical.jpg',
   general: '/waste-guide/general.jpg',
 };
-
-const sharpsExamples = [
-  'wasteGuideSharpsItemNeedles',
-  'wasteGuideSharpsItemBlades',
-  'wasteGuideSharpsItemLancets',
-  'wasteGuideSharpsItemAmpoules',
-  'wasteGuideSharpsItemSutures',
-] as const satisfies readonly TranslationKey[];
-
-const sharpsNever = [
-  'wasteGuideSharpsNeverLiquids',
-  'wasteGuideSharpsNeverGloves',
-  'wasteGuideSharpsNeverFillLine',
-] as const satisfies readonly TranslationKey[];
 
 const stepIcons = [faLayerGroup, faBox, faTag, faTruck];
 const wasteTypeSteps: Record<WasteType, readonly [TranslationKey, TranslationKey, TranslationKey, TranslationKey]> = {
@@ -80,12 +67,9 @@ export function WasteTypePage() {
 
   const presentation = wastePresentation[wasteType.key];
   const index = WASTE_TYPES.indexOf(wasteType.key) + 1;
-  const safeExamples = wasteType.key === 'sharps'
-    ? sharpsExamples.map((labelKey) => t(labelKey))
-    : [t(presentation.captionKey)];
-  const neverHere = wasteType.key === 'sharps'
-    ? sharpsNever.map((labelKey) => t(labelKey))
-    : [t('wasteGuideDetailOtherStreams')];
+  const safeExamples = wasteType.goesHere ?? [wasteType.description];
+  const neverHere = wasteType.neverHere ?? [t('wasteGuideDetailOtherStreams')];
+  const handlingSteps = wasteType.handling.split(/\r?\n/).filter((step) => step.trim().length > 0);
 
   return <div className="bg-white text-ink-900">
     <section aria-labelledby="waste-type-title" className={`relative isolate min-h-[500px] overflow-hidden border-b-4 ${presentation.border} bg-ink-900 text-white sm:min-h-[540px] lg:min-h-[490px]`}>
@@ -93,24 +77,25 @@ export function WasteTypePage() {
       <div aria-hidden="true" className={`absolute inset-0 -z-10 ${presentation.tint}`} />
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-ink-900/95 via-ink-900/75 to-ink-900/50" />
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-ink-900/55 via-transparent to-ink-900/15" />
-      <Container className="grid min-h-[500px] content-between gap-8 py-10 sm:min-h-[540px] sm:py-12 lg:min-h-[490px] lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-14">
-        <div className="relative z-10 max-w-2xl">
-          <Link to="/waste-guide" className="inline-flex items-center gap-2 rounded py-1 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-white/80 transition-colors hover:text-signal-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">
-            <FontAwesomeIcon aria-hidden="true" icon={faArrowLeft} />
-            {t('wasteGuideDetailBreadcrumb')}
-            <span aria-hidden="true">/</span>
-            {t('wasteGuideDetailPosition').replace('{current}', String(index).padStart(2, '0')).replace('{total}', String(WASTE_TYPES.length).padStart(2, '0'))}
-          </Link>
-          <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-waste-infectious">
+      <Container className="grid grid-cols-1 min-h-[500px] content-between gap-8 py-10 sm:min-h-[540px] sm:py-12 lg:min-h-[490px] lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-14">
+        <div className="relative z-10 min-w-0 max-w-2xl">
+          <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-2">
+            <Link to="/waste-guide" className="inline-flex max-w-full items-center gap-2 rounded py-1 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-white/80 transition-colors hover:text-signal-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">
+              <FontAwesomeIcon aria-hidden="true" icon={faArrowLeft} />
+              {t('wasteGuideDetailBreadcrumb')}
+              <span aria-hidden="true">/</span>
+              {t('wasteGuideDetailPosition').replace('{current}', String(index).padStart(2, '0')).replace('{total}', String(WASTE_TYPES.length).padStart(2, '0'))}
+            </Link>
+            <span data-testid="waste-risk-badge" className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-3 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-waste-infectious">
             <FontAwesomeIcon aria-hidden="true" icon={faCircleExclamation} />
             {t(riskLabels[wasteType.risk])}
+            </span>
           </div>
-          <h1 id="waste-type-title" className="mt-3 font-display text-[clamp(4rem,9vw,7.5rem)] font-semibold leading-[0.88] tracking-[-0.065em] text-white">{t(presentation.nameKey)}</h1>
-          <p className="mt-4 max-w-xl text-sm leading-6 text-white/80 sm:text-base sm:leading-7">{t(presentation.captionKey)}.</p>
+          <h1 id="waste-type-title" className={`mt-4 max-w-full whitespace-nowrap font-display ${presentation.headingSize} font-semibold leading-[0.88] tracking-[-0.065em] text-white`}>{t(presentation.nameKey)}</h1>
+          <p className="mt-4 w-full max-w-xl text-sm leading-6 text-white/80 sm:text-base sm:leading-7">{wasteType.description}</p>
         </div>
-        <div className="relative flex h-56 items-center justify-center sm:h-64 lg:h-[350px]">
+        <div data-testid="waste-container-illustration" className="relative flex h-56 items-center justify-center sm:h-64 lg:h-[300px] lg:translate-x-8">
           <WasteContainerIllustration wasteType={wasteType} className={presentation.ink} />
-          <p className="absolute bottom-0 right-0 max-w-56 text-right font-mono text-[8px] font-medium uppercase tracking-[0.16em] text-white/60 sm:text-[9px]">{wasteType.containerLabel}</p>
         </div>
       </Container>
     </section>
@@ -121,10 +106,17 @@ export function WasteTypePage() {
           <Button to="/register" variant="primary" size="sm" leadingIcon={faTruck} className="shadow-lg shadow-ink-900/10">{t('wasteGuideDetailSchedule')}</Button>
         </div>
         <div className="grid gap-10 md:grid-cols-2 md:gap-12">
-          <ExampleList title={t('wasteGuideDetailGoesHere')} items={safeExamples} positive />
+          <ExampleList title={t('wasteGuideDetailGoesHere')} items={safeExamples} accent={presentation.accent} />
           <ExampleList title={t('wasteGuideDetailNeverHere')} items={neverHere} />
         </div>
-        <p className="mt-7 border-t border-mist-100 pt-5 text-sm leading-6 text-slate-500">{wasteType.handling}</p>
+        <div className="mt-7 border-t border-mist-100 pt-5">
+          <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-teal-700">{t('wasteGuideDetailHandling')}</h2>
+          <ul className="mt-3 grid gap-2 text-sm leading-6 text-slate-600">
+            {handlingSteps.map((step) => <li key={step} className="flex gap-3"><span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-700" /><span>{step}</span></li>)}
+          </ul>
+          {wasteType.note && <p className="mt-4 text-sm leading-6 text-slate-600"><span className="font-semibold text-ink-900">{t('wasteGuideDetailNote')}:</span> {wasteType.note}</p>}
+          <p className="mt-3 text-sm leading-6 text-slate-600"><span className="font-semibold text-ink-900">{t('wasteGuideDetailContainer')}:</span> {wasteType.containerLabel}</p>
+        </div>
       </Container>
     </section>
 
@@ -144,19 +136,20 @@ export function WasteTypePage() {
       </Container>
     </section>
 
-    <RelatedSupplies suggestedProductIds={wasteType.suggestedProducts} />
+    <RelatedSupplies wasteType={wasteType.key} />
     <div className="mx-auto max-w-[1200px] px-4 pb-10 sm:px-6 sm:pb-14">
       <p className="font-mono text-[9px] font-medium uppercase tracking-[0.13em] text-slate-500">{t('wasteGuideDetailInformationNote')}</p>
+      <p className="mt-2 max-w-3xl font-mono text-[9px] font-medium uppercase tracking-[0.13em] text-slate-500">{t('wasteGuideColorDisclaimer')}</p>
     </div>
   </div>;
 }
 
-function ExampleList({ title, items, positive = false }: { title: string; items: string[]; positive?: boolean }) {
+function ExampleList({ title, items, accent }: { title: string; items: string[]; accent?: { border: string; text: string; background: string } }) {
   return <div>
-    <h2 className={`border-b-4 pb-3 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] ${positive ? 'border-waste-sharps text-teal-700' : 'border-waste-infectious text-waste-infectious'}`}>{title}</h2>
+    <h2 className={`border-b-4 pb-3 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] ${accent ? `${accent.border} ${accent.text}` : 'border-waste-infectious text-waste-infectious'}`}>{title}</h2>
     <ul className="divide-y divide-mist-100">
       {items.map((item) => <li key={item} className="flex min-h-[56px] items-center gap-4 py-2.5">
-        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${positive ? 'bg-waste-sharps/10 text-waste-sharps' : 'border border-waste-infectious/30 text-waste-infectious'}`}><FontAwesomeIcon aria-hidden="true" icon={positive ? faCheck : faXmark} className="text-xs" /></span>
+        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${accent ? `${accent.background} ${accent.text}` : 'border border-waste-infectious/30 text-waste-infectious'}`}><FontAwesomeIcon aria-hidden="true" icon={accent ? faCheck : faXmark} className="text-xs" /></span>
         <span className="font-display text-base font-semibold leading-6 text-ink-900 sm:text-lg">{item}</span>
       </li>)}
     </ul>
@@ -164,7 +157,7 @@ function ExampleList({ title, items, positive = false }: { title: string; items:
 }
 
 function WasteContainerIllustration({ wasteType, className }: { wasteType: WasteTypeDTO; className: string }) {
-  return <svg viewBox="0 0 360 360" aria-hidden="true" className={`h-full w-full max-w-[330px] drop-shadow-2xl ${className}`}>
+  return <svg viewBox="0 0 360 360" aria-hidden="true" className={`h-full w-full max-w-[250px] drop-shadow-2xl ${className}`}>
     <ellipse cx="180" cy="326" rx="112" ry="12" className="fill-ink-900/40" />
     <path d="M107 105h146l-12 184a20 20 0 0 1-20 19h-82a20 20 0 0 1-20-19z" className="fill-current" />
     <path d="M90 92a12 12 0 0 1 12-12h156a12 12 0 0 1 12 12v9a12 12 0 0 1-12 12H102a12 12 0 0 1-12-12z" className="fill-signal-500" />
@@ -178,10 +171,9 @@ function WasteContainerIllustration({ wasteType, className }: { wasteType: Waste
   </svg>;
 }
 
-function RelatedSupplies({ suggestedProductIds }: { suggestedProductIds: string[] }) {
+function RelatedSupplies({ wasteType }: { wasteType: WasteType }) {
   const { data, isLoading, isError, refetch } = useProducts();
-  const productBySku = new Map((data ?? []).map((product) => [product.sku, product]));
-  const products = suggestedProductIds.map((sku) => productBySku.get(sku)).filter((product): product is ProductPublicDTO => product !== undefined);
+  const products = getProductsForWasteType(data ?? [], wasteType);
 
   return <section aria-labelledby="waste-type-supplies-title" className="bg-white py-12 sm:py-16 lg:py-20">
     <Container>
@@ -203,16 +195,7 @@ function RelatedProductCard({ product }: { product: ProductPublicDTO }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [imageFailed, setImageFailed] = useState<string | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
-  const relatedPhoto = product.category === 'containers'
-    ? categoryImage.sharps
-    : product.category === 'bags'
-      ? categoryImage.infectious
-      : null;
-  const source = product.images[0] && !imageFailed
-    ? product.images[0]
-    : relatedPhoto && imageFailed !== relatedPhoto
-      ? relatedPhoto
-      : null;
+  const source = product.images[0] && !imageFailed ? product.images[0] : null;
 
   function addToCart() {
     cartStore.add(product.sku);
@@ -225,7 +208,7 @@ function RelatedProductCard({ product }: { product: ProductPublicDTO }) {
   return <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-mist-100 bg-white transition-shadow hover:shadow-md motion-reduce:transition-none">
     <div className="aspect-[4/3] overflow-hidden bg-white-50 p-3 sm:p-4">
       {source
-        ? <img src={source} alt={product.name} width={source === relatedPhoto ? 382 : 800} height={source === relatedPhoto ? 512 : 800} loading="lazy" onError={() => setImageFailed(source)} className={`h-full w-full ${source === relatedPhoto ? 'object-cover' : 'object-contain'}`} />
+        ? <img src={source} alt={product.name} width={512} height={384} loading="lazy" onError={() => setImageFailed(source)} className="h-full w-full object-contain" />
         : <ProductArtwork category={product.category} name={product.name} />}
     </div>
     <div className="flex flex-1 items-center gap-3 p-4">

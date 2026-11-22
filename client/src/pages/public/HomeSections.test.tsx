@@ -105,7 +105,7 @@ describe('Home packages and shop sections', () => {
     vi.stubEnv('VITE_DATA_SOURCE', 'api');
     const fetchMock = vi.fn()
       .mockRejectedValueOnce(new Error('network unavailable'))
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ data: products }) });
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ data: products.slice(0, 3) }) });
     vi.stubGlobal('fetch', fetchMock);
     const user = userEvent.setup();
     renderSection(<ShopSection />);
@@ -130,6 +130,18 @@ describe('Home packages and shop sections', () => {
 
     act(() => { vi.advanceTimersByTime(1500); });
     expect(within(firstCard).getByRole('button', { name: 'Add to cart' })).toBeInTheDocument();
+  });
+
+  it('uses the mapped product photos in 4:3 frames on Home', async () => {
+    renderSection(<ShopSection />);
+    const cards = await screen.findAllByTestId('product-card');
+
+    expect(cards).toHaveLength(3);
+    cards.forEach((card, index) => {
+      const image = within(card).getByRole('img', { name: products[index]!.name });
+      expect(image).toHaveAttribute('src', products[index]!.images[0]);
+      expect(image.parentElement).toHaveClass('aspect-[4/3]');
+    });
   });
 
   it('disables add-to-cart when stock is zero', async () => {

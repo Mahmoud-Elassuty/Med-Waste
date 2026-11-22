@@ -49,6 +49,9 @@ export const wasteTypeDTOSchema = z.object({
   risk: z.enum(RISK_LEVELS),
   description: z.string().min(1),
   handling: z.string().min(1),
+  goesHere: z.array(z.string().min(1)).min(3).optional(),
+  neverHere: z.array(z.string().min(1)).min(3).optional(),
+  note: z.string().min(1).optional(),
   suggestedProducts: z.array(z.string()),
 });
 export type WasteTypeDTO = z.infer<typeof wasteTypeDTOSchema>;

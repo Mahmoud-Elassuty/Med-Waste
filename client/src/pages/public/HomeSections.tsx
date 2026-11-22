@@ -165,8 +165,8 @@ function ProductImage({ product }: { product: ProductPublicDTO }) {
   const source = product.images[0];
   const [failedSource, setFailedSource] = useState<string | null>(null);
 
-  if (source && failedSource !== source) return <div className="aspect-square overflow-hidden bg-mist-100 p-3 sm:p-4">
-    <img src={source} alt={product.name} width={800} height={800} loading="lazy" onError={() => setFailedSource(source)} className="h-full w-full object-contain" />
+  if (source && failedSource !== source) return <div className="aspect-[4/3] overflow-hidden bg-mist-100 p-3 sm:p-4">
+    <img src={source} alt={product.name} width={512} height={384} loading="lazy" onError={() => setFailedSource(source)} className="h-full w-full object-contain" />
   </div>;
 
   return <div className="grid aspect-square place-items-center overflow-hidden bg-mist-100 p-4" role="img" aria-label={product.name}>

@@ -21,7 +21,7 @@ describe('public API data source', () => {
   it('calls the public endpoints and validates their data payloads', async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce({ ok: true, json: async () => ({ data: packages }) })
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ data: products }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ data: products.slice(0, 3) }) })
       .mockResolvedValueOnce({ ok: true, json: async () => ({ data: wasteTypes }) });
     vi.stubGlobal('fetch', fetchMock);
 
