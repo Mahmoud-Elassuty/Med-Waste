@@ -10,7 +10,7 @@ import { products } from '../../content/products';
 import { packages } from '../../content/packages';
 import { cartStore, useCartCount } from '../../lib/cart';
 import { formatMoney } from '../../lib/format';
-import { PackagesSection, PartnersSection, ShopSection } from './HomeSections';
+import { CtaSection, PackagesSection, PartnersSection, ShopSection } from './HomeSections';
 
 function createQueryClient() {
   return new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity, gcTime: Infinity } } });
@@ -35,6 +35,16 @@ afterEach(() => {
 beforeEach(() => cartStore.clear());
 
 describe('Home packages and shop sections', () => {
+  it('renders the centered CTA band with working actions and a decorative watermark', () => {
+    renderSection(<CtaSection />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Ready to manage your medical waste safely?' })).toBeInTheDocument();
+    expect(screen.getByText('Begin with confidence')).toBeInTheDocument();
+    expect(screen.getByText('Safe. Simple. Reliable.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Get Started' })).toHaveAttribute('href', '/register');
+    expect(screen.getByRole('link', { name: 'View Packages' })).toHaveAttribute('href', '/packages');
+    expect(document.querySelector('#cta svg[aria-hidden="true"]')).toBeInTheDocument();
+  });
+
   it('renders no Partners section when the approved list is empty', () => {
     const { container } = render(<PartnersSection partners={[]} />);
     expect(container).toBeEmptyDOMElement();

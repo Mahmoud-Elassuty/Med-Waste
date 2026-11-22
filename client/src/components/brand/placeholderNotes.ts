@@ -1,3 +1,3 @@
-export function shouldShowPlaceholderNotes(isDev: boolean, flag?: string): boolean {
-  return isDev || flag === 'true';
+export function shouldShowPlaceholderNotes(isDev: boolean): boolean {
+  return isDev;
 }

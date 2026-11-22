@@ -33,6 +33,10 @@ export const router = createBrowserRouter([
     { path: '/contact', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'navContact' } },
     { path: '/login', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'navLogin' } },
     { path: '/register', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'navGetStarted' } },
+    { path: '/terms', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'footerTerms' } },
+    { path: '/privacy', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'footerPrivacy' } },
+    { path: '/medical-waste-policy', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'footerPolicy' } },
+    { path: '/verify', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'footerVerify' } },
     { path: '*', element: lazyRoute(NotFoundPage) },
   ] },
   { element: lazyRoute(CustomerLayout), children: [

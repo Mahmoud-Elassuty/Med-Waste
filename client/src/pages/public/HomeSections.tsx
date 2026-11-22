@@ -16,6 +16,7 @@ import { Container } from '../../components/ui/Container';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Eyebrow } from '../../components/ui/Eyebrow';
 import { Skeleton } from '../../components/ui/Skeleton';
+import { LogoMark } from '../../components/brand/LogoMark';
 
 const categoryLabels: Record<ProductCategory, TranslationKey> = {
   containers: 'shopCategoryContainers',
@@ -310,5 +311,16 @@ export function PartnersSection({ partners = partnerData }: { partners?: Partner
 }
 
 export function CtaSection() {
-  return <section id="cta" aria-labelledby="home-cta-heading"><h2 id="home-cta-heading" className="sr-only">{t('homeCtaHeading')}</h2></section>;
+  return <section id="cta" aria-labelledby="home-cta-heading" className="relative isolate overflow-hidden bg-ink-900 px-5 py-24 text-center text-white sm:py-28 lg:py-32">
+    <LogoMark aria-hidden="true" className="pointer-events-none absolute -bottom-28 -right-28 h-[30rem] w-[30rem] text-white/[0.035] sm:-bottom-36 sm:-right-32 sm:h-[42rem] sm:w-[42rem]" />
+    <Container className="relative z-10 grid justify-items-center">
+      <Eyebrow className="text-signal-500">{t('homeCtaEyebrow')}</Eyebrow>
+      <h2 id="home-cta-heading" className="mt-4 max-w-4xl font-display text-[clamp(2.35rem,5vw,4.5rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-white">{t('homeCtaHeading')}</h2>
+      <p className="mt-5 text-sm text-teal-300 sm:text-base">{t('homeCtaLine')}</p>
+      <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <Button to="/register" variant="primary" className="text-ink-900">{t('navGetStarted')}</Button>
+        <Button to="/packages" variant="outline" className="border-white/50 text-white hover:bg-white/10">{t('homeCtaViewPackages')}</Button>
+      </div>
+    </Container>
+  </section>;
 }

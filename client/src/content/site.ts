@@ -24,7 +24,7 @@ const siteData: SiteContent = {
     facebook: '', // PLACEHOLDER: provide an approved Facebook URL.
     whatsapp: '', // PLACEHOLDER: provide an approved WhatsApp URL.
   },
-  license: undefined,
+  license: undefined, // PLACEHOLDER: add the approved operator license or leave unset.
 };
 
 export const site: SiteContent = siteContentSchema.parse(siteData);

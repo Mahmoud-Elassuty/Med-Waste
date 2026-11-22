@@ -53,7 +53,14 @@ export function Navbar({ isAuthenticated, role, cartCount }: {
   >{t(item.label)}</NavLink>);
 
   return <div className={hasHero ? 'fixed inset-x-0 top-0 z-40' : 'sticky top-0 z-40'}>
-    <a href="#main-content" className="sr-only z-[60] rounded-full bg-signal-500 px-4 py-2 font-semibold text-ink-900 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">{t('navSkip')}</a>
+    <a href="#main-content" onClick={(event) => {
+      const mainContent = document.getElementById('main-content');
+      if (!mainContent) return;
+      event.preventDefault();
+      mainContent.focus();
+      mainContent.scrollIntoView?.({ behavior: 'instant', block: 'start' });
+      window.history.replaceState(null, '', '#main-content');
+    }} className="sr-only z-[60] rounded-full bg-signal-500 px-4 py-2 font-semibold text-ink-900 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">{t('navSkip')}</a>
     <header className={`min-h-20 border-b border-transparent transition-colors duration-200 motion-reduce:transition-none ${solid ? 'border-mist-100 bg-white shadow-sm' : 'bg-ink-900/25 backdrop-blur-sm'}`} data-nav-state={solid ? 'solid' : 'transparent'}>
       <Container className="flex min-h-20 items-center justify-between gap-3">
         <Link to="/" aria-label={t('appName')} className="shrink-0"><Logo tone={solid ? 'onLight' : 'onDark'} size="responsive" /></Link>

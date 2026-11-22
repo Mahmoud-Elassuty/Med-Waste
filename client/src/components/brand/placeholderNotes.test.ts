@@ -6,12 +6,7 @@ describe('footer placeholder notes visibility', () => {
     expect(shouldShowPlaceholderNotes(true)).toBe(true);
   });
 
-  it('shows notes when explicitly enabled by Vite env', () => {
-    expect(shouldShowPlaceholderNotes(false, 'true')).toBe(true);
-  });
-
-  it('hides notes in production unless explicitly enabled', () => {
+  it('hides notes in production', () => {
     expect(shouldShowPlaceholderNotes(false)).toBe(false);
-    expect(shouldShowPlaceholderNotes(false, 'false')).toBe(false);
   });
 });
