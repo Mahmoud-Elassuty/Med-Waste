@@ -11,7 +11,7 @@ const wasteTypeContent: WasteTypeDTO[] = [
     risk: 'high',
     description: 'Waste that may have been in contact with infectious material.',
     handling: 'Keep it in a closed, labeled container and avoid compressing it by hand.',
-    suggestedProducts: ['MW-DEMO-BAG-001'],
+    suggestedProducts: ['MW-DEMO-BAG-001', 'MW-DEMO-LABEL-001'],
   },
   {
     key: 'sharps',
@@ -22,7 +22,7 @@ const wasteTypeContent: WasteTypeDTO[] = [
     risk: 'high',
     description: 'Needles and other items with a sharp edge or point.',
     handling: 'Place items directly into a rigid container and do not overfill it.',
-    suggestedProducts: ['MW-DEMO-SHARP-001'],
+    suggestedProducts: ['MW-DEMO-SHARP-001', 'MW-DEMO-LABEL-001'],
   },
   {
     key: 'pathological',

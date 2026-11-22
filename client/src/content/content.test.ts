@@ -19,6 +19,15 @@ describe('validated local content', () => {
     expect(products.every((product) => product.price > 0 && product.stock > 0)).toBe(true);
   });
 
+  it('only recommends catalog products tagged for the selected waste stream', () => {
+    const productBySku = new Map(products.map((product) => [product.sku, product]));
+    for (const wasteType of wasteTypes) {
+      for (const sku of wasteType.suggestedProducts) {
+        expect(productBySku.get(sku)?.wasteTypes).toContain(wasteType.key);
+      }
+    }
+  });
+
   it('rejects invalid package prices, product stock, and waste risk values', () => {
     expect(packageDTOArraySchema.safeParse([{ ...packages[0], priceMonthly: '1450' }]).success).toBe(false);
     expect(productPublicDTOArraySchema.safeParse([{ ...products[0], stock: -1 }]).success).toBe(false);

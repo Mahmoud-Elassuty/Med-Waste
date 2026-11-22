@@ -29,7 +29,7 @@ const productContent: ProductPublicDTO[] = [
     name: 'Autoclave Biohazard Warning Labels (500 pcs)',
     slug: 'waste-warning-labels',
     category: 'labels',
-    wasteTypes: [],
+    wasteTypes: ['sharps', 'infectious'],
     price: 240,
     stock: 25,
     images: [], // PLACEHOLDER: product photography needed.

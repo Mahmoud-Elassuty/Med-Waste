@@ -9,8 +9,8 @@ const AdminLayout = lazy(() => import('../layouts/AdminLayout').then(({ AdminLay
 const HomePage = lazy(() => import('../pages/public/Home').then(({ HomePage: Component }) => ({ default: Component })));
 const PackagesPage = lazy(() => import('../pages/public/Packages').then(({ PackagesPage: Component }) => ({ default: Component })));
 const WasteGuidePage = lazy(() => import('../pages/public/WasteGuidePage').then(({ WasteGuidePage: Component }) => ({ default: Component })));
+const WasteTypePage = lazy(() => import('../pages/public/WasteTypePage').then(({ WasteTypePage: Component }) => ({ default: Component })));
 const RoutePlaceholder = lazy(() => import('../pages/public/RoutePlaceholder').then(({ RoutePlaceholder: Component }) => ({ default: Component })));
-const WasteTypePlaceholder = lazy(() => import('../pages/public/RoutePlaceholder').then(({ WasteTypePlaceholder: Component }) => ({ default: Component })));
 const NotFoundPage = lazy(() => import('../pages/public/RoutePlaceholder').then(({ NotFoundPage: Component }) => ({ default: Component })));
 const CustomerPlaceholder = lazy(() => import('../pages/public/Placeholders').then(({ CustomerPlaceholder: Component }) => ({ default: Component })));
 const DriverPlaceholder = lazy(() => import('../pages/public/Placeholders').then(({ DriverPlaceholder: Component }) => ({ default: Component })));
@@ -30,7 +30,7 @@ export const router = createBrowserRouter([
     { path: '/packages', element: lazyRoute(PackagesPage), handle: { titleKey: 'navPackages' } },
     { path: '/shop', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'navShop' } },
     { path: '/waste-guide', element: lazyRoute(WasteGuidePage), handle: { titleKey: 'navWasteGuide' } },
-    { path: '/waste-guide/:key', element: lazyRoute(WasteTypePlaceholder) },
+    { path: '/waste-guide/:key', element: lazyRoute(WasteTypePage) },
     { path: '/about', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'navAbout' } },
     { path: '/contact', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'navContact' } },
     { path: '/login', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'navLogin' } },

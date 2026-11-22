@@ -1,17 +1,10 @@
-import { useMatches, useParams } from 'react-router-dom';
-import { wasteTypes } from '../../content/wasteTypes';
+import { useMatches } from 'react-router-dom';
 import { t, type TranslationKey } from '../../lib/i18n';
 
 export function RoutePlaceholder() {
   const match = useMatches().at(-1);
   const titleKey = (match?.handle as { titleKey?: TranslationKey } | undefined)?.titleKey;
   return <Placeholder title={t(titleKey ?? 'notFoundTitle')} />;
-}
-
-export function WasteTypePlaceholder() {
-  const { key } = useParams();
-  const wasteType = wasteTypes.find((item) => item.key === key);
-  return <Placeholder title={wasteType?.name ?? t('navWasteGuide')} />;
 }
 
 export function NotFoundPage() {
