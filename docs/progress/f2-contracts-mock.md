@@ -15,7 +15,17 @@
 - [x] Add MSW browser/Node setup, seeded in-memory data, validated REST endpoints, mock auth, and reset support.
 - [x] Add typed API wrappers and centralized resource hooks/query keys; migrate package/product hooks.
 - [x] Add endpoint and lifecycle tests; keep existing package/shop behavior and `?state=` preview forcing.
-- [ ] Run lint, typecheck, tests, and build; record results and endpoint/account details below.
+- [x] Run lint, typecheck, tests, and build; record results and endpoint/account details below.
+
+## Final verification
+
+- `usePackages` calls the typed `getPackages` API hook and `useProducts` calls `getProducts`; existing page/component props remain unchanged.
+- Confirmed no driver role, route, nav, data field, or driver-specific endpoint remains in `client/src`, `shared/src`, or `server/src`. Historical v1.1 and earlier progress notes remain as historical records.
+- `npm run lint`: passed.
+- `npm run typecheck`: passed for shared, server, and client.
+- `npm test`: passed, 27 test files and 138 tests.
+- `npm run build`: passed for shared, server, and client.
+- Dashboard audit note: the existing router smoke tests pass, but the checked-in legacy layouts still contain an Admin Reports nav entry and a customer Billing bottom-nav entry (`client/src/layouts/AdminLayout.tsx`, `client/src/layouts/CustomerLayout.tsx`). No dashboard layout changes were made as part of this F2 follow-up.
 
 ## Decisions and blockers
 
