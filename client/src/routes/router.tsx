@@ -7,6 +7,8 @@ const CustomerLayout = lazy(() => import('../layouts/CustomerLayout').then(({ Cu
 const AdminLayout = lazy(() => import('../layouts/AdminLayout').then(({ AdminLayout: Component }) => ({ default: Component })));
 const HomePage = lazy(() => import('../pages/public/Home').then(({ HomePage: Component }) => ({ default: Component })));
 const PackagesPage = lazy(() => import('../pages/public/Packages').then(({ PackagesPage: Component }) => ({ default: Component })));
+const ShopPage = lazy(() => import('../pages/public/Shop').then(({ ShopPage: Component }) => ({ default: Component })));
+const ProductDetailPage = lazy(() => import('../pages/public/ProductDetail').then(({ ProductDetailPage: Component }) => ({ default: Component })));
 const WasteGuidePage = lazy(() => import('../pages/public/WasteGuidePage').then(({ WasteGuidePage: Component }) => ({ default: Component })));
 const WasteTypePage = lazy(() => import('../pages/public/WasteTypePage').then(({ WasteTypePage: Component }) => ({ default: Component })));
 const RoutePlaceholder = lazy(() => import('../pages/public/RoutePlaceholder').then(({ RoutePlaceholder: Component }) => ({ default: Component })));
@@ -26,7 +28,9 @@ export const router = createBrowserRouter([
     { path: '/', element: lazyRoute(HomePage), handle: { hero: true } },
     { path: '/styleguide', element: lazyRoute(Styleguide) },
     { path: '/packages', element: lazyRoute(PackagesPage), handle: { titleKey: 'navPackages' } },
-    { path: '/shop', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'navShop' } },
+    { path: '/shop', element: lazyRoute(ShopPage), handle: { titleKey: 'navShop' } },
+    { path: '/shop/:slug', element: lazyRoute(ProductDetailPage) },
+    { path: '/checkout', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'shopCheckoutTitle' } },
     { path: '/waste-guide', element: lazyRoute(WasteGuidePage), handle: { titleKey: 'navWasteGuide' } },
     { path: '/waste-guide/:key', element: lazyRoute(WasteTypePage) },
     { path: '/about', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'navAbout' } },

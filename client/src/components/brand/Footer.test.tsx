@@ -26,8 +26,8 @@ describe('public footer', () => {
     expect(screen.getByRole('link', { name: 'Verify Manifest' })).toHaveAttribute('href', '/verify');
     expect(screen.getByText(`© ${new Date().getFullYear()} MedWaste. All rights reserved.`)).toBeInTheDocument();
     expect(screen.getByText('Every pickup, traced.')).toBeInTheDocument();
-    if (import.meta.env.DEV) {
-      expect(screen.getByText('Placeholder contact details. Replace before launch.')).toBeInTheDocument();
-    }
+    expect(screen.getByText('Sat–Thu')).toBeInTheDocument();
+    expect(screen.queryByText('Placeholder contact details. Replace before launch.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Licensing details pending verification')).not.toBeInTheDocument();
   });
 });

@@ -26,7 +26,7 @@ This document records only decisions introduced for the contracts and mock API p
 - Every state change appends a `PickupStatusHistory` record with `from`, `to`, actor, note, and timestamp. Creating a pickup records its initial `requested` state with `from: null`.
 - Pickup dates must be one of the selected package's `pickupWeekdays` (JavaScript weekday numbers, Sunday `0` through Saturday `6`). `WEEK_START` is Saturday (`6`).
 - A customer may cancel only while a pickup is `requested` or `scheduled`. Admins may schedule, collect, complete, miss, cancel, and reschedule pickups subject to valid state transitions.
-- The weekly pickup maximum is `package.pickupsPerWeek`. Each item has a waste type and estimated kilograms. Collection requires actual kilograms for every item. A free-text `driverName` is optional and is not a user role or profile.
+- The weekly pickup maximum is `package.pickupsPerWeek`. Each item has a waste type and estimated kilograms. Collection requires actual kilograms for every item.
 - Missing facility address or city blocks a customer's first pickup request; both become required before that request.
 - When a pickup becomes `collected`, create its manifest with actual item weights. The pickup can then transition to `completed`.
 

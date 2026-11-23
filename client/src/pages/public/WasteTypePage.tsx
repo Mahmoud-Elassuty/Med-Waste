@@ -139,7 +139,6 @@ export function WasteTypePage() {
     <RelatedSupplies wasteType={wasteType.key} />
     <div className="mx-auto max-w-[1200px] px-4 pb-10 sm:px-6 sm:pb-14">
       <p className="font-mono text-[9px] font-medium uppercase tracking-[0.13em] text-slate-500">{t('wasteGuideDetailInformationNote')}</p>
-      <p className="mt-2 max-w-3xl font-mono text-[9px] font-medium uppercase tracking-[0.13em] text-slate-500">{t('wasteGuideColorDisclaimer')}</p>
     </div>
   </div>;
 }
@@ -206,9 +205,9 @@ function RelatedProductCard({ product }: { product: ProductPublicDTO }) {
   }
 
   return <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-mist-100 bg-white transition-shadow hover:shadow-md motion-reduce:transition-none">
-    <div className="aspect-[4/3] overflow-hidden bg-white-50 p-3 sm:p-4">
+    <div className="aspect-[4/3] w-full shrink-0 overflow-hidden bg-white-50">
       {source
-        ? <img src={source} alt={product.name} width={512} height={384} loading="lazy" onError={() => setImageFailed(source)} className="h-full w-full object-contain" />
+        ? <img src={source} alt={product.name} width={512} height={384} loading="lazy" onError={() => setImageFailed(source)} className="block h-full w-full object-contain" />
         : <ProductArtwork category={product.category} name={product.name} />}
     </div>
     <div className="flex flex-1 items-center gap-3 p-4">
@@ -216,7 +215,7 @@ function RelatedProductCard({ product }: { product: ProductPublicDTO }) {
         <h3 className="line-clamp-2 font-display text-sm font-semibold leading-5 text-ink-900 sm:text-base">{product.name}</h3>
         <p className="mt-1 font-mono text-[10px] font-semibold text-slate-500">{formatMoney(product.price)}</p>
       </div>
-      <button type="button" aria-label={`${product.stock === 0 ? t('homeShopOutOfStock') : added ? t('wasteGuideDetailProductAdded') : t('homeShopAddToCart')}: ${product.name}`} disabled={product.stock === 0} onClick={addToCart} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-mist-100 text-teal-700 transition-[color,background-color,border-color,transform] hover:-translate-y-0.5 hover:border-teal-700 hover:bg-teal-700 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transform-none motion-reduce:transition-none">
+      <button type="button" aria-label={`${product.stock === 0 ? t('homeShopOutOfStock') : added ? t('wasteGuideDetailProductAdded') : t('homeShopAddToCart')}: ${product.name}`} disabled={product.stock === 0} onClick={addToCart} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-signal-500 bg-signal-500 text-ink-900 transition-[color,background-color,border-color,transform] hover:-translate-y-0.5 hover:bg-signal-500/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transform-none motion-reduce:transition-none">
         <FontAwesomeIcon aria-hidden="true" icon={product.stock === 0 ? faBox : added ? faCheck : faPlus} />
       </button>
       <span className="sr-only" aria-live="polite" aria-atomic="true">{status}</span>

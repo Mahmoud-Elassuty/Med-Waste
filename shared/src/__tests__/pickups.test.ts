@@ -57,13 +57,12 @@ describe('shared pickup contracts and lifecycle', () => {
     expect(scheduled.pickup.statusHistory.at(-1)).toMatchObject({ from: 'requested', to: 'scheduled', actor: admin, note: 'Route assigned', timestamp });
 
     const collected = transitionPickup(scheduled.pickup, 'collect', admin, {
-      items: [{ wasteType: 'infectious', actualKg: 2.1 }], driverName: 'Demo Collector',
+      items: [{ wasteType: 'infectious', actualKg: 2.1 }],
     }, new Date(timestamp));
     expect(collected.ok).toBe(true);
     if (!collected.ok) return;
     expect(collected.pickup.status).toBe('collected');
     expect(collected.pickup.items[0]?.actualKg).toBe(2.1);
-    expect(collected.pickup.driverName).toBe('Demo Collector');
     expect(collected.pickup.statusHistory.at(-1)?.to).toBe('collected');
 
     const completed = transitionPickup(collected.pickup, 'complete', admin, {}, new Date(timestamp));

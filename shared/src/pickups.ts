@@ -4,7 +4,6 @@ import { apiErrorSchema, dateOnlySchema, type Package, type Pickup, type PickupA
 export interface PickupTransitionPayload {
   scheduledDate?: string;
   items?: Array<{ wasteType: WasteType; actualKg: number }>;
-  driverName?: string;
   note?: string;
 }
 
@@ -31,7 +30,6 @@ export function transitionPickup(pickup: Pickup, action: PickupAction, actor: Pi
   let nextStatus: PickupStatus;
   let scheduledDate = pickup.scheduledDate;
   let items: PickupItem[] = pickup.items;
-  let driverName = pickup.driverName;
   let historyEntries: PickupStatusHistory[];
 
   switch (action) {
@@ -52,7 +50,6 @@ export function transitionPickup(pickup: Pickup, action: PickupAction, actor: Pi
       });
       if (actualItems.some((item) => item === null)) return invalid('Actual kilograms must match each requested waste type.');
       items = actualItems as PickupItem[];
-      if (payload.driverName?.trim()) driverName = payload.driverName.trim();
       nextStatus = 'collected';
       break;
     }
@@ -93,7 +90,6 @@ export function transitionPickup(pickup: Pickup, action: PickupAction, actor: Pi
     status: nextStatus,
     scheduledDate,
     items,
-    ...(driverName ? { driverName } : {}),
     updatedAt: timestamp,
     statusHistory: [...pickup.statusHistory, ...historyEntries],
   };

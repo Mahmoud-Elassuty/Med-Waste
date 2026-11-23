@@ -122,7 +122,6 @@ export const pickupSchema = z.object({
   status: pickupStatusSchema,
   scheduledDate: dateOnlySchema,
   items: z.array(pickupItemSchema).min(1),
-  driverName: z.string().trim().min(1).max(120).optional(),
   note: z.string().max(1000).nullable(),
   statusHistory: z.array(pickupStatusHistorySchema),
   createdAt: isoDateTimeSchema,
@@ -263,7 +262,6 @@ export const requestPickupInputSchema = z.object({
 export type RequestPickupInput = z.input<typeof requestPickupInputSchema>;
 export const collectPickupInputSchema = z.object({
   items: z.array(z.object({ wasteType: wasteTypeSchema, actualKg: kgSchema }).strict()).min(1),
-  driverName: z.string().trim().min(1).max(120).optional(),
   note: z.string().max(1000).optional(),
 }).strict();
 export type CollectPickupInput = z.input<typeof collectPickupInputSchema>;

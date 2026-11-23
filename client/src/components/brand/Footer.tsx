@@ -7,7 +7,6 @@ import { Container } from '../ui/Container';
 import { Eyebrow } from '../ui/Eyebrow';
 import { t, formatFooterCopyright } from '../../lib/i18n';
 import { site } from '../../content/site';
-import { shouldShowPlaceholderNotes } from './placeholderNotes';
 
 const socialLinks = [
   { icon: faLinkedinIn, label: 'footerLinkedIn', href: site.socialUrls.linkedin },
@@ -17,8 +16,6 @@ const socialLinks = [
 
 /** Light brand footer; compact mode is used in signed-in customer layouts. */
 export function Footer({ compact = false }: { compact?: boolean }) {
-  const showPlaceholderNotes = shouldShowPlaceholderNotes(import.meta.env.DEV, import.meta.env.VITE_SHOW_PLACEHOLDER_NOTES, import.meta.env.PROD);
-
   if (compact) return <footer className="border-t border-mist-100 bg-footer py-5 text-ink-900">
     <Container className="flex flex-col items-center justify-between gap-3 text-center text-xs sm:flex-row sm:text-left">
       <Logo tone="onLight" size="sm" />
@@ -29,7 +26,7 @@ export function Footer({ compact = false }: { compact?: boolean }) {
   </footer>;
 
   return <footer className="bg-footer text-ink-900">
-    <Container className="grid gap-12 py-14 md:grid-cols-[1.4fr_2fr] md:gap-16">
+    <Container className="grid gap-10 py-10 md:grid-cols-[1.4fr_2fr] md:gap-14 md:py-12">
       <div className="grid content-start justify-items-start gap-5">
         <Logo tone="onLight" size="lg" />
         {site.address && <p className="max-w-xs text-sm leading-6 text-slate-500">{site.address}</p>}
@@ -58,18 +55,8 @@ export function Footer({ compact = false }: { compact?: boolean }) {
         <span>{t('footerSecondary')}</span>
         {site.license && <span data-testid="footer-license">{site.license}</span>}
       </div>
-      {showPlaceholderNotes && !site.license && <p className="mt-3 font-mono text-[10px] uppercase tracking-widest text-teal-700">{t('footerPendingLicense')}</p>}
-      {showPlaceholderNotes && hasPlaceholderContact() && <p className="mt-2 text-[11px] text-slate-500">{t('footerPlaceholderContact')}</p>}
     </Container>
   </footer>;
-}
-
-function hasPlaceholderContact(): boolean {
-  return site.address === 'Egypt' ||
-    site.phone.includes('000') ||
-    site.email.endsWith('@example.com') ||
-    site.hours === 'Sat–Thu' ||
-    Object.values(site.socialUrls).some((url) => url === '#');
 }
 
 function FooterColumn({ title, links }: { title: string; links: [string, string][] }) {
