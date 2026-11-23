@@ -4,7 +4,6 @@ import { Skeleton } from '../components/ui/Skeleton';
 
 const PublicLayout = lazy(() => import('../layouts/PublicLayout').then(({ PublicLayout: Component }) => ({ default: Component })));
 const CustomerLayout = lazy(() => import('../layouts/CustomerLayout').then(({ CustomerLayout: Component }) => ({ default: Component })));
-const DriverLayout = lazy(() => import('../layouts/DriverLayout').then(({ DriverLayout: Component }) => ({ default: Component })));
 const AdminLayout = lazy(() => import('../layouts/AdminLayout').then(({ AdminLayout: Component }) => ({ default: Component })));
 const HomePage = lazy(() => import('../pages/public/Home').then(({ HomePage: Component }) => ({ default: Component })));
 const PackagesPage = lazy(() => import('../pages/public/Packages').then(({ PackagesPage: Component }) => ({ default: Component })));
@@ -13,7 +12,6 @@ const WasteTypePage = lazy(() => import('../pages/public/WasteTypePage').then(({
 const RoutePlaceholder = lazy(() => import('../pages/public/RoutePlaceholder').then(({ RoutePlaceholder: Component }) => ({ default: Component })));
 const NotFoundPage = lazy(() => import('../pages/public/RoutePlaceholder').then(({ NotFoundPage: Component }) => ({ default: Component })));
 const CustomerPlaceholder = lazy(() => import('../pages/public/Placeholders').then(({ CustomerPlaceholder: Component }) => ({ default: Component })));
-const DriverPlaceholder = lazy(() => import('../pages/public/Placeholders').then(({ DriverPlaceholder: Component }) => ({ default: Component })));
 const AdminPlaceholder = lazy(() => import('../pages/public/Placeholders').then(({ AdminPlaceholder: Component }) => ({ default: Component })));
 const Styleguide = lazy(() => import('../pages/public/Styleguide').then(({ Styleguide: Component }) => ({ default: Component })));
 
@@ -45,10 +43,6 @@ export const router = createBrowserRouter([
     // TODO(phase-4): wrap in RoleGuard.
     { path: '/app/dashboard', element: lazyRoute(CustomerPlaceholder) },
   ] },
-  {
-    // TODO(phase-4): wrap in RoleGuard.
-    path: '/driver', element: lazyRoute(DriverLayout), children: [{ index: true, element: lazyRoute(DriverPlaceholder) }],
-  },
   { path: '/admin', element: lazyRoute(AdminLayout), children: [
     // TODO(phase-4): wrap in RoleGuard.
     { path: 'overview', element: lazyRoute(AdminPlaceholder) },

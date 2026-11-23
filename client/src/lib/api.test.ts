@@ -30,9 +30,9 @@ describe('public API data source', () => {
     await expect(getWasteTypes()).resolves.toHaveLength(6);
 
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-      '/api/v1/packages',
-      '/api/v1/products?featured=true&limit=3',
-      '/api/v1/waste-types',
+      expect.stringMatching(/\/api\/packages$/),
+      expect.stringMatching(/\/api\/products\?featured=true&limit=3$/),
+      expect.stringMatching(/\/api\/waste-types$/),
     ]);
   });
 

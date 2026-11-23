@@ -1,12 +1,11 @@
 import { z } from 'zod';
-import { PACKAGE_CODES, PICKUP_STATUSES, PRODUCT_CATEGORIES, RISK_LEVELS, ROLES, WASTE_TYPES } from '../constants/index.js';
+import { PACKAGE_CODES, PRODUCT_CATEGORIES, RISK_LEVELS, WASTE_TYPES } from '../constants/index.js';
 
-export const roleSchema = z.enum(ROLES);
-export const pickupStatusSchema = z.enum(PICKUP_STATUSES);
-export const wasteTypeSchema = z.enum(WASTE_TYPES);
+export * from './domain.js';
 
 const nonNegativeNumber = z.number().finite().nonnegative();
 
+/** EGP-facing presentation DTO. Persisted catalog records use integer piasters. */
 export const packageDTOSchema = z.object({
   code: z.enum(PACKAGE_CODES),
   name: z.string().min(1),
@@ -26,6 +25,7 @@ export const packageDTOSchema = z.object({
 export type PackageDTO = z.infer<typeof packageDTOSchema>;
 export const packageDTOArraySchema = z.array(packageDTOSchema);
 
+/** EGP-facing presentation DTO. Persisted product records use integer piasters. */
 export const productPublicDTOSchema = z.object({
   sku: z.string().min(1),
   name: z.string().min(1),

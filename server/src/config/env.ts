@@ -9,7 +9,6 @@ const envSchema = z.object({
   DIRECT_URL: z.string().optional().default(''),
   JWT_ACCESS_SECRET: z.string().default('development-access-secret-change-me'),
   JWT_REFRESH_SECRET: z.string().default('development-refresh-secret-change-me'),
-  CRON_SECRET: z.string().default('development-cron-secret-change-me'),
 });
 
 export const env = envSchema.parse(process.env);

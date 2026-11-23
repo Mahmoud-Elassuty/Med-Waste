@@ -1,29 +1,109 @@
 import {
+  adminOverviewSchema,
+  adminOrderStatusInputSchema,
+  adminPackagePatchInputSchema,
+  adminProductInputSchema,
+  apiErrorSchema,
+  chooseSubscriptionInputSchema,
+  collectPickupInputSchema,
+  createAdminPickupInputSchema,
+  createInquiryInputSchema,
+  createOrderInputSchema,
+  customerArraySchema,
+  customerSchema,
+  inquiryArraySchema,
+  inquirySchema,
+  inquiryStatusInputSchema,
+  loginInputSchema,
+  manifestArraySchema,
+  orderArraySchema,
+  orderSchema,
+  packageArraySchema,
   packageDTOArraySchema,
+  packageSchema,
+  patchProfileInputSchema,
+  pickupActionInputSchema,
+  pickupArraySchema,
+  pickupSchema,
+  productArraySchema,
   productPublicDTOArraySchema,
+  productSchema,
+  piastersToEgp,
+  publicManifestSchema,
+  registerInputSchema,
+  requestPickupInputSchema,
+  reschedulePickupInputSchema,
+  schedulePickupInputSchema,
+  sessionSchema,
+  subscriptionExtendInputSchema,
+  subscriptionPeriodInputSchema,
+  subscriptionSchema,
+  logoutResponseSchema,
+  userSchema,
   wasteTypeDTOArraySchema,
+  type AdminOverview,
+  type ChooseSubscriptionInput,
+  type CollectPickupInput,
+  type CreateAdminPickupInput,
+  type CreateInquiryInput,
+  type CreateOrderInput,
+  type Customer,
+  type Inquiry,
+  type LoginInput,
+  type Manifest,
+  type Order,
+  type OrderStatus,
+  type Package,
   type PackageDTO,
+  type PatchProfileInput,
+  type Pickup,
+  type Product,
   type ProductPublicDTO,
+  type PublicManifest,
+  type RegisterInput,
+  type RequestPickupInput,
+  type ReschedulePickupInput,
+  type Session,
+  type Subscription,
+  type User,
   type WasteTypeDTO,
 } from '@medwaste/shared';
 
-const API_BASE = `${import.meta.env.VITE_API_ORIGIN?.replace(/\/$/, '') ?? ''}/api/v1`;
+const configuredOrigin = import.meta.env.VITE_API_ORIGIN?.replace(/\/$/, '');
+const testOrigin = import.meta.env.MODE === 'test' && typeof window !== 'undefined' ? window.location.origin : '';
+const API_BASE = `${configuredOrigin ?? testOrigin}/api`;
+let memoryToken: string | null = null;
+const TOKEN_KEY = 'medwaste.mock.token';
 
-export interface ApiErrorBody { error: { code: string; message: string; fields?: Record<string, string[]> } }
 export class ApiError extends Error {
-  constructor(public readonly status: number, public readonly code: string, message: string, public readonly fields?: Record<string, string[]>) { super(message); this.name = 'ApiError'; }
+  constructor(
+    public readonly status: number,
+    public readonly code: string,
+    message: string,
+    public readonly details?: unknown,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
 }
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers);
-  if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
-  const response = await fetch(`${API_BASE}${path.startsWith('/') ? path : `/${path}`}`, { ...init, headers, credentials: 'include' });
-  const body: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
-    const error = (body as ApiErrorBody | null)?.error;
-    throw new ApiError(response.status, error?.code ?? 'REQUEST_FAILED', error?.message ?? response.statusText, error?.fields);
+export function getAuthToken(): string | null {
+  try {
+    return typeof sessionStorage === 'undefined' ? memoryToken : sessionStorage.getItem(TOKEN_KEY) ?? memoryToken;
+  } catch {
+    return memoryToken;
   }
-  return body as T;
+}
+
+export function setAuthToken(token: string | null): void {
+  memoryToken = token;
+  try {
+    if (typeof sessionStorage === 'undefined') return;
+    if (token) sessionStorage.setItem(TOKEN_KEY, token);
+    else sessionStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // Keep the in-memory token for browsers where storage is unavailable.
+  }
 }
 
 function unwrapData(body: unknown): unknown {
@@ -31,8 +111,116 @@ function unwrapData(body: unknown): unknown {
   return body;
 }
 
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  const token = getAuthToken();
+  if (token && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${token}`);
+  const response = await fetch(`${API_BASE}${path.startsWith('/') ? path : `/${path}`}`, { ...init, headers, credentials: 'include' });
+  const body: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const parsed = apiErrorSchema.safeParse(body);
+    const legacy = body && typeof body === 'object' && 'error' in body ? (body as { error?: { code?: string; message?: string; fields?: unknown } }).error : undefined;
+    throw new ApiError(
+      response.status,
+      parsed.success ? parsed.data.code : legacy?.code ?? 'VALIDATION_ERROR',
+      parsed.success ? parsed.data.message : legacy?.message ?? response.statusText ?? 'Request failed.',
+      parsed.success ? parsed.data.details : legacy?.fields,
+    );
+  }
+  return unwrapData(body) as T;
+}
+
+async function getValidated<T>(path: string, schema: { parse(value: unknown): T }): Promise<T> {
+  return schema.parse(await api<unknown>(path));
+}
+
+async function sendValidated<T>(path: string, method: 'POST' | 'PATCH', input: unknown, inputSchema: { parse(value: unknown): unknown }, responseSchema: { parse(value: unknown): T }): Promise<T> {
+  const body = inputSchema.parse(input);
+  return responseSchema.parse(await api<unknown>(path, { method, body: JSON.stringify(body) }));
+}
+
+export function saveSession(session: Session): Session {
+  const parsed = sessionSchema.parse(session);
+  setAuthToken(parsed.token);
+  return parsed;
+}
+
+export async function register(input: RegisterInput): Promise<Session> {
+  return saveSession(await sendValidated('/auth/register', 'POST', input, registerInputSchema, sessionSchema));
+}
+export async function login(input: LoginInput): Promise<Session> {
+  return saveSession(await sendValidated('/auth/login', 'POST', input, loginInputSchema, sessionSchema));
+}
+export async function logout(): Promise<void> {
+  try {
+    logoutResponseSchema.parse(await api<unknown>('/auth/logout', { method: 'POST' }));
+  } finally {
+    setAuthToken(null);
+  }
+}
+export async function getCurrentUser(): Promise<User> { return getValidated('/auth/me', userSchema); }
+export async function getProfile(): Promise<Customer> { return getValidated('/me/profile', customerSchema); }
+export async function patchProfile(input: PatchProfileInput): Promise<Customer> { return sendValidated('/me/profile', 'PATCH', input, patchProfileInputSchema, customerSchema); }
+export async function getCurrentSubscription(): Promise<Subscription | null> { return getValidated('/me/subscription', subscriptionSchema.nullable()); }
+export async function chooseSubscription(input: ChooseSubscriptionInput): Promise<Subscription> { return sendValidated('/me/subscription', 'POST', input, chooseSubscriptionInputSchema, subscriptionSchema); }
+export async function getCustomerPickups(): Promise<Pickup[]> { return getValidated('/me/pickups', pickupArraySchema); }
+export async function getPickup(id: string): Promise<Pickup> { return getValidated(`/me/pickups/${encodeURIComponent(id)}`, pickupSchema); }
+export async function requestPickup(input: RequestPickupInput): Promise<Pickup> { return sendValidated('/me/pickups', 'POST', input, requestPickupInputSchema, pickupSchema); }
+export async function cancelPickup(id: string, note?: string): Promise<Pickup> { return sendValidated(`/me/pickups/${encodeURIComponent(id)}/cancel`, 'POST', note ? { note } : {}, pickupActionInputSchema, pickupSchema); }
+export async function getCustomerManifests(): Promise<Manifest[]> { return getValidated('/me/manifests', manifestArraySchema); }
+export async function getCustomerOrders(): Promise<Order[]> { return getValidated('/me/orders', orderArraySchema); }
+export async function createOrder(input: CreateOrderInput): Promise<Order> { return sendValidated('/me/orders', 'POST', input, createOrderInputSchema, orderSchema); }
+export async function createInquiry(input: CreateInquiryInput): Promise<Inquiry> { return sendValidated('/inquiries', 'POST', input, createInquiryInputSchema, inquirySchema); }
+export async function verifyManifest(code: string): Promise<PublicManifest> { return getValidated(`/manifests/verify/${encodeURIComponent(code)}`, publicManifestSchema); }
+
+export async function getAdminOverview(): Promise<AdminOverview> { return getValidated('/admin/overview', adminOverviewSchema); }
+export async function getAdminCustomers(): Promise<Customer[]> { return getValidated('/admin/customers', customerArraySchema); }
+export async function getAdminCustomer(id: string): Promise<Customer> { return getValidated(`/admin/customers/${encodeURIComponent(id)}`, customerSchema); }
+export async function updateAdminCustomer(id: string, input: PatchProfileInput): Promise<Customer> { return sendValidated(`/admin/customers/${encodeURIComponent(id)}`, 'PATCH', input, patchProfileInputSchema, customerSchema); }
+export async function activateSubscription(customerId: string, period: { currentPeriodStart: string; currentPeriodEnd: string }): Promise<Subscription> { return sendValidated(`/admin/customers/${encodeURIComponent(customerId)}/subscription/activate`, 'POST', period, subscriptionPeriodInputSchema, subscriptionSchema); }
+export async function expireSubscription(customerId: string): Promise<Subscription> {
+  return subscriptionSchema.parse(await api<unknown>(`/admin/customers/${encodeURIComponent(customerId)}/subscription/expire`, { method: 'POST', body: JSON.stringify({}) }));
+}
+export async function extendSubscription(customerId: string, period: { currentPeriodEnd: string }): Promise<Subscription> { return sendValidated(`/admin/customers/${encodeURIComponent(customerId)}/subscription/extend`, 'POST', period, subscriptionExtendInputSchema, subscriptionSchema); }
+export async function getAdminPickups(): Promise<Pickup[]> { return getValidated('/admin/pickups', pickupArraySchema); }
+export async function getAdminPickup(id: string): Promise<Pickup> { return getValidated(`/admin/pickups/${encodeURIComponent(id)}`, pickupSchema); }
+export async function createAdminPickup(input: CreateAdminPickupInput): Promise<Pickup> { return sendValidated('/admin/pickups', 'POST', input, createAdminPickupInputSchema, pickupSchema); }
+export async function schedulePickup(id: string, input: { scheduledDate?: string; note?: string } = {}): Promise<Pickup> { return sendValidated(`/admin/pickups/${encodeURIComponent(id)}/schedule`, 'POST', input, schedulePickupInputSchema, pickupSchema); }
+export async function collectPickup(id: string, input: CollectPickupInput): Promise<Pickup> { return sendValidated(`/admin/pickups/${encodeURIComponent(id)}/collect`, 'POST', input, collectPickupInputSchema, pickupSchema); }
+export async function completePickup(id: string, note?: string): Promise<Pickup> { return sendValidated(`/admin/pickups/${encodeURIComponent(id)}/complete`, 'POST', note ? { note } : {}, pickupActionInputSchema, pickupSchema); }
+export async function missPickup(id: string, note?: string): Promise<Pickup> { return sendValidated(`/admin/pickups/${encodeURIComponent(id)}/miss`, 'POST', note ? { note } : {}, pickupActionInputSchema, pickupSchema); }
+export async function reschedulePickup(id: string, input: ReschedulePickupInput): Promise<Pickup> { return sendValidated(`/admin/pickups/${encodeURIComponent(id)}/reschedule`, 'POST', input, reschedulePickupInputSchema, pickupSchema); }
+export async function adminCancelPickup(id: string, note?: string): Promise<Pickup> { return sendValidated(`/admin/pickups/${encodeURIComponent(id)}/cancel`, 'POST', note ? { note } : {}, pickupActionInputSchema, pickupSchema); }
+export async function getAdminManifests(): Promise<Manifest[]> { return getValidated('/admin/manifests', manifestArraySchema); }
+export async function getAdminOrders(): Promise<Order[]> { return getValidated('/admin/orders', orderArraySchema); }
+export async function updateAdminOrder(id: string, input: { status: OrderStatus; note?: string }): Promise<Order> { return sendValidated(`/admin/orders/${encodeURIComponent(id)}`, 'PATCH', input, adminOrderStatusInputSchema, orderSchema); }
+export async function getAdminProducts(): Promise<Product[]> { return getValidated('/admin/products', productArraySchema); }
+export async function createAdminProduct(input: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>): Promise<Product> { return sendValidated('/admin/products', 'POST', input, adminProductInputSchema, productSchema); }
+export async function updateAdminProduct(id: string, input: Partial<Omit<Product, 'id' | 'createdAt' | 'updatedAt'>>): Promise<Product> { return sendValidated(`/admin/products/${encodeURIComponent(id)}`, 'PATCH', input, adminProductInputSchema.partial().strict(), productSchema); }
+export async function updateAdminPackage(id: string, input: Partial<Package>): Promise<Package> { return sendValidated(`/admin/packages/${encodeURIComponent(id)}`, 'PATCH', input, adminPackagePatchInputSchema, packageSchema); }
+export async function getAdminInquiries(): Promise<Inquiry[]> { return getValidated('/admin/inquiries', inquiryArraySchema); }
+export async function updateInquiryStatus(id: string, input: { status: 'new' | 'handled' }): Promise<Inquiry> { return sendValidated(`/admin/inquiries/${encodeURIComponent(id)}`, 'PATCH', input, inquiryStatusInputSchema, inquirySchema); }
+
 export async function getPackages(): Promise<PackageDTO[]> {
-  return packageDTOArraySchema.parse(unwrapData(await api<unknown>('/packages')));
+  const payload = await api<unknown>('/packages');
+  const contract = packageArraySchema.safeParse(unwrapData(payload));
+  if (!contract.success) return packageDTOArraySchema.parse(unwrapData(payload));
+  return packageDTOArraySchema.parse(contract.data.map((pkg) => ({
+    code: pkg.code,
+    name: pkg.name,
+    pickupsPerWeek: pkg.pickupsPerWeek,
+    includedKgPerMonth: pkg.includedKgPerMonth,
+    priceMonthly: piastersToEgp(pkg.priceMonthlyPiasters),
+    overagePricePerKg: piastersToEgp(pkg.overagePricePerKgPiasters),
+    extraPickupPrice: piastersToEgp(pkg.extraPickupPricePiasters),
+    ...(pkg.description ? { description: pkg.description } : {}),
+    features: pkg.features,
+    isPopular: pkg.isPopular,
+    sortOrder: pkg.sortOrder,
+    ...(pkg.audience ? { audience: pkg.audience } : {}),
+    pickupWeekdays: pkg.pickupWeekdays,
+  })));
 }
 
 export interface GetProductsOptions { featured?: boolean; limit?: number }
@@ -41,8 +229,20 @@ export async function getProducts(options: GetProductsOptions = {}): Promise<Pro
   if (options.featured !== undefined) params.set('featured', String(options.featured));
   if (options.limit !== undefined) params.set('limit', String(options.limit));
   const queryString = params.toString();
-  const query = queryString ? `?${queryString}` : '';
-  return productPublicDTOArraySchema.parse(unwrapData(await api<unknown>(`/products${query}`)));
+  const payload = await api<unknown>(`/products${queryString ? `?${queryString}` : ''}`);
+  const contract = productArraySchema.safeParse(unwrapData(payload));
+  if (!contract.success) return productPublicDTOArraySchema.parse(unwrapData(payload));
+  return productPublicDTOArraySchema.parse(contract.data.map((product) => ({
+    sku: product.sku,
+    name: product.name,
+    slug: product.slug,
+    category: product.category,
+    wasteTypes: product.wasteTypes,
+    price: piastersToEgp(product.pricePiasters),
+    stock: product.stock,
+    images: product.images,
+    ...(product.description ? { description: product.description } : {}),
+  })));
 }
 
 export async function getWasteTypes(): Promise<WasteTypeDTO[]> {

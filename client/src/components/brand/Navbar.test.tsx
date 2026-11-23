@@ -12,7 +12,7 @@ const sharedLinkNames = ['Dashboard', 'Packages', 'Shop', 'Waste Guide', 'About'
 
 function renderNavbar({ authenticated = false, role, cartCount = 0, path = '/' }: {
   authenticated?: boolean;
-  role?: 'customer' | 'driver' | 'admin';
+  role?: 'customer' | 'admin';
   cartCount?: number;
   path?: string;
 } = {}) {
@@ -43,14 +43,13 @@ describe('unified navbar', () => {
     expect(screen.getByRole('link', { name: 'Login' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Get Started' })).toHaveAttribute('href', '/register');
     cleanup();
-    renderNavbar({ authenticated: true, role: 'driver' });
+    renderNavbar({ authenticated: true, role: 'customer' });
     expect(screen.queryByRole('link', { name: 'Login' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Get Started' })).not.toBeInTheDocument();
   });
 
   it.each([
     ['customer', '/app/dashboard'],
-    ['driver', '/driver'],
     ['admin', '/admin/overview'],
   ] as const)('sends the %s Dashboard link to its dashboard', (role, path) => {
     renderNavbar({ authenticated: true, role });
@@ -124,7 +123,7 @@ describe('development current user stub', () => {
     expect(renderHook(() => useCurrentUser()).result.current).toBeNull();
   });
 
-  it.each(['customer', 'driver', 'admin'] as const)('returns a fake %s user in development', (role) => {
+  it.each(['customer', 'admin'] as const)('returns a fake %s user in development', (role) => {
     vi.stubEnv('DEV', true);
     vi.stubEnv('VITE_DEV_ROLE', role);
     expect(renderHook(() => useCurrentUser()).result.current).toEqual({ id: `dev-${role}`, role });

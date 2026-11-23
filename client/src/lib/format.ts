@@ -1,5 +1,7 @@
+import { egpToPiasters, formatMoneyPiasters } from '@medwaste/shared';
+
 export function formatMoney(amount: number, locale = 'en-EG'): string {
-  return new Intl.NumberFormat(locale, { style: 'currency', currency: 'EGP' }).format(amount);
+  return formatMoneyPiasters(egpToPiasters(amount), locale);
 }
 
 export function pluralize(count: number, singular: string, plural = `${singular}s`): string {

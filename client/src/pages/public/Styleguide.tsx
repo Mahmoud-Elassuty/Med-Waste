@@ -39,7 +39,7 @@ const demoRows = [{ key: 'a', label: 'samplePickup' as const }, { key: 'b', labe
 const emptyRows: typeof demoRows = [];
 const layoutPreviews = [
   { to: '/', label: 'layoutPublic' }, { to: '/app/dashboard', label: 'layoutCustomer' },
-  { to: '/driver', label: 'layoutDriver' }, { to: '/admin/overview', label: 'layoutAdmin' },
+  { to: '/admin/overview', label: 'layoutAdmin' },
 ] as const;
 
 /** Numbered living reference for brand assets and the shared UI library. */

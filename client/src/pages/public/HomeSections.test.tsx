@@ -10,6 +10,7 @@ import { products } from '../../content/products';
 import { packages } from '../../content/packages';
 import { cartStore, useCartCount } from '../../lib/cart';
 import { formatMoney } from '../../lib/format';
+import { queryKeys } from '../../lib/queryKeys';
 import { CtaSection, PackagesSection, PartnersSection, ShopSection } from './HomeSections';
 
 function createQueryClient() {
@@ -146,7 +147,7 @@ describe('Home packages and shop sections', () => {
 
   it('disables add-to-cart when stock is zero', async () => {
     const queryClient = createQueryClient();
-    queryClient.setQueryData(['public', 'products', 'featured', 3, 'local'], [{ ...products[0]!, stock: 0 }]);
+    queryClient.setQueryData(queryKeys.public.products.featured(3), [{ ...products[0]!, stock: 0 }]);
     renderSection(<ShopSection />, queryClient);
     const card = await screen.findByTestId('product-card');
     expect(within(card).getByRole('button', { name: 'Out of stock' })).toBeDisabled();

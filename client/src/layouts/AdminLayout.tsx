@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBars, faBox, faChartLine, faCreditCard, faGauge, faLeaf, faMessage, faPeopleGroup, faTruck, faUsersGear, faWallet } from '@fortawesome/free-solid-svg-icons';
+import { faBars, faBox, faChartLine, faGauge, faGear, faLeaf, faMessage, faPeopleGroup, faTruck, faWallet } from '@fortawesome/free-solid-svg-icons';
 import { Logo } from '../components/brand/Logo';
 import { Container } from '../components/ui/Container';
 import { Drawer } from '../components/ui/Modal';
@@ -10,10 +10,10 @@ import { t } from '../lib/i18n';
 const adminItems = [
   { to: '/admin/overview', label: 'adminOverview' as const, icon: faGauge }, { to: '/admin/customers', label: 'adminCustomers' as const, icon: faPeopleGroup },
   { to: '/admin/packages', label: 'navPackages' as const, icon: faBox }, { to: '/admin/pickups', label: 'navPickups' as const, icon: faTruck },
-  { to: '/admin/drivers', label: 'adminDrivers' as const, icon: faUsersGear }, { to: '/admin/shop', label: 'navShop' as const, icon: faWallet },
-  { to: '/admin/payments', label: 'adminPayments' as const, icon: faCreditCard }, { to: '/admin/reports', label: 'adminReports' as const, icon: faChartLine },
+  { to: '/admin/shop', label: 'navShop' as const, icon: faWallet },
+  { to: '/admin/reports', label: 'adminReports' as const, icon: faChartLine },
   { to: '/admin/waste-guide', label: 'navWasteGuide' as const, icon: faLeaf }, { to: '/admin/inquiries', label: 'adminInquiries' as const, icon: faMessage },
-  { to: '/admin/settings', label: 'navSettings' as const, icon: faUsersGear },
+  { to: '/admin/settings', label: 'navSettings' as const, icon: faGear },
 ];
 
 /** Admin shell with desktop sidebar and a modal navigation drawer on smaller screens. */

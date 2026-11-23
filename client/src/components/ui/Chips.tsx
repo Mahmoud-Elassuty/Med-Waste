@@ -1,20 +1,16 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCalendarCheck, faCheck, faCircleExclamation, faCircleXmark, faClock, faTruck, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
+import { faCalendarCheck, faCheck, faCircleExclamation, faCircleXmark, faClock, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 import type { PickupStatus, RiskLevel, WasteType } from '@medwaste/shared';
 import { t, type TranslationKey } from '../../lib/i18n';
 
 const statusMeta: Record<PickupStatus, { classes: string; icon: typeof faCheck; label: TranslationKey }> = {
-  Scheduled: { classes: 'border-status-scheduled/25 bg-status-scheduled/10 text-status-scheduled', icon: faCalendarCheck, label: 'statusScheduled' },
-  Assigned: { classes: 'border-status-assigned/25 bg-status-assigned/10 text-status-assigned', icon: faTruck, label: 'statusAssigned' },
-  Accepted: { classes: 'border-status-accepted/25 bg-status-accepted/10 text-status-accepted', icon: faCheck, label: 'statusAccepted' },
-  OnTheWay: { classes: 'border-status-ontheway/25 bg-status-ontheway/10 text-status-ontheway', icon: faTruck, label: 'statusOnTheWay' },
-  Arrived: { classes: 'border-status-arrived/25 bg-status-arrived/10 text-status-arrived', icon: faCircleExclamation, label: 'statusArrived' },
-  Collected: { classes: 'border-status-collected/25 bg-status-collected/10 text-status-collected', icon: faCheck, label: 'statusCollected' },
-  Delivered: { classes: 'border-status-delivered/25 bg-status-delivered/10 text-status-delivered', icon: faCheck, label: 'statusDelivered' },
-  Completed: { classes: 'border-status-completed/25 bg-status-completed/10 text-status-completed', icon: faCheck, label: 'statusCompleted' },
-  Cancelled: { classes: 'border-status-cancelled/25 bg-status-cancelled/10 text-status-cancelled', icon: faCircleXmark, label: 'statusCancelled' },
-  Missed: { classes: 'border-status-missed/25 bg-status-missed/10 text-status-missed', icon: faCircleExclamation, label: 'statusMissed' },
-  Rescheduled: { classes: 'border-status-rescheduled/25 bg-status-rescheduled/10 text-status-rescheduled', icon: faClock, label: 'statusRescheduled' },
+  requested: { classes: 'border-status-scheduled/25 bg-status-scheduled/10 text-status-scheduled', icon: faClock, label: 'statusRequested' },
+  scheduled: { classes: 'border-status-scheduled/25 bg-status-scheduled/10 text-status-scheduled', icon: faCalendarCheck, label: 'statusScheduled' },
+  collected: { classes: 'border-status-collected/25 bg-status-collected/10 text-status-collected', icon: faCheck, label: 'statusCollected' },
+  completed: { classes: 'border-status-completed/25 bg-status-completed/10 text-status-completed', icon: faCheck, label: 'statusCompleted' },
+  cancelled: { classes: 'border-status-cancelled/25 bg-status-cancelled/10 text-status-cancelled', icon: faCircleXmark, label: 'statusCancelled' },
+  missed: { classes: 'border-status-missed/25 bg-status-missed/10 text-status-missed', icon: faCircleExclamation, label: 'statusMissed' },
+  rescheduled: { classes: 'border-status-rescheduled/25 bg-status-rescheduled/10 text-status-rescheduled', icon: faClock, label: 'statusRescheduled' },
 };
 
 const wasteMeta: Record<WasteType, { dot: string; label: TranslationKey }> = {

@@ -1,4 +1,16 @@
 import '@testing-library/jest-dom/vitest';
+import { afterAll, afterEach, beforeAll } from 'vitest';
+import { server } from '../mocks/server';
+import { resetMockApi } from '../mocks/handlers';
+import { setAuthToken } from '../lib/api';
+
+beforeAll(() => server.listen({ onUnhandledRequest: 'bypass' }));
+afterEach(() => {
+  server.resetHandlers();
+  resetMockApi();
+  setAuthToken(null);
+});
+afterAll(() => server.close());
 
 class TestIntersectionObserver implements IntersectionObserver {
   readonly root = null;
@@ -23,4 +35,9 @@ class TestIntersectionObserver implements IntersectionObserver {
 Object.defineProperty(globalThis, 'IntersectionObserver', {
   configurable: true,
   value: TestIntersectionObserver,
+});
+
+Object.defineProperty(HTMLMediaElement.prototype, 'play', {
+  configurable: true,
+  value: () => Promise.resolve(),
 });

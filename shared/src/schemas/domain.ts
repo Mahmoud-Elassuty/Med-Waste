@@ -1,0 +1,306 @@
+import { z } from 'zod';
+import {
+  API_ERROR_CODES,
+  ORDER_STATUSES,
+  PACKAGE_CODES,
+  PICKUP_ACTIONS,
+  PICKUP_STATUSES,
+  PRODUCT_CATEGORIES,
+  ROLES,
+  SUBSCRIPTION_STATUSES,
+  WASTE_TYPES,
+} from '../constants/index.js';
+
+export const idSchema = z.string().min(1);
+export const isoDateTimeSchema = z.string().datetime({ offset: true });
+export const dateOnlySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value;
+}, 'Expected a real YYYY-MM-DD calendar date');
+/** Integer piasters. 100 piasters equal 1 EGP. */
+export const moneyPiastersSchema = z.number().int().safe().nonnegative();
+export const roleSchema = z.enum(ROLES);
+export const pickupStatusSchema = z.enum(PICKUP_STATUSES);
+export const pickupActionSchema = z.enum(PICKUP_ACTIONS);
+export const subscriptionStatusSchema = z.enum(SUBSCRIPTION_STATUSES);
+export const orderStatusSchema = z.enum(ORDER_STATUSES);
+export const wasteTypeSchema = z.enum(WASTE_TYPES);
+
+const emailSchema = z.string().trim().email().transform((value) => value.toLowerCase());
+const phoneSchema = z.string().trim().min(5).max(32);
+const kgSchema = z.number().finite().positive().max(1_000_000);
+
+export const userSchema = z.object({
+  id: idSchema,
+  name: z.string().min(1),
+  email: z.string().email(),
+  phone: phoneSchema,
+  role: roleSchema,
+  customerId: idSchema.nullable(),
+  createdAt: isoDateTimeSchema,
+  updatedAt: isoDateTimeSchema,
+}).strict();
+export type User = z.infer<typeof userSchema>;
+
+export const sessionSchema = z.object({ token: idSchema, user: userSchema }).strict();
+export type Session = z.infer<typeof sessionSchema>;
+
+export const customerSchema = z.object({
+  id: idSchema,
+  userId: idSchema,
+  facilityName: z.string().trim().min(1),
+  contactName: z.string().trim().min(1),
+  email: z.string().email(),
+  phone: phoneSchema,
+  address: z.string().trim().nullable(),
+  city: z.string().trim().nullable(),
+  createdAt: isoDateTimeSchema,
+  updatedAt: isoDateTimeSchema,
+}).strict();
+export type Customer = z.infer<typeof customerSchema>;
+export const customerArraySchema = z.array(customerSchema);
+
+export const packageSchema = z.object({
+  id: idSchema,
+  code: z.enum(PACKAGE_CODES),
+  name: z.string().min(1),
+  pickupsPerWeek: z.number().int().positive(),
+  includedKgPerMonth: z.number().finite().nonnegative(),
+  priceMonthlyPiasters: moneyPiastersSchema,
+  overagePricePerKgPiasters: moneyPiastersSchema,
+  extraPickupPricePiasters: moneyPiastersSchema,
+  description: z.string().optional(),
+  features: z.array(z.string()),
+  isPopular: z.boolean(),
+  isActive: z.boolean(),
+  sortOrder: z.number().int(),
+  audience: z.string().optional(),
+  pickupWeekdays: z.array(z.number().int().min(0).max(6)).min(1),
+}).strict();
+export type Package = z.infer<typeof packageSchema>;
+export const packageArraySchema = z.array(packageSchema);
+
+export const subscriptionSchema = z.object({
+  id: idSchema,
+  customerId: idSchema,
+  packageId: idSchema,
+  status: subscriptionStatusSchema,
+  currentPeriodStart: isoDateTimeSchema.nullable(),
+  currentPeriodEnd: isoDateTimeSchema.nullable(),
+  createdAt: isoDateTimeSchema,
+  updatedAt: isoDateTimeSchema,
+}).strict();
+export type Subscription = z.infer<typeof subscriptionSchema>;
+export const subscriptionArraySchema = z.array(subscriptionSchema);
+
+export const pickupItemSchema = z.object({
+  id: idSchema,
+  wasteType: wasteTypeSchema,
+  estimatedKg: kgSchema,
+  actualKg: kgSchema.optional(),
+}).strict();
+export type PickupItem = z.infer<typeof pickupItemSchema>;
+
+export const pickupActorSchema = z.object({ id: idSchema, role: roleSchema }).strict();
+export type PickupActor = z.infer<typeof pickupActorSchema>;
+export const pickupStatusHistorySchema = z.object({
+  id: idSchema,
+  pickupId: idSchema,
+  from: pickupStatusSchema.nullable(),
+  to: pickupStatusSchema,
+  actor: pickupActorSchema,
+  note: z.string().nullable(),
+  timestamp: isoDateTimeSchema,
+}).strict();
+export type PickupStatusHistory = z.infer<typeof pickupStatusHistorySchema>;
+
+export const pickupSchema = z.object({
+  id: idSchema,
+  customerId: idSchema,
+  packageId: idSchema,
+  subscriptionId: idSchema.nullable(),
+  status: pickupStatusSchema,
+  scheduledDate: dateOnlySchema,
+  items: z.array(pickupItemSchema).min(1),
+  driverName: z.string().trim().min(1).max(120).optional(),
+  note: z.string().max(1000).nullable(),
+  statusHistory: z.array(pickupStatusHistorySchema),
+  createdAt: isoDateTimeSchema,
+  updatedAt: isoDateTimeSchema,
+}).strict();
+export type Pickup = z.infer<typeof pickupSchema>;
+export const pickupArraySchema = z.array(pickupSchema);
+
+export const manifestItemSchema = z.object({
+  id: idSchema,
+  wasteType: wasteTypeSchema,
+  actualKg: kgSchema,
+}).strict();
+export type ManifestItem = z.infer<typeof manifestItemSchema>;
+export const manifestSchema = z.object({
+  id: idSchema,
+  manifestNumber: z.string().regex(/^MW-\d{4}-\d{6}$/),
+  verifyCode: z.string().min(16),
+  pickupId: idSchema,
+  customerId: idSchema,
+  items: z.array(manifestItemSchema).min(1),
+  totalKg: kgSchema,
+  collectedAt: isoDateTimeSchema,
+  createdAt: isoDateTimeSchema,
+}).strict();
+export type Manifest = z.infer<typeof manifestSchema>;
+export const manifestArraySchema = z.array(manifestSchema);
+export const publicManifestSchema = z.object({
+  manifestNumber: z.string().regex(/^MW-\d{4}-\d{6}$/),
+  collectedAt: isoDateTimeSchema,
+  items: z.array(manifestItemSchema),
+  totalKg: kgSchema,
+}).strict();
+export type PublicManifest = z.infer<typeof publicManifestSchema>;
+
+export const productSchema = z.object({
+  id: idSchema,
+  sku: z.string().min(1),
+  name: z.string().min(1),
+  slug: z.string().min(1),
+  category: z.enum(PRODUCT_CATEGORIES),
+  wasteTypes: z.array(wasteTypeSchema),
+  pricePiasters: moneyPiastersSchema,
+  stock: z.number().int().nonnegative(),
+  images: z.array(z.string()),
+  description: z.string().optional(),
+  specs: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
+  isActive: z.boolean(),
+  isFeatured: z.boolean(),
+  createdAt: isoDateTimeSchema,
+  updatedAt: isoDateTimeSchema,
+}).strict();
+export type Product = z.infer<typeof productSchema>;
+export const productArraySchema = z.array(productSchema);
+
+export const orderItemSchema = z.object({
+  id: idSchema,
+  productId: idSchema,
+  sku: z.string().min(1),
+  name: z.string().min(1),
+  unitPricePiasters: moneyPiastersSchema,
+  quantity: z.number().int().positive(),
+}).strict();
+export type OrderItem = z.infer<typeof orderItemSchema>;
+export const orderStatusHistorySchema = z.object({
+  id: idSchema,
+  orderId: idSchema,
+  from: orderStatusSchema.nullable(),
+  to: orderStatusSchema,
+  actor: pickupActorSchema,
+  note: z.string().nullable(),
+  timestamp: isoDateTimeSchema,
+}).strict();
+export const orderSchema = z.object({
+  id: idSchema,
+  code: z.string().regex(/^OR-\d{4}-\d{6}$/),
+  customerId: idSchema,
+  items: z.array(orderItemSchema).min(1),
+  totalPiasters: moneyPiastersSchema,
+  status: orderStatusSchema,
+  shippingAddress: z.string().min(1),
+  city: z.string().min(1),
+  statusHistory: z.array(orderStatusHistorySchema),
+  createdAt: isoDateTimeSchema,
+  updatedAt: isoDateTimeSchema,
+}).strict();
+export type Order = z.infer<typeof orderSchema>;
+export const orderArraySchema = z.array(orderSchema);
+
+export const inquirySchema = z.object({
+  id: idSchema,
+  name: z.string().trim().min(1),
+  facility: z.string().trim().nullable(),
+  email: z.string().email(),
+  message: z.string().trim().min(1).max(5000),
+  status: z.enum(['new', 'handled']),
+  handledBy: idSchema.nullable(),
+  createdAt: isoDateTimeSchema,
+  updatedAt: isoDateTimeSchema,
+}).strict();
+export type Inquiry = z.infer<typeof inquirySchema>;
+export const inquiryArraySchema = z.array(inquirySchema);
+
+export const apiErrorSchema = z.object({
+  code: z.enum(API_ERROR_CODES),
+  message: z.string().min(1),
+  details: z.unknown().optional(),
+}).strict();
+export type ApiErrorBody = z.infer<typeof apiErrorSchema>;
+
+export const registerInputSchema = z.object({
+  facilityName: z.string().trim().min(1),
+  contactName: z.string().trim().min(1),
+  email: emailSchema,
+  phone: phoneSchema,
+  password: z.string().min(8),
+}).strict();
+export type RegisterInput = z.input<typeof registerInputSchema>;
+export const loginInputSchema = z.object({ email: emailSchema, password: z.string().min(1) }).strict();
+export type LoginInput = z.input<typeof loginInputSchema>;
+export const patchProfileInputSchema = z.object({
+  facilityName: z.string().trim().min(1).optional(),
+  contactName: z.string().trim().min(1).optional(),
+  email: emailSchema.optional(),
+  phone: phoneSchema.optional(),
+  address: z.string().trim().max(300).optional(),
+  city: z.string().trim().max(120).optional(),
+}).strict().refine((value) => Object.keys(value).length > 0, 'At least one profile field is required');
+export type PatchProfileInput = z.input<typeof patchProfileInputSchema>;
+export const chooseSubscriptionInputSchema = z.object({ packageId: idSchema }).strict();
+export type ChooseSubscriptionInput = z.infer<typeof chooseSubscriptionInputSchema>;
+export const requestedPickupItemInputSchema = z.object({ wasteType: wasteTypeSchema, estimatedKg: kgSchema }).strict();
+export const requestPickupInputSchema = z.object({
+  scheduledDate: dateOnlySchema,
+  items: z.array(requestedPickupItemInputSchema).min(1),
+  note: z.string().max(1000).optional(),
+}).strict();
+export type RequestPickupInput = z.input<typeof requestPickupInputSchema>;
+export const collectPickupInputSchema = z.object({
+  items: z.array(z.object({ wasteType: wasteTypeSchema, actualKg: kgSchema }).strict()).min(1),
+  driverName: z.string().trim().min(1).max(120).optional(),
+  note: z.string().max(1000).optional(),
+}).strict();
+export type CollectPickupInput = z.input<typeof collectPickupInputSchema>;
+export const pickupActionInputSchema = z.object({ note: z.string().max(1000).optional() }).strict();
+export const reschedulePickupInputSchema = z.object({ scheduledDate: dateOnlySchema, note: z.string().max(1000).optional() }).strict();
+export type ReschedulePickupInput = z.input<typeof reschedulePickupInputSchema>;
+export const createAdminPickupInputSchema = requestPickupInputSchema.extend({ customerId: idSchema });
+export type CreateAdminPickupInput = z.input<typeof createAdminPickupInputSchema>;
+export const createOrderInputSchema = z.object({
+  items: z.array(z.object({ productId: idSchema, quantity: z.number().int().positive() }).strict()).min(1),
+  shippingAddress: z.string().trim().min(1).max(300),
+  city: z.string().trim().min(1).max(120),
+}).strict();
+export type CreateOrderInput = z.input<typeof createOrderInputSchema>;
+export const createInquiryInputSchema = z.object({
+  name: z.string().trim().min(1),
+  facility: z.string().trim().max(200).optional(),
+  email: emailSchema,
+  message: z.string().trim().min(1).max(5000),
+}).strict();
+export type CreateInquiryInput = z.input<typeof createInquiryInputSchema>;
+export const subscriptionPeriodInputSchema = z.object({
+  currentPeriodStart: isoDateTimeSchema,
+  currentPeriodEnd: isoDateTimeSchema,
+}).strict().refine((value) => value.currentPeriodEnd > value.currentPeriodStart, 'Period end must be after period start');
+export const subscriptionExtendInputSchema = z.object({ currentPeriodEnd: isoDateTimeSchema }).strict();
+export const adminOrderStatusInputSchema = z.object({ status: orderStatusSchema, note: z.string().max(1000).optional() }).strict();
+export const adminProductInputSchema = productSchema.omit({ id: true, createdAt: true, updatedAt: true });
+export const adminPackagePatchInputSchema = packageSchema.omit({ id: true }).partial().strict();
+export const inquiryStatusInputSchema = z.object({ status: z.enum(['new', 'handled']) }).strict();
+export const schedulePickupInputSchema = z.object({ scheduledDate: z.string().optional(), note: z.string().max(1000).optional() }).strict();
+export const logoutResponseSchema = z.object({ ok: z.literal(true) }).strict();
+export const adminOverviewSchema = z.object({
+  customers: z.number().int().nonnegative(),
+  activeSubscriptions: z.number().int().nonnegative(),
+  pickups: z.number().int().nonnegative(),
+  placedOrders: z.number().int().nonnegative(),
+  openInquiries: z.number().int().nonnegative(),
+}).strict();
+export type AdminOverview = z.infer<typeof adminOverviewSchema>;

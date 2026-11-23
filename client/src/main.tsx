@@ -13,8 +13,21 @@ import { ToastProvider } from './components/ui/Toast';
 
 const queryClient = new QueryClient();
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <QueryClientProvider client={queryClient}><ToastProvider><RouterProvider router={router} /></ToastProvider></QueryClientProvider>
-  </React.StrictMode>,
-);
+async function startApp() {
+  if (import.meta.env.DEV || import.meta.env.VITE_USE_MOCK === 'true') {
+    const { worker } = await import('./mocks/browser');
+    await worker.start({ onUnhandledRequest: 'bypass' });
+    if (import.meta.env.DEV) {
+      const { resetMockDb } = await import('./mocks/db');
+      Object.assign(window, { resetMedwasteMockDb: resetMockDb });
+    }
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')!).render(
+    <React.StrictMode>
+      <QueryClientProvider client={queryClient}><ToastProvider><RouterProvider router={router} /></ToastProvider></QueryClientProvider>
+    </React.StrictMode>,
+  );
+}
+
+void startApp();

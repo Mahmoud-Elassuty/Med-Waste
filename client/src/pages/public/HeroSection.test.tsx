@@ -44,7 +44,7 @@ describe('Home hero', () => {
     expect(playMock).toHaveBeenCalledTimes(1);
     expect(video).toHaveAttribute('autoplay');
     expect(video).toHaveAttribute('loop');
-    expect(video).toHaveAttribute('muted');
+    expect(video).toHaveProperty('muted', true);
     expect(video).toHaveAttribute('playsinline');
     expect(video).toHaveAttribute('preload', 'auto');
     expect(video).not.toHaveAttribute('poster');

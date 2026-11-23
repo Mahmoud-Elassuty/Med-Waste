@@ -36,8 +36,8 @@ describe('shared UI foundations', () => {
   });
 
   it('status, waste, and risk chips always include readable text', () => {
-    render(<><StatusChip status="OnTheWay" /><WasteChip type="sharps" /><RiskBadge level="high" /></>);
-    expect(screen.getByText('On the way')).toBeInTheDocument();
+    render(<><StatusChip status="scheduled" /><WasteChip type="sharps" /><RiskBadge level="high" /></>);
+    expect(screen.getByText('Scheduled')).toBeInTheDocument();
     expect(screen.getByText('Sharps')).toBeInTheDocument();
     expect(screen.getByText('High risk')).toBeInTheDocument();
   });
