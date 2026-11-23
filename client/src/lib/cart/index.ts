@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 
 export interface CartItem { productId: string; qty: number }
 const STORAGE_KEY = 'medwaste-cart';
@@ -51,6 +51,15 @@ export const cartStore = {
       ? items.map((item) => item.productId === productId ? { ...item, qty: item.qty + qty } : item)
       : [...items, { productId, qty }]);
   },
+  setQty(productId: string, qty: number): void {
+    if (!productId || !Number.isInteger(qty)) return;
+    if (qty <= 0) {
+      update(items.filter((item) => item.productId !== productId));
+      return;
+    }
+    if (!items.some((item) => item.productId === productId)) return;
+    update(items.map((item) => item.productId === productId ? { ...item, qty } : item));
+  },
   remove(productId: string): void {
     update(items.filter((item) => item.productId !== productId));
   },
@@ -69,6 +78,36 @@ export const cartStore = {
   },
 };
 
+/** Cart API shared by the Shop page and the existing public Navbar badge. */
+export function useCart() {
+  const items = useSyncExternalStore(cartStore.subscribe, cartStore.getSnapshot, () => []);
+  return {
+    items,
+    count: items.reduce((total, item) => total + item.qty, 0),
+    add: cartStore.add,
+    setQty: cartStore.setQty,
+    remove: cartStore.remove,
+    clear: cartStore.clear,
+  };
+}
+
 export function useCartCount(): number {
-  return useSyncExternalStore(cartStore.subscribe, cartStore.count, () => 0);
+  const count = useSyncExternalStore(cartStore.subscribe, cartStore.count, () => 0);
+  const previousCount = useRef(count);
+
+  useEffect(() => {
+    const changed = previousCount.current !== count;
+    previousCount.current = count;
+    if (!changed || count === 0 || typeof window.matchMedia !== 'function') return;
+    if (!window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+
+    const badge = document.querySelector<HTMLElement>('a[href="/app/cart"] span');
+    if (typeof badge?.animate !== 'function') return;
+    badge.animate(
+      [{ transform: 'scale(1)' }, { transform: 'scale(1.2)' }, { transform: 'scale(1)' }],
+      { duration: 220, easing: 'ease-out' },
+    );
+  }, [count]);
+
+  return count;
 }

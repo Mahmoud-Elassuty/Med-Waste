@@ -5,7 +5,6 @@ import { Button } from '../../components/ui/Button';
 import { Container } from '../../components/ui/Container';
 import { t } from '../../lib/i18n';
 
-const heroWebm = '/media/hero.webm';
 const heroMp4 = '/media/hero.mp4';
 
 type NavigatorWithConnection = Navigator & {
@@ -43,24 +42,54 @@ function useHeroVideoPreference(): boolean {
 export function HeroBackground() {
   const videoAllowed = useHeroVideoPreference();
   const [videoFailed, setVideoFailed] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     if (!videoAllowed || videoFailed) return;
     const video = videoRef.current;
     if (!video) return;
+    let playbackPending = false;
+
+    const markPlaybackStarted = () => {
+      playbackPending = false;
+      setVideoReady(true);
+    };
 
     const resumePlayback = () => {
       if (document.visibilityState === 'hidden') return;
+      if (!video.paused && !video.ended) {
+        setVideoReady(true);
+        return;
+      }
+      if (playbackPending) return;
+      playbackPending = true;
       video.muted = true;
-      void video.play().catch(() => {});
+      const playback = video.play();
+      if (playback && typeof playback.catch === 'function') {
+        void playback.catch(() => { playbackPending = false; });
+      } else {
+        playbackPending = false;
+      }
     };
 
+    video.addEventListener('playing', markPlaybackStarted);
     resumePlayback();
+    video.addEventListener('loadeddata', resumePlayback);
+    video.addEventListener('canplay', resumePlayback);
     document.addEventListener('visibilitychange', resumePlayback);
     window.addEventListener('pageshow', resumePlayback);
     window.addEventListener('focus', resumePlayback);
+    const visibilityObserver = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) resumePlayback();
+      else video.pause();
+    }, { threshold: 0.1 });
+    visibilityObserver?.observe(video);
     return () => {
+      visibilityObserver?.disconnect();
+      video.removeEventListener('playing', markPlaybackStarted);
+      video.removeEventListener('loadeddata', resumePlayback);
+      video.removeEventListener('canplay', resumePlayback);
       document.removeEventListener('visibilitychange', resumePlayback);
       window.removeEventListener('pageshow', resumePlayback);
       window.removeEventListener('focus', resumePlayback);
@@ -78,10 +107,9 @@ export function HeroBackground() {
       playsInline
       preload="auto"
       onError={() => setVideoFailed(true)}
-      className="absolute inset-0 h-full w-full object-cover"
+      className={`absolute inset-0 h-full w-full bg-transparent object-cover transition-opacity duration-500 motion-reduce:transition-none ${videoReady ? 'opacity-100' : 'opacity-0'}`}
     >
-      {/* PLACEHOLDER media paths; replace with approved ambient footage before launch. */}
-      <source src={heroWebm} type="video/webm" />
+      {/* PLACEHOLDER media path; replace with approved ambient footage before launch. */}
       <source src={heroMp4} type="video/mp4" />
     </video>}
     <div className="absolute inset-0 bg-ink-900/65" />
@@ -100,7 +128,7 @@ export function HeroSection() {
     { label: 'navWasteGuide', target: 'waste-guide' },
   ] as const;
 
-  return <section id="top" aria-labelledby="home-hero-heading" className="relative isolate grid w-full overflow-hidden bg-ink-900" style={{ height: '100svh', minHeight: '100svh' }}>
+  return <section id="top" aria-labelledby="home-hero-heading" className="relative isolate grid w-full overflow-hidden bg-ink-900" style={{ height: 'calc(100svh - 5rem)', minHeight: '24rem' }}>
     <HeroBackground />
     <Container className="relative z-10 flex min-h-0 flex-col items-center justify-center pb-20 pt-20 text-center text-white">
       <p className="mb-4 max-w-full font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-mist-100 sm:text-xs">{t('homeHeroEyebrow')}</p>

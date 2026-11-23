@@ -1,7 +1,7 @@
 import { productPublicDTOArraySchema, type ProductPublicDTO, type WasteType } from '@medwaste/shared';
 
 // DEMO DATA
-// Prices and stock are illustrative catalog values and need confirmation before launch.
+// Prices are pending confirmation; stock values are illustrative and need review before launch.
 const productContent: ProductPublicDTO[] = [
   {
     sku: 'MW-DEMO-SHARP-001',
@@ -79,6 +79,61 @@ const productContent: ProductPublicDTO[] = [
     stock: 25,
     images: ['/products/unnamed (11).jpg'],
     description: 'Sturdy bags for non-hazardous waste.',
+  },
+  {
+    sku: 'MW-SHP-02',
+    name: 'Sharps Box, 2 L',
+    slug: 'sharps-box-2l',
+    category: 'containers',
+    wasteTypes: ['sharps'],
+    price: 120,
+    stock: 25,
+    images: ['/products/sharps-box-2l.jpg'],
+    description: 'Compact rigid container for needles, blades and other sharps.',
+  },
+  {
+    sku: 'MW-PPE-100',
+    name: 'Nitrile Gloves (100)',
+    slug: 'nitrile-gloves-100',
+    category: 'safety',
+    wasteTypes: ['infectious'],
+    price: 295,
+    stock: 25,
+    images: ['/products/nitrile-gloves-100.jpg'],
+    description: 'Disposable gloves for routine handling of bagged waste.',
+  },
+  {
+    sku: 'MW-SPL-01',
+    name: 'Spill Response Kit',
+    slug: 'spill-response-kit',
+    category: 'safety',
+    wasteTypes: ['chemical'],
+    price: 890,
+    stock: 25,
+    images: ['/products/spill-response-kit.jpg'],
+    description: 'Absorbent pads, scoop and containment bags for spill cleanup.',
+  },
+  {
+    sku: 'MW-YBG-50',
+    name: 'Heavy-Duty Waste Bags (50 pcs)',
+    slug: 'heavy-duty-waste-bags-50',
+    category: 'bags',
+    wasteTypes: ['infectious'],
+    price: 340,
+    stock: 25,
+    images: ['/products/heavy-duty-waste-bags.jpg'],
+    description: 'Tear-resistant bags for facility-specific segregation.',
+  },
+  {
+    sku: 'MW-CLN-05',
+    name: 'Surface Cleaner, 5 L',
+    slug: 'surface-cleaner-5l',
+    category: 'safety',
+    wasteTypes: ['general'],
+    price: 450,
+    stock: 25,
+    images: ['/products/surface-cleaner-5l.jpg'],
+    description: 'Concentrated cleaner for waste storage rooms and utility benches.',
   },
 ];
 

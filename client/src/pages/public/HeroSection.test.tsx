@@ -44,7 +44,7 @@ describe('Home hero', () => {
     expect(playMock).toHaveBeenCalledTimes(1);
     expect(video).toHaveAttribute('autoplay');
     expect(video).toHaveAttribute('loop');
-    expect(video).toHaveAttribute('muted');
+    expect(video).toHaveProperty('muted', true);
     expect(video).toHaveAttribute('playsinline');
     expect(video).toHaveAttribute('preload', 'auto');
     expect(video).not.toHaveAttribute('poster');
@@ -56,6 +56,59 @@ describe('Home hero', () => {
     expect(consoleError).not.toHaveBeenCalled();
     playMock.mockRestore();
     consoleError.mockRestore();
+  });
+
+  it('retries video playback when media data arrives and keeps the frame hidden until playback starts', async () => {
+    mockMotionPreference(false);
+    const playMock = vi.spyOn(HTMLMediaElement.prototype, 'play')
+      .mockRejectedValueOnce(new Error('media is still loading'))
+      .mockResolvedValue(undefined);
+    const { getByTestId } = render(<HeroSection />);
+    const video = getByTestId('hero-video');
+
+    expect(video).toHaveClass('opacity-0');
+    expect(playMock).toHaveBeenCalledTimes(1);
+    await Promise.resolve();
+    fireEvent.loadedData(video);
+    expect(playMock).toHaveBeenCalledTimes(2);
+    fireEvent.playing(video);
+    expect(video).toHaveClass('opacity-100');
+    playMock.mockRestore();
+  });
+
+  it('pauses outside the hero and resumes when the hero returns to view', () => {
+    mockMotionPreference(false);
+    let reportIntersection: ((visible: boolean) => void) | undefined;
+    class TestIntersectionObserver {
+      constructor(callback: IntersectionObserverCallback) {
+        reportIntersection = (visible) => callback(
+          [{ isIntersecting: visible } as unknown as IntersectionObserverEntry],
+          this as unknown as IntersectionObserver,
+        );
+      }
+      observe() {}
+      disconnect() {}
+    }
+    vi.stubGlobal('IntersectionObserver', TestIntersectionObserver);
+    const playMock = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    const pauseMock = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+    const { getByTestId } = render(<HeroSection />);
+    fireEvent.playing(getByTestId('hero-video'));
+
+    reportIntersection?.(false);
+    expect(pauseMock).toHaveBeenCalledTimes(1);
+    reportIntersection?.(true);
+    expect(playMock).toHaveBeenCalledTimes(2);
+    playMock.mockRestore();
+    pauseMock.mockRestore();
+  });
+
+  it('starts the hero below the navbar in the remaining viewport space', () => {
+    mockMotionPreference(true);
+    const { container } = render(<HeroSection />);
+    const hero = container.querySelector('#top');
+
+    expect(hero).toHaveStyle({ height: 'calc(100svh - 5rem)', minHeight: '24rem' });
   });
 
   it('scrolls each hero action to its matching section and is instant for reduced motion', () => {

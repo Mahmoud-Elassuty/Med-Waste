@@ -29,7 +29,7 @@ const wasteTypeContent: WasteTypeDTO[] = [
       'Wear gloves and wash your hands afterwards.',
     ].join('\n'),
     note: 'Treat anything that touched blood or body fluids as potentially infectious.',
-    suggestedProducts: ['MW-DEMO-BAG-001', 'MW-DEMO-LABEL-001'],
+    suggestedProducts: ['MW-DEMO-BAG-001', 'MW-PPE-100', 'MW-YBG-50', 'MW-DEMO-LABEL-001'],
   },
   {
     key: 'sharps',
@@ -58,7 +58,7 @@ const wasteTypeContent: WasteTypeDTO[] = [
       'Close it firmly and keep it out of public reach until collection.',
     ].join('\n'),
     note: 'Sharps go into a rigid container, never into bags.',
-    suggestedProducts: ['MW-DEMO-SHARP-001', 'MW-DEMO-LABEL-001'],
+    suggestedProducts: ['MW-DEMO-SHARP-001', 'MW-SHP-02', 'MW-DEMO-LABEL-001'],
   },
   {
     key: 'pathological',
@@ -145,7 +145,7 @@ const wasteTypeContent: WasteTypeDTO[] = [
       'Store away from heat in a ventilated place.',
     ].join('\n'),
     note: 'Heavy-metal items such as mercury devices must not be burned.',
-    suggestedProducts: ['MW-DEMO-CHEM-001', 'MW-DEMO-LABEL-001'],
+    suggestedProducts: ['MW-DEMO-CHEM-001', 'MW-SPL-01', 'MW-DEMO-LABEL-001'],
   },
   {
     key: 'general',
@@ -173,7 +173,7 @@ const wasteTypeContent: WasteTypeDTO[] = [
       'Wash your hands after handling.',
     ].join('\n'),
     note: 'Most of a facility’s waste belongs here when segregation is done right.',
-    suggestedProducts: ['MW-DEMO-GEN-001', 'MW-DEMO-LABEL-001'],
+    suggestedProducts: ['MW-DEMO-GEN-001', 'MW-CLN-05', 'MW-DEMO-LABEL-001'],
   },
 ];
 

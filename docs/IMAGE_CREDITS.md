@@ -11,3 +11,4 @@ Complete each field before launch. The current images are supplied demo photos a
 | `client/public/products/unnamed (6).jpg` | `MW-DEMO-PATH-001` | TODO | TODO | TODO | TODO |
 | `client/public/products/unnamed (7).jpg` | `MW-DEMO-CHEM-001` | TODO | TODO | TODO | TODO |
 | `client/public/products/unnamed (11).jpg` | `MW-DEMO-GEN-001` | TODO | TODO | TODO | TODO |
+| `client/public/shop-banner.jpg` | Shop banner background | Supplied `docs/design/shop banner.jpg` | TODO | TODO | TODO |

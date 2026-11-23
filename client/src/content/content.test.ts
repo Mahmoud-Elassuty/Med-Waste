@@ -42,12 +42,12 @@ describe('validated local content', () => {
 
   it('maps only relevant products to each waste stream and gives each stream a supply', () => {
     const expected: Record<(typeof WASTE_TYPES)[number], string[]> = {
-      infectious: ['MW-DEMO-BAG-001', 'MW-DEMO-LABEL-001'],
-      sharps: ['MW-DEMO-SHARP-001', 'MW-DEMO-LABEL-001'],
+      infectious: ['MW-DEMO-BAG-001', 'MW-PPE-100', 'MW-YBG-50', 'MW-DEMO-LABEL-001'],
+      sharps: ['MW-DEMO-SHARP-001', 'MW-SHP-02', 'MW-DEMO-LABEL-001'],
       pathological: ['MW-DEMO-PATH-001', 'MW-DEMO-LABEL-001'],
       pharmaceutical: ['MW-DEMO-PHARMA-001', 'MW-DEMO-LABEL-001'],
-      chemical: ['MW-DEMO-CHEM-001', 'MW-DEMO-LABEL-001'],
-      general: ['MW-DEMO-GEN-001', 'MW-DEMO-LABEL-001'],
+      chemical: ['MW-DEMO-CHEM-001', 'MW-SPL-01', 'MW-DEMO-LABEL-001'],
+      general: ['MW-DEMO-GEN-001', 'MW-CLN-05', 'MW-DEMO-LABEL-001'],
     };
 
     for (const wasteType of wasteTypes) {
@@ -76,6 +76,11 @@ describe('validated local content', () => {
       ['/products/unnamed (6).jpg', 'MW-DEMO-PATH-001'],
       ['/products/unnamed (7).jpg', 'MW-DEMO-CHEM-001'],
       ['/products/unnamed (11).jpg', 'MW-DEMO-GEN-001'],
+      ['/products/sharps-box-2l.jpg', 'MW-SHP-02'],
+      ['/products/nitrile-gloves-100.jpg', 'MW-PPE-100'],
+      ['/products/spill-response-kit.jpg', 'MW-SPL-01'],
+      ['/products/heavy-duty-waste-bags.jpg', 'MW-YBG-50'],
+      ['/products/surface-cleaner-5l.jpg', 'MW-CLN-05'],
     ]);
 
     for (const [image, sku] of fileToSku) {

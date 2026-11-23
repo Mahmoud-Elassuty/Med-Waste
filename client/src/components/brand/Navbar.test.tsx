@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
+import { cleanup, render, renderHook, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { axe } from 'vitest-axe';
@@ -89,21 +89,13 @@ describe('unified navbar', () => {
     expect(drawer.getByRole('link', { name: 'Get Started' })).toBeInTheDocument();
   });
 
-  it('changes from transparent to solid only after scrolling past 80px on the hero', () => {
-    let scrollY = 0;
-    const previousDescriptor = Object.getOwnPropertyDescriptor(window, 'scrollY');
-    Object.defineProperty(window, 'scrollY', { configurable: true, get: () => scrollY });
+  it('keeps the original solid navbar in its own space above the hero', () => {
     renderNavbar({ path: '/' });
     const header = document.querySelector('header');
-    expect(header).toHaveAttribute('data-nav-state', 'transparent');
-    scrollY = 80;
-    fireEvent.scroll(window);
-    expect(header).toHaveAttribute('data-nav-state', 'transparent');
-    scrollY = 81;
-    fireEvent.scroll(window);
     expect(header).toHaveAttribute('data-nav-state', 'solid');
-    if (previousDescriptor) Object.defineProperty(window, 'scrollY', previousDescriptor);
-    else Reflect.deleteProperty(window, 'scrollY');
+    expect(header).toHaveClass('bg-white');
+    expect(header?.parentElement).toHaveClass('sticky', 'top-0');
+    expect(header?.parentElement).not.toHaveClass('fixed');
   });
 
   it('passes vitest-axe accessibility checks', async () => {

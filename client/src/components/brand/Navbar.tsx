@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link, NavLink, useLocation, useMatches } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faBars, faCartShopping } from '@fortawesome/free-solid-svg-icons';
 import { Logo } from './Logo';
@@ -26,22 +26,12 @@ export function Navbar({ isAuthenticated, role, cartCount }: {
   role?: UserRole;
   cartCount: number;
 }) {
-  const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const { pathname } = useLocation();
-  const hasHero = useMatches().some((match) => Boolean((match.handle as { hero?: boolean } | undefined)?.hero));
-  const solid = !hasHero || scrolled;
+  const solid = true;
   const dashboardPath = isAuthenticated ? getDashboardPath(role) : '/login?next=/app/dashboard';
   const items = sharedItems.map((item) => item.label === 'navDashboard' ? { ...item, to: dashboardPath } : item);
   const foreground = solid ? 'text-teal-700' : 'text-white';
   const linkClasses = `rounded px-1 py-2 text-[10px] font-semibold uppercase tracking-[0.1em] transition-colors hover:text-signal-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 ${foreground}`;
-
-  useEffect(() => {
-    const update = () => setScrolled(window.scrollY > 80);
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    return () => window.removeEventListener('scroll', update);
-  }, [pathname]);
 
   const renderLinks = (mobile = false) => items.map((item) => <NavLink
     key={item.label}
@@ -52,7 +42,7 @@ export function Navbar({ isAuthenticated, role, cartCount }: {
       : `${linkClasses} ${isActive ? 'border-b-2 border-signal-500' : ''}`}`}
   >{t(item.label)}</NavLink>);
 
-  return <div className={hasHero ? 'fixed inset-x-0 top-0 z-40' : 'sticky top-0 z-40'}>
+  return <div className="sticky top-0 z-40">
     <a href="#main-content" onClick={(event) => {
       const mainContent = document.getElementById('main-content');
       if (!mainContent) return;
