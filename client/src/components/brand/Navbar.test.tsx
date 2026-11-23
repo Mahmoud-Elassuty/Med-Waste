@@ -49,7 +49,7 @@ describe('unified navbar', () => {
   });
 
   it.each([
-    ['customer', '/app/dashboard'],
+    ['customer', '/app'],
     ['admin', '/admin/overview'],
   ] as const)('sends the %s Dashboard link to its dashboard', (role, path) => {
     renderNavbar({ authenticated: true, role });
@@ -58,7 +58,7 @@ describe('unified navbar', () => {
 
   it('sends guest Dashboard to login with the requested next path', () => {
     renderNavbar();
-    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/login?next=/app/dashboard');
+    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/login?next=/app');
   });
 
   it('keeps account controls and notification icons out of the Navbar', () => {

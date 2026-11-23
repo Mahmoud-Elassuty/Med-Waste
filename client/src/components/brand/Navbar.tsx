@@ -28,7 +28,7 @@ export function Navbar({ isAuthenticated, role, cartCount }: {
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const solid = true;
-  const dashboardPath = isAuthenticated ? getDashboardPath(role) : '/login?next=/app/dashboard';
+  const dashboardPath = isAuthenticated ? getDashboardPath(role) : '/login?next=/app';
   const items = sharedItems.map((item) => item.label === 'navDashboard' ? { ...item, to: dashboardPath } : item);
   const foreground = solid ? 'text-teal-700' : 'text-white';
   const linkClasses = `rounded px-1 py-2 text-[10px] font-semibold uppercase tracking-[0.1em] transition-colors hover:text-signal-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 ${foreground}`;

@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
 import { Skeleton } from '../components/ui/Skeleton';
+import { createDashboardChildRoutes } from './dashboardRoutes';
 
 const PublicLayout = lazy(() => import('../layouts/PublicLayout').then(({ PublicLayout: Component }) => ({ default: Component })));
 const CustomerLayout = lazy(() => import('../layouts/CustomerLayout').then(({ CustomerLayout: Component }) => ({ default: Component })));
@@ -13,9 +14,8 @@ const WasteGuidePage = lazy(() => import('../pages/public/WasteGuidePage').then(
 const WasteTypePage = lazy(() => import('../pages/public/WasteTypePage').then(({ WasteTypePage: Component }) => ({ default: Component })));
 const RoutePlaceholder = lazy(() => import('../pages/public/RoutePlaceholder').then(({ RoutePlaceholder: Component }) => ({ default: Component })));
 const NotFoundPage = lazy(() => import('../pages/public/RoutePlaceholder').then(({ NotFoundPage: Component }) => ({ default: Component })));
-const CustomerPlaceholder = lazy(() => import('../pages/public/Placeholders').then(({ CustomerPlaceholder: Component }) => ({ default: Component })));
-const AdminPlaceholder = lazy(() => import('../pages/public/Placeholders').then(({ AdminPlaceholder: Component }) => ({ default: Component })));
 const Styleguide = lazy(() => import('../pages/public/Styleguide').then(({ Styleguide: Component }) => ({ default: Component })));
+const DashboardPage = lazy(() => import('../pages/dashboard/DashboardPage').then(({ DashboardPage: Component }) => ({ default: Component })));
 
 function RouteFallback() {
   return <div role="status" aria-label="Loading page" className="min-h-[60vh] bg-white-50 px-5 py-12"><div className="mx-auto grid max-w-6xl gap-5"><Skeleton shape="text" className="w-1/4" /><Skeleton shape="text" className="h-12 w-2/3" /><Skeleton className="h-64 w-full" /></div></div>;
@@ -43,13 +43,6 @@ export const router = createBrowserRouter([
     { path: '/verify', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'footerVerify' } },
     { path: '*', element: lazyRoute(NotFoundPage) },
   ] },
-  { element: lazyRoute(CustomerLayout), children: [
-    // TODO(phase-4): wrap in RoleGuard.
-    { path: '/app/dashboard', element: lazyRoute(CustomerPlaceholder) },
-  ] },
-  { path: '/admin', element: lazyRoute(AdminLayout), children: [
-    // TODO(phase-4): wrap in RoleGuard.
-    { path: 'overview', element: lazyRoute(AdminPlaceholder) },
-    { path: '*', element: lazyRoute(AdminPlaceholder) },
-  ] },
+  { path: '/app', element: lazyRoute(CustomerLayout), children: createDashboardChildRoutes('customer', lazyRoute(DashboardPage)) },
+  { path: '/admin', element: lazyRoute(AdminLayout), children: createDashboardChildRoutes('admin', lazyRoute(DashboardPage)) },
 ]);

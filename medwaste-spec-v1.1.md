@@ -322,7 +322,7 @@ Endpoints كل الـ .} <mark>error: { code, message, felds? }</mark> i { أو 
 |/|Home|Public|
 |/packages, /shop, /shop/:slug, /waste-guide, /waste-<br>guide/:key, /about, /contact||Public|
 |/login, /register, /verify/:token, /terms, /privacy, /medical-<br>waste-policy||Public|
-|/app/dashboard, /app/package, /app/pickups,<br>/app/pickups/new, /app/pickups/:id, /app/cart,<br>/app/checkout, /app/orders, /app/billing, /app/reports,<br>/app/notifications, /app/settings||customer|
+|/app, /app/package, /app/pickups,<br>/app/pickups/new, /app/pickups/:id, /app/cart,<br>/app/checkout, /app/orders, /app/billing, /app/reports,<br>/app/notifications, /app/settings||customer|
 |/driver, /driver/pickups/:id, /driver/history, /driver/profile||driver|
 
 

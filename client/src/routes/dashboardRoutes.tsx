@@ -1,0 +1,27 @@
+import type { ReactNode } from 'react';
+import { Navigate, type RouteObject } from 'react-router-dom';
+import type { UserRole } from '../lib/routes';
+import { dashboardNav } from '../lib/routes/dashboard';
+
+const dashboardRoot: Record<UserRole, string> = { customer: '/app', admin: '/admin' };
+
+/** Keep each dashboard route and its fallback behavior aligned with the role nav configuration. */
+export function createDashboardChildRoutes(role: UserRole, page: ReactNode): RouteObject[] {
+  const root = dashboardRoot[role];
+  const home = dashboardNav[role][0]!;
+  const homeSegment = home.to === root ? null : home.to.slice(root.length + 1);
+  const navRoutes = dashboardNav[role]
+    .filter(({ to }) => homeSegment !== null || to !== home.to)
+    .map(({ to }) => ({ path: to.slice(root.length + 1), element: page }));
+
+  return [
+    homeSegment
+      ? { index: true, element: <Navigate to={homeSegment} replace /> }
+      : { index: true, element: page },
+    ...navRoutes,
+    ...(role === 'customer' ? [{ path: 'pickups/new', element: page }] : []),
+    ...(role === 'customer' ? [{ path: 'dashboard', element: <Navigate to={root} replace /> }] : []),
+    // Removed legacy paths (including Admin Drivers, Payments, Reports, and Waste Guide) return to Overview.
+    { path: '*', element: <Navigate to={home.to} replace /> },
+  ];
+}

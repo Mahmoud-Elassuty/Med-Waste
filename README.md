@@ -1,6 +1,6 @@
 # MedWaste
 
-Phase 1 frontend foundation for the MedWaste medical waste management platform. This npm-workspaces monorepo includes a React/Vite client, an Express API, shared TypeScript constants and Zod schemas, reusable brand and UI components, and public, customer, driver, and admin layouts. Business workflows are not implemented yet.
+Phase 1 frontend foundation for the MedWaste medical waste management platform. This npm-workspaces monorepo includes a React/Vite client, an Express API, shared TypeScript constants and Zod schemas, reusable brand and UI components, and public, customer, and admin layouts. Business workflows are not implemented yet.
 
 ## Prerequisites
 
@@ -16,7 +16,7 @@ cp server/.env.example server/.env
 npm run dev
 ```
 
-On Windows PowerShell, copy the env template with `Copy-Item server/.env.example server/.env`. The client runs at <http://localhost:5173>, and the API runs at <http://localhost:4000>. Visit `/` for the public landing page and `/styleguide` for the component library; role layout previews are available at `/app/dashboard`, `/driver`, and `/admin/overview`. Check <http://localhost:4000/api/v1/health> for API status.
+On Windows PowerShell, copy the env template with `Copy-Item server/.env.example server/.env`. The client runs at <http://localhost:5173>, and the API runs at <http://localhost:4000>. Visit `/` for the public landing page and `/styleguide` for the component library; customer and admin dashboard previews are available at `/app` and `/admin`. Check <http://localhost:4000/api/v1/health> for API status.
 
 For Supabase, set `DATABASE_URL` to the Supabase transaction pooler connection string (usually port 6543, with `pgbouncer=true&connection_limit=1`) and `DIRECT_URL` to the direct connection string (usually port 5432). Find both in Supabase Project Settings → Database → Connection string. The API checks the database with Prisma when `DATABASE_URL` is set.
 

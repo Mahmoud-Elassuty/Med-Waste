@@ -1,0 +1,121 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { MemoryRouter, useLocation, useRoutes } from 'react-router-dom';
+import { axe } from 'vitest-axe';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { USER_ROLES } from '../lib/routes';
+import { dashboardNav } from '../lib/routes/dashboard';
+import { t } from '../lib/i18n';
+import { createDashboardChildRoutes } from '../routes/dashboardRoutes';
+import { router } from '../routes/router';
+import { AdminLayout } from './AdminLayout';
+import { CustomerLayout } from './CustomerLayout';
+import { DashboardPage } from '../pages/dashboard/DashboardPage';
+
+afterEach(cleanup);
+
+const expectedLabels = {
+  customer: ['Overview', 'Pickups', 'Orders', 'Subscription', 'Settings'],
+  admin: ['Overview', 'Customers', 'Pickups', 'Packages', 'Shop', 'Inquiries', 'Settings'],
+} as const;
+
+function DashboardTestRoutes({ role }: { role: 'customer' | 'admin' }) {
+  const root = role === 'admin' ? '/admin' : '/app';
+  const layout = role === 'admin' ? <AdminLayout /> : <CustomerLayout />;
+  return useRoutes([{
+    path: root,
+    element: layout,
+    children: createDashboardChildRoutes(role, <DashboardPage />),
+  }]);
+}
+
+function LocationProbe() {
+  const { pathname } = useLocation();
+  return <output data-testid="dashboard-location">{pathname}</output>;
+}
+
+function renderDashboard(role: 'customer' | 'admin', path: string = dashboardNav[role][0]!.to) {
+  return render(<MemoryRouter initialEntries={[path]}>
+    <LocationProbe />
+    <DashboardTestRoutes role={role} />
+  </MemoryRouter>);
+}
+
+describe('dashboard shell navigation', () => {
+  it('uses exactly the customer and admin role union', () => {
+    expect(USER_ROLES).toEqual(['customer', 'admin']);
+  });
+
+  it('registers the customer shell at /app and keeps /app/dashboard as a compatibility redirect', () => {
+    const customerRoute = router.routes.find((route) => route.path === '/app');
+    expect(customerRoute?.children?.some((route) => route.path === 'dashboard')).toBe(true);
+  });
+
+  it('registers only the allowed admin routes and no driver shell route', () => {
+    expect(router.routes.some((route) => route.path === '/driver')).toBe(false);
+    const adminRoute = router.routes.find((route) => route.path === '/admin');
+    expect(adminRoute?.children?.map((route) => route.path).filter((path): path is string => Boolean(path) && path !== '*')).toEqual([
+      'overview', 'customers', 'pickups', 'packages', 'shop', 'inquiries', 'settings',
+    ]);
+  });
+
+  it.each(['customer', 'admin'] as const)('shows the exact %s navigation with distinct icons and a gear for Settings', (role) => {
+    renderDashboard(role);
+    const navigation = screen.getByRole('navigation', { name: t(role === 'admin' ? 'navAdmin' : 'navCustomer') });
+    expect(within(navigation).getAllByRole('link').map((link) => link.textContent?.trim())).toEqual(expectedLabels[role]);
+    const iconNames = dashboardNav[role].map(({ icon }) => icon.iconName);
+    expect(new Set(iconNames).size).toBe(iconNames.length);
+    expect(dashboardNav[role][dashboardNav[role].length - 1]?.icon.iconName).toBe('gear');
+  });
+
+  it.each(['customer', 'admin'] as const)('keeps the topbar, active item, and page heading aligned for every %s nav route', async (role) => {
+    const user = userEvent.setup();
+    renderDashboard(role);
+    const navigation = screen.getByRole('navigation', { name: t(role === 'admin' ? 'navAdmin' : 'navCustomer') });
+
+    for (const item of dashboardNav[role]) {
+      const link = within(navigation).getByRole('link', { name: t(item.label) });
+      if (link.getAttribute('href') !== screen.getByTestId('dashboard-location').textContent) await user.click(link);
+      await waitFor(() => {
+        expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(t(item.label));
+        expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(t(item.label));
+        expect(link).toHaveAttribute('aria-current', 'page');
+      });
+      expect(within(navigation).getAllByRole('link').filter((navLink) => navLink.getAttribute('aria-current') === 'page')).toHaveLength(1);
+      if (role === 'customer' && ['Overview', 'Pickups'].includes(t(item.label))) {
+        expect(screen.getByRole('link', { name: t('requestPickup') })).toHaveAttribute('href', '/app/pickups/new');
+      } else {
+        expect(screen.queryByRole('link', { name: t('requestPickup') })).not.toBeInTheDocument();
+      }
+    }
+  });
+
+  it('shows Request Pickup as the Pickups page title while keeping Pickups active', async () => {
+    renderDashboard('customer', '/app/pickups/new');
+    expect(await screen.findByRole('heading', { level: 1, name: t('requestPickup') })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: t('requestPickup') })).toBeInTheDocument();
+    const navigation = screen.getByRole('navigation', { name: t('navCustomer') });
+    expect(within(navigation).getByRole('link', { name: 'Pickups' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('redirects the legacy customer dashboard path to /app', async () => {
+    renderDashboard('customer', '/app/dashboard');
+    await waitFor(() => expect(screen.getByTestId('dashboard-location')).toHaveTextContent('/app'));
+    expect(await screen.findByRole('heading', { level: 2, name: 'Overview' })).toBeInTheDocument();
+    const navigation = screen.getByRole('navigation', { name: t('navCustomer') });
+    expect(within(navigation).getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it.each(['/admin/drivers', '/admin/payments', '/admin/reports', '/admin/waste-guide'])(
+    'redirects removed admin route %s to Overview', async (path) => {
+      renderDashboard('admin', path);
+      await waitFor(() => expect(screen.getByTestId('dashboard-location')).toHaveTextContent('/admin/overview'));
+      expect(await screen.findByRole('heading', { level: 2, name: 'Overview' })).toBeInTheDocument();
+    },
+  );
+
+  it.each(['customer', 'admin'] as const)('passes axe for the %s shell', async (role) => {
+    const { container } = renderDashboard(role);
+    expect((await axe(container)).violations).toEqual([]);
+  });
+});

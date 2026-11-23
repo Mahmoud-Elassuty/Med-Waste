@@ -8,6 +8,11 @@ This document records only decisions introduced for the contracts and mock API p
 - Admin accounts are seeded only. Public registration can create customer accounts only.
 - Mock sessions use an opaque client-held token. Password hashing and real authentication are deferred; this behavior is for development and tests only.
 
+## Dashboard routes
+
+- The customer dashboard canonical route is `/app`; the former `/app/dashboard` route redirects to `/app` for existing links.
+- The admin dashboard remains at `/admin` (which redirects to its Overview page).
+
 ## Money and catalog
 
 - Persist money as integer piasters (`100` piasters = `1` EGP). API contracts use explicit `*Piasters` fields; conversion and display go through the shared money helper. Do not use floating point for stored or calculated money.

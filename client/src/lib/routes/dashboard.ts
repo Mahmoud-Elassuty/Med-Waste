@@ -1,0 +1,42 @@
+import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
+import { faBoxOpen, faBoxesStacked, faCalendarCheck, faCreditCard, faGauge, faGear, faHouse, faMessage, faPeopleGroup, faStore, faTruck } from '@fortawesome/free-solid-svg-icons';
+import type { TranslationKey } from '../i18n';
+import type { UserRole } from './index';
+
+export interface DashboardNavItem {
+  to: string;
+  label: TranslationKey;
+  icon: IconDefinition;
+}
+
+export const dashboardNav = {
+  customer: [
+    { to: '/app', label: 'adminOverview', icon: faHouse },
+    { to: '/app/pickups', label: 'navPickups', icon: faTruck },
+    { to: '/app/orders', label: 'navOrders', icon: faBoxOpen },
+    { to: '/app/billing', label: 'navSubscription', icon: faCreditCard },
+    { to: '/app/settings', label: 'navSettings', icon: faGear },
+  ],
+  admin: [
+    { to: '/admin/overview', label: 'adminOverview', icon: faGauge },
+    { to: '/admin/customers', label: 'adminCustomers', icon: faPeopleGroup },
+    { to: '/admin/pickups', label: 'navPickups', icon: faCalendarCheck },
+    { to: '/admin/packages', label: 'navPackages', icon: faBoxesStacked },
+    { to: '/admin/shop', label: 'navShop', icon: faStore },
+    { to: '/admin/inquiries', label: 'adminInquiries', icon: faMessage },
+    { to: '/admin/settings', label: 'navSettings', icon: faGear },
+  ],
+} as const satisfies Record<UserRole, readonly DashboardNavItem[]>;
+
+export type DashboardPageDefinition = DashboardNavItem;
+
+const requestPickupPage: DashboardPageDefinition = {
+  to: '/app/pickups/new',
+  label: 'requestPickup',
+  icon: faTruck,
+};
+
+export function getDashboardPage(role: UserRole, pathname: string): DashboardPageDefinition {
+  if (role === 'customer' && pathname === requestPickupPage.to) return requestPickupPage;
+  return dashboardNav[role].find((item) => item.to === pathname) ?? dashboardNav[role][0]!;
+}
