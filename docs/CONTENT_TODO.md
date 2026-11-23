@@ -31,6 +31,6 @@ Items below need confirmation or approved replacements before launch. Paths name
 ## Assets needed or awaiting approval
 
 - Supply an approved WebM ambient hero video at `client/public/media/hero.webm` (referenced by `client/src/pages/public/HeroSection.tsx`). This file is currently missing.
-- Confirm the supplied MP4 is approved for use: `client/public/media/hero.mp4` (2,905,640 bytes, about 2.91 MB; below the 6 MB target). It is referenced by `client/src/pages/public/HeroSection.tsx`.
-- Supply an optimized approved poster at `client/public/media/hero-poster.jpg` or approve re-encoding the supplied one. Current file: 2,129,412 bytes (about 2.13 MB), above the 300 KB target; it is eagerly loaded by `client/src/pages/public/HeroSection.tsx`. Social metadata now points to `client/public/logo-mark.svg`.
+- Confirm the supplied MP4 is approved for use: `client/public/media/hero.mp4` (4,566,658 bytes, about 4.57 MB; below the 6 MB target). It is referenced by `client/src/pages/public/HeroSection.tsx`.
+- The hero no longer displays a poster before the video. Social metadata points to `client/public/logo-mark.svg`.
 - Provide approved partner names, logo files, and optional destination URLs in `client/src/content/partners.ts`. The list is empty, so the Partners section is omitted until approved data is available.

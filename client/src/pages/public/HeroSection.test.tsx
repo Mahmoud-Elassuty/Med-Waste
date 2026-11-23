@@ -25,26 +25,36 @@ function renderHomePage() {
 }
 
 describe('Home hero', () => {
-  it('uses the poster without autoplay video when reduced motion is preferred', () => {
+  it('omits video and poster when reduced motion is preferred', () => {
     mockMotionPreference(true);
     const { container, getByTestId } = render(<HeroSection />);
 
     expect(container.querySelector('video')).not.toBeInTheDocument();
-    expect(getByTestId('hero-poster')).toHaveAttribute('loading', 'eager');
+    expect(container.querySelector('[data-testid="hero-poster"]')).not.toBeInTheDocument();
+    expect(getByTestId('hero-gradient-fallback')).toBeInTheDocument();
   });
 
   it('falls back to the ink gradient when hero media fails', () => {
     mockMotionPreference(false);
+    const playMock = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { getByTestId, queryByTestId } = render(<HeroSection />);
+    const video = getByTestId('hero-video');
 
-    fireEvent.error(getByTestId('hero-poster'));
-    fireEvent.error(getByTestId('hero-video'));
-
+    expect(playMock).toHaveBeenCalledTimes(1);
+    expect(video).toHaveAttribute('autoplay');
+    expect(video).toHaveAttribute('loop');
+    expect(video).toHaveAttribute('muted');
+    expect(video).toHaveAttribute('playsinline');
+    expect(video).toHaveAttribute('preload', 'auto');
+    expect(video).not.toHaveAttribute('poster');
     expect(queryByTestId('hero-poster')).not.toBeInTheDocument();
+    fireEvent.error(video);
+
     expect(queryByTestId('hero-video')).not.toBeInTheDocument();
     expect(getByTestId('hero-gradient-fallback')).toBeInTheDocument();
     expect(consoleError).not.toHaveBeenCalled();
+    playMock.mockRestore();
     consoleError.mockRestore();
   });
 

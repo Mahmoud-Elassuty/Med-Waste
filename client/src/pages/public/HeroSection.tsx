@@ -1,11 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowDown, faRobot } from '@fortawesome/free-solid-svg-icons';
 import { Button } from '../../components/ui/Button';
 import { Container } from '../../components/ui/Container';
 import { t } from '../../lib/i18n';
 
-const heroPoster = '/media/hero-poster.jpg';
 const heroWebm = '/media/hero.webm';
 const heroMp4 = '/media/hero.mp4';
 
@@ -43,34 +42,45 @@ function useHeroVideoPreference(): boolean {
 
 export function HeroBackground() {
   const videoAllowed = useHeroVideoPreference();
-  const [posterAvailable, setPosterAvailable] = useState(true);
-  const [videoReady, setVideoReady] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    if (!videoAllowed || videoFailed) return;
+    const video = videoRef.current;
+    if (!video) return;
+
+    const resumePlayback = () => {
+      if (document.visibilityState === 'hidden') return;
+      video.muted = true;
+      void video.play().catch(() => {});
+    };
+
+    resumePlayback();
+    document.addEventListener('visibilitychange', resumePlayback);
+    window.addEventListener('pageshow', resumePlayback);
+    window.addEventListener('focus', resumePlayback);
+    return () => {
+      document.removeEventListener('visibilitychange', resumePlayback);
+      window.removeEventListener('pageshow', resumePlayback);
+      window.removeEventListener('focus', resumePlayback);
+    };
+  }, [videoAllowed, videoFailed]);
 
   return <div className="absolute inset-0 overflow-hidden bg-ink-900" aria-hidden="true">
     <div data-testid="hero-gradient-fallback" className="pointer-events-none absolute inset-0 bg-gradient-to-br from-ink-900 via-ink-900 to-teal-700" />
-    {posterAvailable && <img
-      data-testid="hero-poster"
-      src={heroPoster}
-      alt=""
-      loading="eager"
-      fetchPriority="high"
-      className="absolute inset-0 h-full w-full object-cover"
-      onError={() => setPosterAvailable(false)}
-    />}
     {videoAllowed && !videoFailed && <video
+      ref={videoRef}
       data-testid="hero-video"
       autoPlay
       muted
       loop
       playsInline
-      preload="metadata"
-      poster={heroPoster}
-      onCanPlay={() => setVideoReady(true)}
-      onError={() => { setVideoReady(false); setVideoFailed(true); }}
-      className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 motion-reduce:transition-none ${videoReady ? 'opacity-100' : 'opacity-0'}`}
+      preload="auto"
+      onError={() => setVideoFailed(true)}
+      className="absolute inset-0 h-full w-full object-cover"
     >
-      {/* PLACEHOLDER media paths; replace with approved ambient footage and poster before launch. */}
+      {/* PLACEHOLDER media paths; replace with approved ambient footage before launch. */}
       <source src={heroWebm} type="video/webm" />
       <source src={heroMp4} type="video/mp4" />
     </video>}
