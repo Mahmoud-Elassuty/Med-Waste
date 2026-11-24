@@ -41,5 +41,8 @@ export function getDashboardPage(role: UserRole, pathname: string): DashboardPag
   if (role === 'customer' && pathname.startsWith('/app/pickups/')) {
     return dashboardNav.customer.find(({ to }) => to === '/app/pickups')!;
   }
+  if (role === 'customer' && pathname.startsWith('/app/orders/')) {
+    return dashboardNav.customer.find(({ to }) => to === '/app/orders')!;
+  }
   return dashboardNav[role].find((item) => item.to === pathname) ?? dashboardNav[role][0]!;
 }

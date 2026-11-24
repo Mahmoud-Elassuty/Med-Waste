@@ -168,11 +168,15 @@ describe('customer Request Pickup page', () => {
     expect(screen.getAllByRole('listitem').length).toBeGreaterThan(0);
   });
 
-  it.each([['loading', 'status'], ['empty', 'heading'], ['error', 'alert']] as const)('supports the forced %s form state', async (state, role) => {
+  it.each([['loading', 'status'], ['empty', 'heading'], ['error', 'alert']] as const)('supports the forced %s form state at desktop and mobile widths', async (state, role) => {
     vi.stubEnv('DEV', true);
-    await renderRequest({ query: `?state=${state}` });
-    if (role === 'status') expect(screen.getByRole('status', { name: 'Loading pickup request form' })).toBeInTheDocument();
-    else if (role === 'heading') expect(screen.getByRole('heading', { level: 2, name: 'No pickup dates available' })).toBeInTheDocument();
-    else expect(screen.getByRole('alert')).toHaveTextContent('We could not load the pickup request form');
+    for (const width of [1280, 360]) {
+      const { container, unmount } = await renderRequest({ query: `?state=${state}`, width });
+      if (role === 'status') expect(screen.getByRole('status', { name: 'Loading pickup request form' })).toBeInTheDocument();
+      else if (role === 'heading') expect(screen.getByRole('heading', { level: 2, name: 'No pickup dates available' })).toBeInTheDocument();
+      else expect(screen.getByRole('alert')).toHaveTextContent('We could not load the pickup request form');
+      expect((await axe(container)).violations).toEqual([]);
+      unmount();
+    }
   });
 });

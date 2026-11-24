@@ -91,12 +91,16 @@ describe('customer Overview', () => {
     ['loading', 'status'],
     ['empty', 'heading'],
     ['error', 'alert'],
-  ] as const)('renders the forced %s state', async (state, role) => {
+  ] as const)('renders the forced %s state at desktop and mobile widths', async (state, role) => {
     vi.stubEnv('DEV', true);
-    await renderOverview({ query: `?state=${state}` });
-    if (role === 'status') expect(screen.getByRole('status', { name: 'Loading customer overview' })).toBeInTheDocument();
-    if (role === 'heading') expect(await screen.findByRole('heading', { level: 2, name: 'Your overview is ready when activity is available' })).toBeInTheDocument();
-    if (role === 'alert') expect(await screen.findByRole('alert')).toHaveTextContent('We could not load your overview');
+    for (const width of [1280, 360]) {
+      const { container, unmount } = await renderOverview({ query: `?state=${state}`, width });
+      if (role === 'status') expect(screen.getByRole('status', { name: 'Loading customer overview' })).toBeInTheDocument();
+      if (role === 'heading') expect(await screen.findByRole('heading', { level: 2, name: 'Your overview is ready when activity is available' })).toBeInTheDocument();
+      if (role === 'alert') expect(await screen.findByRole('alert')).toHaveTextContent('We could not load your overview');
+      expect((await axe(container)).violations).toEqual([]);
+      unmount();
+    }
   });
 
   it('shows the facility once in the sidebar account card without a duplicate topbar label', async () => {

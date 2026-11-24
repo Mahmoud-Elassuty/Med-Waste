@@ -9,6 +9,8 @@ import {
   apiErrorSchema,
   canRequestPickup,
   chooseSubscriptionInputSchema,
+  changePasswordResponseSchema,
+  changePasswordSchema,
   collectPickupInputSchema,
   countPickupsInWeek,
   createAdminPickupInputSchema,
@@ -229,6 +231,20 @@ export const handlers = [
     const user = credential && credential.password === input.password ? findUser(credential.userId) : undefined;
     if (!user) return fail('UNAUTHORIZED', 'The email or password is incorrect.', 401);
     return ok(sessionSchema, makeSession(user));
+  }),
+
+  // Mock-only password changes update the in-memory demo credential; production stores must never persist plaintext passwords.
+  http.post('/api/auth/change-password', async ({ request }) => {
+    const user = await authorize(request);
+    if (isResponse(user)) return user;
+    const input = await parseBody(request, changePasswordSchema);
+    if (isResponse(input)) return input;
+    const credential = mockDb.credentials.get(user.email);
+    if (!credential || credential.password !== input.currentPassword) {
+      return fail('INVALID_CREDENTIALS', 'The current password is incorrect.', 401);
+    }
+    mockDb.credentials.set(user.email, { ...credential, password: input.newPassword });
+    return ok(changePasswordResponseSchema, { changed: true });
   }),
 
   http.post('/api/auth/logout', async ({ request }) => {

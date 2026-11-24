@@ -99,11 +99,15 @@ describe('customer Subscription', () => {
     ['loading', 'status'],
     ['empty', 'heading'],
     ['error', 'alert'],
-  ] as const)('renders the forced %s state', async (state, role) => {
+  ] as const)('renders the forced %s state at desktop and mobile widths', async (state, role) => {
     vi.stubEnv('DEV', true);
-    await renderSubscription({ query: `?state=${state}` });
-    if (role === 'status') expect(screen.getByRole('status', { name: 'Loading subscription plans and request' })).toBeInTheDocument();
-    if (role === 'heading') expect(await screen.findByRole('heading', { level: 2, name: 'Plans are not available yet' })).toBeInTheDocument();
-    if (role === 'alert') expect(await screen.findByRole('alert')).toHaveTextContent('We could not load subscription details');
+    for (const width of [1280, 360]) {
+      const { container, unmount } = await renderSubscription({ query: `?state=${state}`, width });
+      if (role === 'status') expect(screen.getByRole('status', { name: 'Loading subscription plans and request' })).toBeInTheDocument();
+      if (role === 'heading') expect(await screen.findByRole('heading', { level: 2, name: 'Plans are not available yet' })).toBeInTheDocument();
+      if (role === 'alert') expect(await screen.findByRole('alert')).toHaveTextContent('We could not load subscription details');
+      expect((await axe(container)).violations).toEqual([]);
+      unmount();
+    }
   });
 });

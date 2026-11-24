@@ -90,10 +90,14 @@ describe('customer Pickups page', () => {
     }
   });
 
-  it.each([['loading', 'status'], ['error', 'alert']] as const)('supports the forced %s state', async (state, role) => {
+  it.each([['loading', 'status'], ['error', 'alert']] as const)('supports the forced %s state at desktop and mobile widths', async (state, role) => {
     vi.stubEnv('DEV', true);
-    await renderPickups({ query: `?state=${state}` });
-    if (role === 'status') expect(screen.getByRole('status', { name: 'Loading pickup history' })).toBeInTheDocument();
-    else expect(await screen.findByRole('alert')).toHaveTextContent('We could not load your pickups');
+    for (const width of [1280, 360]) {
+      const { container, unmount } = await renderPickups({ query: `?state=${state}`, width });
+      if (role === 'status') expect(screen.getByRole('status', { name: 'Loading pickup history' })).toBeInTheDocument();
+      else expect(await screen.findByRole('alert')).toHaveTextContent('We could not load your pickups');
+      expect((await axe(container)).violations).toEqual([]);
+      unmount();
+    }
   });
 });

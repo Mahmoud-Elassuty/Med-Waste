@@ -204,8 +204,8 @@ export const orderSchema = z.object({
   items: z.array(orderItemSchema).min(1),
   totalPiasters: moneyPiastersSchema,
   status: orderStatusSchema,
-  shippingAddress: z.string().min(1),
-  city: z.string().min(1),
+  shippingAddress: z.string().min(1).nullable(),
+  city: z.string().min(1).nullable(),
   statusHistory: z.array(orderStatusHistorySchema),
   createdAt: isoDateTimeSchema,
   updatedAt: isoDateTimeSchema,
@@ -253,15 +253,24 @@ export const registerFormSchema = registerInputSchema.extend({
 export type RegisterFormInput = z.input<typeof registerFormSchema>;
 export const loginInputSchema = z.object({ email: emailSchema, password: z.string().min(1) }).strict();
 export type LoginInput = z.input<typeof loginInputSchema>;
-export const patchProfileInputSchema = z.object({
-  facilityName: z.string().trim().min(1).optional(),
-  contactName: z.string().trim().min(1).optional(),
-  email: emailSchema.optional(),
-  phone: phoneSchema.optional(),
-  address: z.string().trim().max(300).optional(),
-  city: z.string().trim().max(120).optional(),
-}).strict().refine((value) => Object.keys(value).length > 0, 'At least one profile field is required');
+/** Complete facility profile form schema; phone validation remains the shared 5–32 character rule. */
+export const customerProfileFormSchema = z.object({
+  facilityName: z.string().trim().min(1),
+  contactName: z.string().trim().min(1),
+  email: emailSchema,
+  phone: phoneSchema,
+  address: z.string().trim().max(300),
+  city: z.string().trim().max(120),
+}).strict();
+export type CustomerProfileFormInput = z.input<typeof customerProfileFormSchema>;
+export const patchProfileInputSchema = customerProfileFormSchema.partial().strict().refine((value) => Object.keys(value).length > 0, 'At least one profile field is required');
 export type PatchProfileInput = z.input<typeof patchProfileInputSchema>;
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: z.string().min(8),
+}).strict();
+export type ChangePasswordInput = z.input<typeof changePasswordSchema>;
+export const changePasswordResponseSchema = z.object({ changed: z.literal(true) }).strict();
 export const chooseSubscriptionInputSchema = z.object({ packageId: idSchema }).strict();
 export type ChooseSubscriptionInput = z.infer<typeof chooseSubscriptionInputSchema>;
 export const requestedPickupItemInputSchema = z.object({ wasteType: wasteTypeSchema, estimatedKg: kgSchema }).strict();

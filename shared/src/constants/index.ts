@@ -38,6 +38,6 @@ export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
 
 export const API_ERROR_CODES = [
   'SUBSCRIPTION_REQUIRED', 'PICKUP_LIMIT_REACHED', 'INVALID_TRANSITION', 'VALIDATION_ERROR',
-  'NOT_FOUND', 'UNAUTHORIZED', 'FORBIDDEN',
+  'NOT_FOUND', 'UNAUTHORIZED', 'FORBIDDEN', 'INVALID_CREDENTIALS',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

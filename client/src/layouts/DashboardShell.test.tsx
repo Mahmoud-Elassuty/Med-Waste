@@ -149,6 +149,13 @@ describe('dashboard shell navigation', () => {
     expect(within(navigation).getByRole('link', { name: 'Pickups' })).toHaveAttribute('aria-current', 'page');
   });
 
+  it('keeps Orders as the topbar title and active navigation item on order details', () => {
+    renderDashboard('customer', '/app/orders/order-demo-1');
+    expect(screen.getByRole('heading', { level: 1, name: 'Orders' })).toBeInTheDocument();
+    const navigation = screen.getByRole('navigation', { name: t('navCustomer') });
+    expect(within(navigation).getByRole('link', { name: 'Orders' })).toHaveAttribute('aria-current', 'page');
+  });
+
   it('redirects the legacy customer dashboard path to /app', async () => {
     renderDashboard('customer', '/app/dashboard');
     await waitFor(() => expect(screen.getByTestId('dashboard-location')).toHaveTextContent('/app'));

@@ -107,4 +107,10 @@ describe('router smoke', () => {
     expect(childPaths).toEqual(expect.arrayContaining(['pickups', 'pickups/new', 'pickups/:pickupId']));
     expect(childPaths!.indexOf('pickups/new')).toBeLessThan(childPaths!.indexOf('pickups/:pickupId'));
   });
+
+  it('routes customer orders and settings through explicit dashboard pages', () => {
+    const customerRoute = (router.routes[0]?.children ?? []).find((route) => route.path === '/app');
+    const childPaths = customerRoute?.children?.map((route) => route.path);
+    expect(childPaths).toEqual(expect.arrayContaining(['orders', 'orders/:id', 'settings']));
+  });
 });

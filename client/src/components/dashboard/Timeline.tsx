@@ -5,7 +5,7 @@ import { t } from '../../lib/i18n';
 import { cn } from '../../lib/cn';
 
 export type TimelineState = 'done' | 'next' | 'locked' | 'current' | 'upcoming' | 'failed' | 'cancelled' | 'missed' | 'rescheduled';
-export interface TimelineItem { id: string; label: string; description?: string; state: TimelineState; current?: boolean; }
+export interface TimelineItem { id: string; label: string; description?: string; state: TimelineState; current?: boolean; stateLabel?: TranslationKey; }
 
 const stateLabels: Record<TimelineState, TranslationKey> = {
   done: 'customerStateDone', next: 'customerStateNext', locked: 'customerStateLocked', current: 'customerStateNext',
@@ -37,7 +37,7 @@ export function Timeline({ items, label, className }: { items: TimelineItem[]; l
         <div className="min-w-0 pb-1">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <p className="text-sm font-semibold text-ink-900">{item.label}</p>
-            <span className="font-mono text-[9px] font-medium uppercase tracking-widest text-slate-500">{t(stateLabels[item.state])}</span>
+            <span className="font-mono text-[9px] font-medium uppercase tracking-widest text-slate-500">{t(item.stateLabel ?? stateLabels[item.state])}</span>
           </div>
           {item.description && <p className="mt-1 text-xs leading-5 text-slate-500">{item.description}</p>}
         </div>

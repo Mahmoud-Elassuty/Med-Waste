@@ -4,6 +4,7 @@ import {
   collectPickup,
   completePickup,
   activateSubscription as activateSubscriptionApi,
+  changePassword,
   createInquiry,
   createOrder,
   getAdminCustomers,
@@ -54,6 +55,24 @@ describe('MSW contract API', () => {
     expect(session.user.role).toBe('customer');
     expect(session.user.email).toBe('nour@newclinic.test');
     await expect(getCurrentUser()).resolves.toMatchObject({ id: session.user.id, role: 'customer' });
+  });
+
+  it('changes the signed-in user password through the typed mock endpoint and preserves the session on a wrong current password', async () => {
+    await login(activeCustomer);
+    await expect(changePassword({ currentPassword: 'wrong-password', newPassword: 'UpdatedDemo123!' }))
+      .rejects.toMatchObject({ status: 401, code: 'INVALID_CREDENTIALS' });
+    await expect(getCurrentUser()).resolves.toMatchObject({ email: activeCustomer.email });
+
+    await expect(changePassword({ currentPassword: activeCustomer.password, newPassword: 'UpdatedDemo123!' }))
+      .resolves.toEqual({ changed: true });
+    setAuthToken(null);
+    await expect(login({ email: activeCustomer.email, password: activeCustomer.password })).rejects.toMatchObject({ status: 401 });
+    await expect(login({ email: activeCustomer.email, password: 'UpdatedDemo123!' })).resolves.toMatchObject({ user: { email: activeCustomer.email } });
+  });
+
+  it('requires an authenticated user before changing a password', async () => {
+    await expect(changePassword({ currentPassword: 'anything', newPassword: 'UpdatedDemo123!' }))
+      .rejects.toMatchObject({ status: 401, code: 'UNAUTHORIZED' });
   });
 
   it('returns a typed unauthorized error for admin-only resources without a session', async () => {

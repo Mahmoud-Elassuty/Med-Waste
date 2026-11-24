@@ -5,6 +5,8 @@ import {
   adminProductInputSchema,
   apiErrorSchema,
   chooseSubscriptionInputSchema,
+  changePasswordResponseSchema,
+  changePasswordSchema,
   collectPickupInputSchema,
   createAdminPickupInputSchema,
   createInquiryInputSchema,
@@ -43,6 +45,7 @@ import {
   wasteTypeDTOArraySchema,
   type AdminOverview,
   type ChooseSubscriptionInput,
+  type ChangePasswordInput,
   type CollectPickupInput,
   type CreateAdminPickupInput,
   type CreateInquiryInput,
@@ -120,7 +123,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE}${path.startsWith('/') ? path : `/${path}`}`, { ...init, headers, credentials: 'include' });
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    if (response.status === 401 && token && !['/auth/login', '/auth/register', '/auth/logout', '/auth/me'].includes(path) && typeof window !== 'undefined') {
+    if (response.status === 401 && token && !['/auth/login', '/auth/register', '/auth/logout', '/auth/me', '/auth/change-password'].includes(path) && typeof window !== 'undefined') {
       setAuthToken(null);
       window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
     }
@@ -165,6 +168,9 @@ export async function logout(): Promise<void> {
   }
 }
 export async function getCurrentUser(): Promise<User> { return getValidated('/auth/me', userSchema); }
+export async function changePassword(input: ChangePasswordInput): Promise<{ changed: true }> {
+  return sendValidated('/auth/change-password', 'POST', input, changePasswordSchema, changePasswordResponseSchema);
+}
 export async function getProfile(): Promise<Customer> { return getValidated('/me/profile', customerSchema); }
 export async function patchProfile(input: PatchProfileInput): Promise<Customer> { return sendValidated('/me/profile', 'PATCH', input, patchProfileInputSchema, customerSchema); }
 export async function getCurrentSubscription(): Promise<Subscription | null> { return getValidated('/me/subscription', subscriptionSchema.nullable()); }

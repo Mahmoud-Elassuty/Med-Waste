@@ -23,6 +23,9 @@ const CustomerSubscriptionPage = lazy(() => import('../pages/dashboard/customer/
 const CustomerPickupsPage = lazy(() => import('../pages/dashboard/customer/PickupsPage').then(({ PickupsPage: Component }) => ({ default: Component })));
 const CustomerPickupDetailPage = lazy(() => import('../pages/dashboard/customer/PickupDetailPage').then(({ PickupDetailPage: Component }) => ({ default: Component })));
 const CustomerRequestPickupPage = lazy(() => import('../pages/dashboard/customer/RequestPickupPage').then(({ RequestPickupPage: Component }) => ({ default: Component })));
+const CustomerOrdersPage = lazy(() => import('../pages/dashboard/customer/OrdersPage').then(({ OrdersPage: Component }) => ({ default: Component })));
+const CustomerOrderDetailPage = lazy(() => import('../pages/dashboard/customer/OrdersPage').then(({ OrderDetailPage: Component }) => ({ default: Component })));
+const CustomerSettingsPage = lazy(() => import('../pages/dashboard/customer/SettingsPage').then(({ SettingsPage: Component }) => ({ default: Component })));
 const LoginPage = lazy(() => import('../pages/public/AuthPages').then(({ LoginPage: Component }) => ({ default: Component })));
 const RegisterPage = lazy(() => import('../pages/public/AuthPages').then(({ RegisterPage: Component }) => ({ default: Component })));
 
@@ -60,6 +63,9 @@ export const router = createBrowserRouter([
     pickups: lazyRoute(CustomerPickupsPage),
     pickupDetail: lazyRoute(CustomerPickupDetailPage),
     requestPickup: lazyRoute(CustomerRequestPickupPage),
+    orders: lazyRoute(CustomerOrdersPage),
+    orderDetail: lazyRoute(CustomerOrderDetailPage),
+    settings: lazyRoute(CustomerSettingsPage),
   }) },
   { path: '/admin', element: <RequireRole role="admin"><AdminLayout /></RequireRole>, children: createDashboardChildRoutes('admin', lazyRoute(DashboardPage)) },
   ] },

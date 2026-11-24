@@ -11,6 +11,9 @@ export interface CustomerDashboardPages {
   pickups?: ReactNode;
   pickupDetail?: ReactNode;
   requestPickup?: ReactNode;
+  orders?: ReactNode;
+  orderDetail?: ReactNode;
+  settings?: ReactNode;
 }
 
 /** Keep each dashboard route and its fallback behavior aligned with the role nav configuration. */
@@ -24,7 +27,9 @@ export function createDashboardChildRoutes(role: UserRole, page: ReactNode, cust
       path: to.slice(root.length + 1),
       element: role !== 'customer' ? page
         : label === 'navSubscription' ? customerPages.subscription ?? page
-          : label === 'navPickups' ? customerPages.pickups ?? page : page,
+          : label === 'navPickups' ? customerPages.pickups ?? page
+            : label === 'navOrders' ? customerPages.orders ?? page
+              : label === 'navSettings' ? customerPages.settings ?? page : page,
     }));
 
   return [
@@ -34,6 +39,7 @@ export function createDashboardChildRoutes(role: UserRole, page: ReactNode, cust
     ...navRoutes,
     ...(role === 'customer' ? [{ path: 'pickups/new', element: customerPages.requestPickup ?? page }] : []),
     ...(role === 'customer' ? [{ path: 'pickups/:pickupId', element: customerPages.pickupDetail ?? page }] : []),
+    ...(role === 'customer' ? [{ path: 'orders/:id', element: customerPages.orderDetail ?? page }] : []),
     ...(role === 'customer' ? [{ path: 'billing', element: <Navigate to={`${root}/subscription`} replace /> }] : []),
     ...(role === 'customer' ? [{ path: 'dashboard', element: <Navigate to={root} replace /> }] : []),
     // Removed legacy paths (including Admin Drivers, Payments, Reports, and Waste Guide) return to Overview.

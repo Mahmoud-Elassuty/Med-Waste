@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { cancelPickup, chooseSubscription, createInquiry, getCustomerManifests, getCustomerOrders, getCustomerPickups, getCurrentSubscription, getPickup, getProfile, patchProfile, requestPickup } from '../lib/api';
+import { cancelPickup, changePassword, chooseSubscription, createInquiry, getCustomerManifests, getCustomerOrders, getCustomerPickups, getCurrentSubscription, getPickup, getProfile, patchProfile, requestPickup } from '../lib/api';
 import type { RequestPickupInput } from '@medwaste/shared';
 import { queryKeys } from '../lib/queryKeys';
 import { usePackages } from './usePackages';
@@ -71,4 +71,8 @@ export function usePatchProfile() {
     mutationFn: patchProfile,
     onSuccess: (profile) => queryClient.setQueryData(queryKeys.me.profile, profile),
   });
+}
+
+export function useChangePassword() {
+  return useMutation({ mutationFn: changePassword });
 }

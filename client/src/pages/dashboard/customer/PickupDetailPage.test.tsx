@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -16,11 +16,11 @@ function createQueryClient() {
   return new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity, gcTime: Infinity } } });
 }
 
-async function renderDetail(id: string, width = 1280) {
+async function renderDetail(id: string, width = 1280, query = '') {
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
   await login({ email: 'mariam@nileclinic.medwaste.test', password: DEMO_CUSTOMER_PASSWORD });
   const client = createQueryClient();
-  const result = render(<MemoryRouter initialEntries={[`/app/pickups/${id}`]}><QueryClientProvider client={client}><ToastProvider><AuthProvider>
+  const result = render(<MemoryRouter initialEntries={[`/app/pickups/${id}${query}`]}><QueryClientProvider client={client}><ToastProvider><AuthProvider>
     <header><h1 className="sr-only">Pickups</h1></header><main><Routes><Route path="/app/pickups/:pickupId" element={<PickupDetailPage />} /></Routes></main>
   </AuthProvider></ToastProvider></QueryClientProvider></MemoryRouter>);
   return { ...result, client };
@@ -73,5 +73,23 @@ describe('customer Pickup detail', () => {
     await screen.findByRole('heading', { level: 1, name: 'Pickups' });
     expect((await axe(container)).violations).toEqual([]);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
+  });
+
+  it.each([360, 1280])('keeps forced detail loading, empty, and error states accessible at %ipx', async (width) => {
+    vi.stubEnv('DEV', true);
+    const loading = await renderDetail('pickup-demo-01', width, '?state=loading');
+    expect(screen.getByRole('status', { name: 'Loading pickup details' })).toBeInTheDocument();
+    expect((await axe(loading.container)).violations).toEqual([]);
+    loading.unmount();
+
+    const empty = await renderDetail('pickup-demo-01', width, '?state=empty');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Pickup not found' })).toBeInTheDocument();
+    expect((await axe(empty.container)).violations).toEqual([]);
+    empty.unmount();
+
+    const error = await renderDetail('pickup-demo-01', width, '?state=error');
+    expect(await screen.findByRole('alert')).toHaveTextContent('We could not load this pickup');
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect((await axe(error.container)).violations).toEqual([]);
   });
 });
