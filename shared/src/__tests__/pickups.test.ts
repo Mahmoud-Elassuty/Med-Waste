@@ -21,7 +21,7 @@ const basicPackage: Package = {
 
 function pickup(status: PickupStatus = 'requested', scheduledDate = '2026-11-21'): Pickup {
   return {
-    id: 'pickup-1', customerId: 'customer-1', packageId: 'basic', subscriptionId: 'sub-1', status,
+    id: 'pickup-1', number: 'PU-2026-0001', customerId: 'customer-1', packageId: 'basic', subscriptionId: 'sub-1', status,
     scheduledDate, items: [{ id: 'item-1', wasteType: 'infectious', estimatedKg: 2.5 }], note: null,
     statusHistory: [], createdAt: timestamp, updatedAt: timestamp,
   };

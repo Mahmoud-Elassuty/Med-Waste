@@ -1,0 +1,45 @@
+import type { ReactNode } from 'react';
+import { cn } from '../../lib/cn';
+import { t } from '../../lib/i18n';
+
+export interface ResponsiveTableColumn<Row> {
+  key: string;
+  label: string;
+  render: (row: Row) => ReactNode;
+}
+
+export function ResponsiveTable<Row>({ caption, columns, rows, rowKey, rowLabel, emptyState, className }: {
+  caption: string;
+  columns: readonly ResponsiveTableColumn<Row>[];
+  rows: readonly Row[];
+  rowKey: (row: Row) => string;
+  rowLabel?: (row: Row) => string;
+  emptyState?: ReactNode;
+  className?: string;
+}) {
+  return <div className={cn('min-w-0', className)}>
+    <div className="hidden min-w-0 md:block">
+      <table className="w-full table-fixed border-collapse text-left text-sm">
+        <caption className="sr-only">{caption}</caption>
+        <thead className="bg-white-50">
+          <tr>{columns.map((column) => <th key={column.key} scope="col" className="break-words px-3 py-3 font-mono text-[9px] font-medium uppercase tracking-wider text-slate-500 lg:px-4">{column.label}</th>)}</tr>
+        </thead>
+        <tbody className="divide-y divide-mist-100">
+          {rows.length ? rows.map((row) => <tr key={rowKey(row)} className="align-top">
+            {columns.map((column) => <td key={column.key} className="break-words px-3 py-3 text-ink-900 lg:px-4">{column.render(row)}</td>)}
+          </tr>) : <tr><td colSpan={columns.length} className="px-4 py-8 text-center text-sm text-slate-500">{emptyState ?? t('tableEmpty')}</td></tr>}
+        </tbody>
+      </table>
+    </div>
+    <div className="grid gap-3 md:hidden">
+      {rows.length ? rows.map((row) => <article key={rowKey(row)} aria-label={rowLabel?.(row)} className="min-w-0 rounded-2xl border border-mist-100 bg-white p-4 shadow-sm">
+        <dl className="grid gap-3">
+          {columns.map((column) => <div key={column.key} className="grid min-w-0 grid-cols-[minmax(5.5rem,35%)_minmax(0,1fr)] gap-3">
+            <dt className="font-mono text-[9px] font-medium uppercase tracking-wider text-slate-500">{column.label}</dt>
+            <dd className="min-w-0 break-words text-sm text-ink-900">{column.render(row)}</dd>
+          </div>)}
+        </dl>
+      </article>) : <div role="status" className="rounded-2xl border border-mist-100 bg-white px-4 py-8 text-center text-sm text-slate-500">{emptyState ?? t('tableEmpty')}</div>}
+    </div>
+  </div>;
+}

@@ -3,6 +3,7 @@ import { ROLES } from '@medwaste/shared';
 import {
   collectPickup,
   completePickup,
+  activateSubscription as activateSubscriptionApi,
   createInquiry,
   createOrder,
   getAdminCustomers,
@@ -18,9 +19,17 @@ import {
 } from '../lib/api';
 import { mockDb, DEMO_ADMIN_EMAIL, DEMO_ADMIN_PASSWORD, DEMO_CUSTOMER_PASSWORD } from './db';
 import { resetMockApi } from './handlers';
+import { activateSubscription as activateSubscriptionRecord } from './subscriptionActivation';
 
 const activeCustomer = { email: 'mariam@nileclinic.medwaste.test', password: DEMO_CUSTOMER_PASSWORD };
 const adminCredentials = { email: DEMO_ADMIN_EMAIL, password: DEMO_ADMIN_PASSWORD };
+
+function allowedDateAfter(weekday: number, extraWeeks = 0): string {
+  const date = new Date();
+  const daysAhead = (weekday - date.getDay() + 7) % 7 || 7;
+  date.setDate(date.getDate() + daysAhead + extraWeeks * 7);
+  return date.toISOString().slice(0, 10);
+}
 
 describe('MSW contract API', () => {
   beforeEach(() => {
@@ -58,12 +67,48 @@ describe('MSW contract API', () => {
     })).rejects.toMatchObject({ status: 403, code: 'SUBSCRIPTION_REQUIRED' });
   });
 
+  it('keeps plan requests pending until the admin activates them through the shared activation point', async () => {
+    const customer = mockDb.customers.find(({ email }) => email === 'omar@gardencity.medwaste.test')!;
+    const pending = mockDb.subscriptions.find(({ customerId }) => customerId === customer.id)!;
+    expect(pending.status).toBe('pending');
+
+    await login(adminCredentials);
+    const currentPeriodStart = new Date().toISOString();
+    const currentPeriodEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    await expect(activateSubscriptionApi(customer.id, { currentPeriodStart, currentPeriodEnd }))
+      .resolves.toMatchObject({ id: pending.id, status: 'active', currentPeriodStart, currentPeriodEnd });
+    expect(mockDb.subscriptions.find(({ id }) => id === pending.id)?.status).toBe('active');
+  });
+
+  it('does not activate a subscription from a payment source before checkout is implemented', () => {
+    const pending = mockDb.subscriptions.find(({ status }) => status === 'pending')!;
+    expect(() => activateSubscriptionRecord(pending.id, 'payment', { currentPeriodEnd: new Date().toISOString() }))
+      .toThrow('Payment-based subscription activation is not implemented.');
+    expect(mockDb.subscriptions.find(({ id }) => id === pending.id)?.status).toBe('pending');
+  });
+
+  it('seeds a live active customer dashboard and validates pickup/order display numbers', async () => {
+    await login(activeCustomer);
+    const pickups = await import('../lib/api').then(({ getCustomerPickups }) => getCustomerPickups());
+    const manifests = await import('../lib/api').then(({ getCustomerManifests }) => getCustomerManifests());
+    const orders = await import('../lib/api').then(({ getCustomerOrders }) => getCustomerOrders());
+    expect(pickups.filter(({ status }) => status === 'completed').map(({ number }) => number)).toEqual(expect.arrayContaining([
+      expect.stringMatching(/^PU-\d{4}-\d{4}$/),
+    ]));
+    expect(manifests).toHaveLength(3);
+    expect(orders).toHaveLength(2);
+    expect(orders.map(({ number }) => number)).toEqual(expect.arrayContaining([
+      expect.stringMatching(/^ORD-\d{4}-\d{4}$/),
+    ]));
+  });
+
   it('runs pickup lifecycle, creates a sequential manifest on collection, and exposes only public manifest data', async () => {
     await login(activeCustomer);
     const requested = await requestPickup({
-      scheduledDate: '2026-12-06', items: [{ wasteType: 'infectious', estimatedKg: 2.5 }], note: 'Back entrance',
+      scheduledDate: allowedDateAfter(1, 1), items: [{ wasteType: 'infectious', estimatedKg: 2.5 }], note: 'Back entrance',
     });
     expect(requested.status).toBe('requested');
+    expect(requested.number).toMatch(/^PU-\d{4}-\d{4}$/);
 
     await login(adminCredentials);
     const scheduled = await schedulePickup(requested.id, { scheduledDate: requested.scheduledDate });
@@ -98,6 +143,7 @@ describe('MSW contract API', () => {
       shippingAddress: '12 Tahrir Street', city: 'Cairo',
     });
     expect(order.status).toBe('placed');
+    expect(order.number).toMatch(/^ORD-\d{4}-\d{4}$/);
     expect(order.totalPiasters).toBe(product.pricePiasters);
     expect(mockDb.products[0]?.stock).toBe(stockBefore - 1);
   });

@@ -11,6 +11,7 @@ Items below need confirmation or approved replacements before launch. Paths name
 - Verify before launch: `claim_homeShop48HourDelivery` (“within 48 hours”) — confirm the delivery time and service area. Key: `client/src/lib/i18n/en.ts`; rendered by `client/src/pages/public/HomeSections.tsx`.
 - Verify before launch: `claim_homePartnersEyebrow` (“Trusted by healthcare facilities”) — use only after partner names/logos and the endorsement are approved. Key: `client/src/lib/i18n/en.ts`; rendered by `client/src/pages/public/HomeSections.tsx` when approved partner data exists.
 - Verify before launch: `claim_packagesManifestSubline` (“Every collection ends with a signed digital manifest”) — confirm that every collection produces a signed digital manifest. Key: `client/src/lib/i18n/en.ts`; rendered by `client/src/pages/public/Packages.tsx`.
+- The customer dashboard deliberately uses “Issued” and “verifiable” language, but the public Packages page still says “signed digital manifest” in `claim_packagesManifestSubline`; keep this public copy pending the same verification above.
 
 ## Placeholders and demo content
 

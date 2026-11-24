@@ -116,6 +116,7 @@ export type PickupStatusHistory = z.infer<typeof pickupStatusHistorySchema>;
 
 export const pickupSchema = z.object({
   id: idSchema,
+  number: z.string().regex(/^PU-\d{4}-\d{4}$/),
   customerId: idSchema,
   packageId: idSchema,
   subscriptionId: idSchema.nullable(),
@@ -197,6 +198,7 @@ export const orderStatusHistorySchema = z.object({
 }).strict();
 export const orderSchema = z.object({
   id: idSchema,
+  number: z.string().regex(/^ORD-\d{4}-\d{4}$/),
   code: z.string().regex(/^OR-\d{4}-\d{6}$/),
   customerId: idSchema,
   items: z.array(orderItemSchema).min(1),

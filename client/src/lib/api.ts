@@ -74,6 +74,7 @@ const testOrigin = import.meta.env.MODE === 'test' && typeof window !== 'undefin
 const API_BASE = `${configuredOrigin ?? testOrigin}/api`;
 let memoryToken: string | null = null;
 const TOKEN_KEY = 'medwaste.mock.token';
+export const AUTH_EXPIRED_EVENT = 'medwaste:auth-expired';
 
 export class ApiError extends Error {
   constructor(
@@ -119,6 +120,10 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE}${path.startsWith('/') ? path : `/${path}`}`, { ...init, headers, credentials: 'include' });
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
+    if (response.status === 401 && token && !['/auth/login', '/auth/register', '/auth/logout', '/auth/me'].includes(path) && typeof window !== 'undefined') {
+      setAuthToken(null);
+      window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+    }
     const parsed = apiErrorSchema.safeParse(body);
     const legacy = body && typeof body === 'object' && 'error' in body ? (body as { error?: { code?: string; message?: string; fields?: unknown } }).error : undefined;
     throw new ApiError(

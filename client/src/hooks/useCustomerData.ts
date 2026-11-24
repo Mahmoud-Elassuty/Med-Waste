@@ -1,0 +1,46 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { chooseSubscription, createInquiry, getCustomerManifests, getCustomerOrders, getCustomerPickups, getCurrentSubscription, getPickup, getProfile } from '../lib/api';
+import { queryKeys } from '../lib/queryKeys';
+import { usePackages } from './usePackages';
+
+/** Customer-facing data hooks use the F2 API client and shared query keys. */
+export function useProfile(enabled = true) {
+  return useQuery({ queryKey: queryKeys.me.profile, queryFn: getProfile, enabled });
+}
+
+export function useSubscription(enabled = true) {
+  return useQuery({ queryKey: queryKeys.me.subscription, queryFn: getCurrentSubscription, enabled });
+}
+
+export function usePickups() {
+  return useQuery({ queryKey: queryKeys.me.pickups, queryFn: getCustomerPickups });
+}
+
+export function usePickup(id: string, enabled = true) {
+  return useQuery({ queryKey: queryKeys.me.pickup(id), queryFn: () => getPickup(id), enabled: Boolean(id) && enabled });
+}
+
+export function useManifests() {
+  return useQuery({ queryKey: queryKeys.me.manifests, queryFn: getCustomerManifests });
+}
+
+export function useOrders() {
+  return useQuery({ queryKey: queryKeys.me.orders, queryFn: getCustomerOrders });
+}
+
+/** Plans share the already-centralized public catalog query and package DTO. */
+export function usePlans() {
+  return usePackages();
+}
+
+export function useChooseSubscription() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: chooseSubscription,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.me.subscription }),
+  });
+}
+
+export function useCreateInquiry() {
+  return useMutation({ mutationFn: createInquiry });
+}

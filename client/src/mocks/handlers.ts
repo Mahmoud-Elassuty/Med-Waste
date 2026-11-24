@@ -52,6 +52,7 @@ import {
   type User,
 } from '@medwaste/shared';
 import { mockDb, getSubscriptionForCustomer, resetMockDb } from './db';
+import { activateSubscription } from './subscriptionActivation';
 
 function delayMockRequest(): Promise<void> {
   if (import.meta.env.MODE === 'test') return Promise.resolve();
@@ -148,8 +149,12 @@ async function validatePickupRequest(customer: Customer, input: { scheduledDate:
 function createPickup(customer: Customer, subscription: Subscription, input: { scheduledDate: string; items: Array<{ wasteType: Pickup['items'][number]['wasteType']; estimatedKg: number }>; note?: string }, actor: PickupActor): Pickup {
   const now = new Date().toISOString();
   const id = newId('pickup');
+  const year = new Date(now).getUTCFullYear();
+  const counter = mockDb.counters.pickup[year] ?? 0;
+  mockDb.counters.pickup[year] = counter + 1;
   const created = pickupSchema.parse({
     id,
+    number: `PU-${year}-${String(counter + 1).padStart(4, '0')}`,
     customerId: customer.id,
     packageId: subscription.packageId,
     subscriptionId: subscription.id,
@@ -387,7 +392,7 @@ export const handlers = [
     const now = new Date().toISOString();
     const orderId = newId('order');
     const order = orderSchema.parse({
-      id: orderId, code: `OR-${year}-${String(orderCounter + 1).padStart(6, '0')}`,
+      id: orderId, number: `ORD-${year}-${String(orderCounter + 1).padStart(4, '0')}`, code: `OR-${year}-${String(orderCounter + 1).padStart(6, '0')}`,
       customerId: getOrderOwner(user), items: orderItems, totalPiasters, status: 'placed',
       shippingAddress: input.shippingAddress, city: input.city,
       statusHistory: [{ id: newId('order-history'), orderId, from: null, to: 'placed', actor: { id: user.id, role: user.role }, note: null, timestamp: now }],
@@ -442,8 +447,8 @@ export const handlers = [
     if (!customer) return fail('NOT_FOUND', 'Customer was not found.', 404);
     const current = getSubscriptionForCustomer(customer.id);
     if (!current) return fail('NOT_FOUND', 'Subscription was not found.', 404);
-    const updated = subscriptionSchema.parse({ ...current, status: 'active', ...input, updatedAt: new Date().toISOString() });
-    mockDb.subscriptions[mockDb.subscriptions.findIndex(({ id }) => id === current.id)] = updated;
+    const updated = activateSubscription(current.id, 'admin', input);
+    if (!updated) return fail('NOT_FOUND', 'Subscription was not found.', 404);
     return ok(subscriptionSchema, updated);
   }),
 
@@ -468,8 +473,8 @@ export const handlers = [
     if (!customer) return fail('NOT_FOUND', 'Customer was not found.', 404);
     const current = getSubscriptionForCustomer(customer.id);
     if (!current) return fail('NOT_FOUND', 'Subscription was not found.', 404);
-    const updated = subscriptionSchema.parse({ ...current, status: 'active', currentPeriodStart: current.currentPeriodStart ?? new Date().toISOString(), currentPeriodEnd: input.currentPeriodEnd, updatedAt: new Date().toISOString() });
-    mockDb.subscriptions[mockDb.subscriptions.findIndex(({ id }) => id === current.id)] = updated;
+    const updated = activateSubscription(current.id, 'admin', input);
+    if (!updated) return fail('NOT_FOUND', 'Subscription was not found.', 404);
     return ok(subscriptionSchema, updated);
   }),
 

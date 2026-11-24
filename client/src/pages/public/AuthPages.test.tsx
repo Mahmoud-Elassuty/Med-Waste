@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { axe } from 'vitest-axe';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AuthProvider, useAuth } from '../../lib/auth/AuthProvider';
 import { getSafeNextPath, getPostAuthPath } from '../../lib/auth/authRedirect';
@@ -201,13 +201,14 @@ describe('authentication guards and session', () => {
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
   });
 
-  it('shows the customer facility in the dashboard account menu and signs out from there', async () => {
+  it('shows the customer facility in the sidebar account card and signs out from there', async () => {
     const user = userEvent.setup();
     await login(credentials.customer);
     renderAuth('/actual-app');
-    const accountMenu = await screen.findByText('Nile Family Clinic');
-    await user.click(accountMenu);
-    expect(screen.getAllByRole('link', { name: t('authAccountSettings') })).toHaveLength(2);
+    await screen.findByText('Nile Family Clinic');
+    const account = await screen.findByRole('region', { name: t('authAccountMenu') });
+    expect(within(account).getByText('Nile Family Clinic')).toBeInTheDocument();
+    expect(screen.getAllByText('Nile Family Clinic')).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: t('authSignOut') }));
     expect(await screen.findByRole('heading', { name: 'Public home' })).toBeInTheDocument();
     expect(getAuthToken()).toBeNull();

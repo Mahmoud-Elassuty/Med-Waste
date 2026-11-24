@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { LoginInput, RegisterInput, User } from '@medwaste/shared';
-import { getCurrentUser, login as apiLogin, logout as apiLogout, register as apiRegister, setAuthToken } from '../api';
+import { AUTH_EXPIRED_EVENT, getCurrentUser, login as apiLogin, logout as apiLogout, register as apiRegister, setAuthToken } from '../api';
 import { getPostAuthPath } from './authRedirect';
 
 export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
@@ -52,6 +52,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     return () => { current = false; };
   }, []);
+
+  useEffect(() => {
+    const handleExpiredSession = () => {
+      const next = `${location.pathname}${location.search}${location.hash}`;
+      setAuthToken(null);
+      queryClient.clear();
+      setUser(null);
+      setStatus('unauthenticated');
+      setPostAuthRedirect(null);
+      navigate(`/login?${new URLSearchParams({ next }).toString()}`, { replace: true });
+    };
+    window.addEventListener(AUTH_EXPIRED_EVENT, handleExpiredSession);
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, handleExpiredSession);
+  }, [location.hash, location.pathname, location.search, navigate, queryClient]);
 
   useEffect(() => {
     if (user && location.pathname !== '/login' && location.pathname !== '/register') setPostAuthRedirect(null);
