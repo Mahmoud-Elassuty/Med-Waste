@@ -47,13 +47,14 @@ describe('dashboard shell navigation', () => {
   });
 
   it('registers the customer shell at /app and keeps /app/dashboard as a compatibility redirect', () => {
-    const customerRoute = router.routes.find((route) => route.path === '/app');
+    const customerRoute = router.routes.flatMap((route) => route.children ?? []).find((route) => route.path === '/app');
     expect(customerRoute?.children?.some((route) => route.path === 'dashboard')).toBe(true);
   });
 
   it('registers only the allowed admin routes and no driver shell route', () => {
-    expect(router.routes.some((route) => route.path === '/driver')).toBe(false);
-    const adminRoute = router.routes.find((route) => route.path === '/admin');
+    const appRoutes = router.routes.flatMap((route) => route.children ?? []);
+    expect(appRoutes.some((route) => route.path === '/driver')).toBe(false);
+    const adminRoute = appRoutes.find((route) => route.path === '/admin');
     expect(adminRoute?.children?.map((route) => route.path).filter((path): path is string => Boolean(path) && path !== '*')).toEqual([
       'overview', 'customers', 'pickups', 'packages', 'shop', 'inquiries', 'settings',
     ]);

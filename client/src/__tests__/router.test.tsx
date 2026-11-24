@@ -89,7 +89,9 @@ describe('router smoke', () => {
   });
 
   it('registers every requested public placeholder path and a catch-all', () => {
-    const children = router.routes[0]?.children;
+    const topLevelRoutes = router.routes[0]?.children ?? [];
+    const publicRoute = topLevelRoutes.find((route) => route.children?.some((child) => child.path === '/'));
+    const children = publicRoute?.children;
     const paths = children?.map((route) => route.path);
     expect(paths).toEqual(expect.arrayContaining([
       '/packages', '/shop', '/waste-guide', '/waste-guide/:key', '/about', '/contact', '/login', '/register',

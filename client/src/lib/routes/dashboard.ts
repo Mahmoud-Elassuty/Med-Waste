@@ -14,7 +14,7 @@ export const dashboardNav = {
     { to: '/app', label: 'adminOverview', icon: faHouse },
     { to: '/app/pickups', label: 'navPickups', icon: faTruck },
     { to: '/app/orders', label: 'navOrders', icon: faBoxOpen },
-    { to: '/app/billing', label: 'navSubscription', icon: faCreditCard },
+    { to: '/app/subscription', label: 'navSubscription', icon: faCreditCard },
     { to: '/app/settings', label: 'navSettings', icon: faGear },
   ],
   admin: [

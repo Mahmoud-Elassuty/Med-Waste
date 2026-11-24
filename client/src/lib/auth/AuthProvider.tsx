@@ -1,0 +1,107 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useLocation, useNavigate } from 'react-router-dom';
+import type { LoginInput, RegisterInput, User } from '@medwaste/shared';
+import { getCurrentUser, login as apiLogin, logout as apiLogout, register as apiRegister, setAuthToken } from '../api';
+import { getPostAuthPath } from './authRedirect';
+
+export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
+export interface AuthContextValue {
+  user: User | null;
+  role: User['role'] | null;
+  status: AuthStatus;
+  postAuthRedirect: string | null;
+  login: (input: LoginInput, search?: string) => Promise<User>;
+  register: (input: RegisterInput, search?: string) => Promise<User>;
+  logout: () => Promise<void>;
+}
+
+const unauthenticatedValue: AuthContextValue = {
+  user: null,
+  role: null,
+  status: 'unauthenticated',
+  postAuthRedirect: null,
+  login: async () => { throw new Error('AuthProvider is not mounted.'); },
+  register: async () => { throw new Error('AuthProvider is not mounted.'); },
+  logout: async () => undefined,
+};
+
+const AuthContext = createContext<AuthContextValue>(unauthenticatedValue);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [user, setUser] = useState<User | null>(null);
+  const [status, setStatus] = useState<AuthStatus>('loading');
+  const [postAuthRedirect, setPostAuthRedirect] = useState<string | null>(null);
+  const [logoutPending, setLogoutPending] = useState(false);
+
+  useEffect(() => {
+    let current = true;
+    // Restore a persisted session from the API; an absent or stale token is treated as signed out.
+    void getCurrentUser().then((currentUser) => {
+      if (!current) return;
+      setUser(currentUser);
+      setStatus('authenticated');
+    }).catch(() => {
+      setAuthToken(null);
+      if (!current) return;
+      setUser(null);
+      setStatus('unauthenticated');
+    });
+    return () => { current = false; };
+  }, []);
+
+  useEffect(() => {
+    if (user && location.pathname !== '/login' && location.pathname !== '/register') setPostAuthRedirect(null);
+  }, [location.pathname, user]);
+
+  useEffect(() => {
+    if (!logoutPending || location.pathname !== '/') return;
+    setUser(null);
+    setStatus('unauthenticated');
+    setPostAuthRedirect(null);
+    setLogoutPending(false);
+  }, [location.pathname, logoutPending]);
+
+  const acceptUser = useCallback((nextUser: User) => {
+    queryClient.clear();
+    setUser(nextUser);
+    setStatus('authenticated');
+  }, [queryClient]);
+
+  const login = useCallback(async (input: LoginInput, search = '') => {
+    const session = await apiLogin(input);
+    acceptUser(session.user);
+    setPostAuthRedirect(getPostAuthPath(session.user.role, search));
+    return session.user;
+  }, [acceptUser]);
+
+  const register = useCallback(async (input: RegisterInput, search = '') => {
+    const session = await apiRegister(input);
+    acceptUser(session.user);
+    setPostAuthRedirect(getPostAuthPath(session.user.role, search));
+    return session.user;
+  }, [acceptUser]);
+
+  const logout = useCallback(async () => {
+    try {
+      await apiLogout();
+    } catch {
+      // The mock token is cleared in apiLogout's finally block even when the endpoint is unavailable.
+    } finally {
+      setAuthToken(null);
+      queryClient.clear();
+      setLogoutPending(true);
+      navigate('/', { replace: true });
+    }
+  }, [navigate, queryClient]);
+
+  const value = useMemo<AuthContextValue>(() => ({ user, role: user?.role ?? null, status, postAuthRedirect, login, register, logout }), [user, status, postAuthRedirect, login, register, logout]);
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthContextValue {
+  return useContext(AuthContext);
+}

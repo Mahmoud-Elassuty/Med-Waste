@@ -89,7 +89,7 @@ export class ApiError extends Error {
 
 export function getAuthToken(): string | null {
   try {
-    return typeof sessionStorage === 'undefined' ? memoryToken : sessionStorage.getItem(TOKEN_KEY) ?? memoryToken;
+    return typeof localStorage === 'undefined' ? memoryToken : localStorage.getItem(TOKEN_KEY) ?? memoryToken;
   } catch {
     return memoryToken;
   }
@@ -98,9 +98,9 @@ export function getAuthToken(): string | null {
 export function setAuthToken(token: string | null): void {
   memoryToken = token;
   try {
-    if (typeof sessionStorage === 'undefined') return;
-    if (token) sessionStorage.setItem(TOKEN_KEY, token);
-    else sessionStorage.removeItem(TOKEN_KEY);
+    if (typeof localStorage === 'undefined') return;
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
   } catch {
     // Keep the in-memory token for browsers where storage is unavailable.
   }

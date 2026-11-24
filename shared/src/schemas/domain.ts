@@ -240,6 +240,15 @@ export const registerInputSchema = z.object({
   password: z.string().min(8),
 }).strict();
 export type RegisterInput = z.input<typeof registerInputSchema>;
+/** Browser registration form contract. Confirmation is checked in the UI and omitted from the API payload. */
+export const registerFormSchema = registerInputSchema.extend({
+  confirmPassword: z.string().min(1),
+}).strict().superRefine(({ password, confirmPassword }, context) => {
+  if (password !== confirmPassword) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['confirmPassword'], message: 'Passwords do not match.' });
+  }
+});
+export type RegisterFormInput = z.input<typeof registerFormSchema>;
 export const loginInputSchema = z.object({ email: emailSchema, password: z.string().min(1) }).strict();
 export type LoginInput = z.input<typeof loginInputSchema>;
 export const patchProfileInputSchema = z.object({

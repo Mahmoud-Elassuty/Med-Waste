@@ -2,6 +2,8 @@ import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from 're
 import { createBrowserRouter } from 'react-router-dom';
 import { Skeleton } from '../components/ui/Skeleton';
 import { createDashboardChildRoutes } from './dashboardRoutes';
+import { AuthProviderRoute } from './AuthProviderRoute';
+import { RequireRole } from './AuthGuards';
 
 const PublicLayout = lazy(() => import('../layouts/PublicLayout').then(({ PublicLayout: Component }) => ({ default: Component })));
 const CustomerLayout = lazy(() => import('../layouts/CustomerLayout').then(({ CustomerLayout: Component }) => ({ default: Component })));
@@ -16,6 +18,8 @@ const RoutePlaceholder = lazy(() => import('../pages/public/RoutePlaceholder').t
 const NotFoundPage = lazy(() => import('../pages/public/RoutePlaceholder').then(({ NotFoundPage: Component }) => ({ default: Component })));
 const Styleguide = lazy(() => import('../pages/public/Styleguide').then(({ Styleguide: Component }) => ({ default: Component })));
 const DashboardPage = lazy(() => import('../pages/dashboard/DashboardPage').then(({ DashboardPage: Component }) => ({ default: Component })));
+const LoginPage = lazy(() => import('../pages/public/AuthPages').then(({ LoginPage: Component }) => ({ default: Component })));
+const RegisterPage = lazy(() => import('../pages/public/AuthPages').then(({ RegisterPage: Component }) => ({ default: Component })));
 
 function RouteFallback() {
   return <div role="status" aria-label="Loading page" className="min-h-[60vh] bg-white-50 px-5 py-12"><div className="mx-auto grid max-w-6xl gap-5"><Skeleton shape="text" className="w-1/4" /><Skeleton shape="text" className="h-12 w-2/3" /><Skeleton className="h-64 w-full" /></div></div>;
@@ -24,6 +28,7 @@ function RouteFallback() {
 const lazyRoute = (Component: LazyExoticComponent<ComponentType>) => <Suspense fallback={<RouteFallback />}><Component /></Suspense>;
 
 export const router = createBrowserRouter([
+  { element: <AuthProviderRoute />, children: [
   { element: lazyRoute(PublicLayout), children: [
     { path: '/', element: lazyRoute(HomePage), handle: { hero: true } },
     { path: '/styleguide', element: lazyRoute(Styleguide) },
@@ -35,14 +40,15 @@ export const router = createBrowserRouter([
     { path: '/waste-guide/:key', element: lazyRoute(WasteTypePage) },
     { path: '/about', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'navAbout' } },
     { path: '/contact', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'navContact' } },
-    { path: '/login', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'navLogin' } },
-    { path: '/register', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'navGetStarted' } },
+    { path: '/login', element: lazyRoute(LoginPage), handle: { titleKey: 'navLogin' } },
+    { path: '/register', element: lazyRoute(RegisterPage), handle: { titleKey: 'navGetStarted' } },
     { path: '/terms', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'footerTerms' } },
     { path: '/privacy', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'footerPrivacy' } },
     { path: '/medical-waste-policy', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'footerPolicy' } },
     { path: '/verify', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'footerVerify' } },
     { path: '*', element: lazyRoute(NotFoundPage) },
   ] },
-  { path: '/app', element: lazyRoute(CustomerLayout), children: createDashboardChildRoutes('customer', lazyRoute(DashboardPage)) },
-  { path: '/admin', element: lazyRoute(AdminLayout), children: createDashboardChildRoutes('admin', lazyRoute(DashboardPage)) },
+  { path: '/app', element: <RequireRole role="customer"><CustomerLayout /></RequireRole>, children: createDashboardChildRoutes('customer', lazyRoute(DashboardPage)) },
+  { path: '/admin', element: <RequireRole role="admin"><AdminLayout /></RequireRole>, children: createDashboardChildRoutes('admin', lazyRoute(DashboardPage)) },
+  ] },
 ]);

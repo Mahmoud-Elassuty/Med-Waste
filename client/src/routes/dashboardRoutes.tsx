@@ -20,6 +20,7 @@ export function createDashboardChildRoutes(role: UserRole, page: ReactNode): Rou
       : { index: true, element: page },
     ...navRoutes,
     ...(role === 'customer' ? [{ path: 'pickups/new', element: page }] : []),
+    ...(role === 'customer' ? [{ path: 'billing', element: <Navigate to={`${root}/subscription`} replace /> }] : []),
     ...(role === 'customer' ? [{ path: 'dashboard', element: <Navigate to={root} replace /> }] : []),
     // Removed legacy paths (including Admin Drivers, Payments, Reports, and Waste Guide) return to Overview.
     { path: '*', element: <Navigate to={home.to} replace /> },

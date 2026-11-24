@@ -1,14 +1,7 @@
-import type { UserRole } from '../routes';
+import { useAuth } from './AuthProvider';
 
-export interface CurrentUser {
-  id: string;
-  role: UserRole;
-}
-
-// TODO(phase-4): real auth
-export function useCurrentUser(): CurrentUser | null {
-  if (!import.meta.env.DEV) return null;
-  const role = import.meta.env.VITE_DEV_ROLE;
-  if (role !== 'customer' && role !== 'admin') return null;
-  return { id: `dev-${role}`, role };
+/** Compatibility selector for public navigation; identity now comes from the real session. */
+export function useCurrentUser() {
+  const { user } = useAuth();
+  return user ? { id: user.id, role: user.role } : null;
 }

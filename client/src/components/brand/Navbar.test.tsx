@@ -1,10 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, renderHook, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { axe } from 'vitest-axe';
 import { Navbar } from './Navbar';
-import { useCurrentUser } from '../../lib/auth/useCurrentUser';
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllEnvs(); });
 
@@ -40,7 +39,7 @@ describe('unified navbar', () => {
 
   it('shows guest actions only for guests', () => {
     renderNavbar();
-    expect(screen.getByRole('link', { name: 'Login' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Login' })).toHaveAttribute('href', '/login');
     expect(screen.getByRole('link', { name: 'Get Started' })).toHaveAttribute('href', '/register');
     cleanup();
     renderNavbar({ authenticated: true, role: 'customer' });
@@ -50,7 +49,7 @@ describe('unified navbar', () => {
 
   it.each([
     ['customer', '/app'],
-    ['admin', '/admin/overview'],
+    ['admin', '/admin'],
   ] as const)('sends the %s Dashboard link to its dashboard', (role, path) => {
     renderNavbar({ authenticated: true, role });
     expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', path);
@@ -102,22 +101,5 @@ describe('unified navbar', () => {
     const { container } = render(<RouterProvider router={router} />);
     const results = await axe(container);
     expect(results.violations).toEqual([]);
-  });
-});
-
-describe('development current user stub', () => {
-  it('returns null outside development and when no dev role is configured', () => {
-    vi.stubEnv('DEV', false);
-    vi.stubEnv('VITE_DEV_ROLE', 'admin');
-    expect(renderHook(() => useCurrentUser()).result.current).toBeNull();
-    vi.stubEnv('DEV', true);
-    vi.stubEnv('VITE_DEV_ROLE', '');
-    expect(renderHook(() => useCurrentUser()).result.current).toBeNull();
-  });
-
-  it.each(['customer', 'admin'] as const)('returns a fake %s user in development', (role) => {
-    vi.stubEnv('DEV', true);
-    vi.stubEnv('VITE_DEV_ROLE', role);
-    expect(renderHook(() => useCurrentUser()).result.current).toEqual({ id: `dev-${role}`, role });
   });
 });
