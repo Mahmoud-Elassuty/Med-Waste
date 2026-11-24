@@ -4,6 +4,7 @@ export * from './DashboardSkeleton';
 export * from './ErrorState';
 export * from './FilterPills';
 export * from './PageHeader';
+export * from './PickupCalendar';
 export * from './RequestPickupAction';
 export * from './PickupDayDots';
 export * from './ResponsiveTable';

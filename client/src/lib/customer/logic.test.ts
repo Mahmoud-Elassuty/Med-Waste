@@ -72,13 +72,14 @@ describe('customer dashboard helpers', () => {
     expect(estimatedOverage(80, plan)).toBe(0);
   });
 
-  it('selects the nearest future requested or scheduled pickup', () => {
+  it('selects the nearest future requested, scheduled, or rescheduled pickup', () => {
     const now = new Date('2026-11-24T12:00:00.000Z');
     const scheduled = makePickup({ id: 'scheduled', status: 'scheduled', scheduledDate: '2026-12-03' });
     const requested = makePickup({ id: 'requested', status: 'requested', scheduledDate: '2026-12-01' });
+    const rescheduled = makePickup({ id: 'rescheduled', status: 'rescheduled', scheduledDate: '2026-11-30' });
     const collected = makePickup({ id: 'collected', status: 'collected', scheduledDate: '2026-11-24' });
     const past = makePickup({ id: 'past', status: 'scheduled', scheduledDate: '2026-11-23' });
-    expect(nextPickup([scheduled, requested, collected, past], now)?.id).toBe('requested');
+    expect(nextPickup([scheduled, requested, rescheduled, collected, past], now)?.id).toBe('rescheduled');
     expect(nextPickup([scheduled, requested, collected, past], new Date('2026-12-02T12:00:00.000Z'))?.id).toBe('scheduled');
   });
 

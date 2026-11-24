@@ -1,5 +1,5 @@
 import { WEEK_START, type PickupAction, type PickupStatus, type Role, type WasteType } from './constants/index.js';
-import { apiErrorSchema, dateOnlySchema, type Package, type Pickup, type PickupActor, type PickupItem, type PickupStatusHistory, type Subscription } from './schemas/index.js';
+import { apiErrorSchema, dateOnlySchema, type Pickup, type PickupActor, type PickupItem, type PickupStatusHistory, type Subscription } from './schemas/index.js';
 
 export interface PickupTransitionPayload {
   scheduledDate?: string;
@@ -108,9 +108,9 @@ function asUtcDate(value: Date | string): Date | null {
   return new Date(`${value}T00:00:00.000Z`);
 }
 
-export function isAllowedPickupDate(pkg: Package, date: Date | string): boolean {
+export function isAllowedPickupDate(pkg: { pickupWeekdays?: readonly number[] }, date: Date | string): boolean {
   const parsed = asUtcDate(date);
-  return parsed !== null && pkg.pickupWeekdays.includes(parsed.getUTCDay());
+  return parsed !== null && Boolean(pkg.pickupWeekdays?.includes(parsed.getUTCDay()));
 }
 
 function startOfPickupWeek(date: Date): Date {

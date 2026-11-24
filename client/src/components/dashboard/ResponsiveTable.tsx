@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { t } from '../../lib/i18n';
 
@@ -8,15 +8,21 @@ export interface ResponsiveTableColumn<Row> {
   render: (row: Row) => ReactNode;
 }
 
-export function ResponsiveTable<Row>({ caption, columns, rows, rowKey, rowLabel, emptyState, className }: {
+export function ResponsiveTable<Row>({ caption, columns, rows, rowKey, rowLabel, emptyState, footer, onRowClick, className }: {
   caption: string;
   columns: readonly ResponsiveTableColumn<Row>[];
   rows: readonly Row[];
   rowKey: (row: Row) => string;
   rowLabel?: (row: Row) => string;
   emptyState?: ReactNode;
+  footer?: ReactNode;
+  onRowClick?: (row: Row) => void;
   className?: string;
 }) {
+  const handleRowClick = (row: Row) => (event: MouseEvent<HTMLElement>) => {
+    if (event.target instanceof Element && event.target.closest('a, button, input, select, textarea')) return;
+    onRowClick?.(row);
+  };
   return <div className={cn('min-w-0', className)}>
     <div className="hidden min-w-0 md:block">
       <table className="w-full table-fixed border-collapse text-left text-sm">
@@ -25,14 +31,15 @@ export function ResponsiveTable<Row>({ caption, columns, rows, rowKey, rowLabel,
           <tr>{columns.map((column) => <th key={column.key} scope="col" className="break-words px-3 py-3 font-mono text-[9px] font-medium uppercase tracking-wider text-slate-500 lg:px-4">{column.label}</th>)}</tr>
         </thead>
         <tbody className="divide-y divide-mist-100">
-          {rows.length ? rows.map((row) => <tr key={rowKey(row)} className="align-top">
+          {rows.length ? rows.map((row) => <tr key={rowKey(row)} onClick={onRowClick ? handleRowClick(row) : undefined} className={cn('align-top', onRowClick && 'cursor-pointer hover:bg-white-50')}>
             {columns.map((column) => <td key={column.key} className="break-words px-3 py-3 text-ink-900 lg:px-4">{column.render(row)}</td>)}
           </tr>) : <tr><td colSpan={columns.length} className="px-4 py-8 text-center text-sm text-slate-500">{emptyState ?? t('tableEmpty')}</td></tr>}
         </tbody>
+        {footer && rows.length > 0 && <tfoot><tr><td colSpan={columns.length} className="border-t border-mist-100 px-3 py-3 text-ink-900 lg:px-4">{footer}</td></tr></tfoot>}
       </table>
     </div>
     <div className="grid gap-3 md:hidden">
-      {rows.length ? rows.map((row) => <article key={rowKey(row)} aria-label={rowLabel?.(row)} className="min-w-0 rounded-2xl border border-mist-100 bg-white p-4 shadow-sm">
+      {rows.length ? rows.map((row) => <article key={rowKey(row)} aria-label={rowLabel?.(row)} onClick={onRowClick ? handleRowClick(row) : undefined} className={cn('min-w-0 rounded-2xl border border-mist-100 bg-white p-4 shadow-sm', onRowClick && 'cursor-pointer')}>
         <dl className="grid gap-3">
           {columns.map((column) => <div key={column.key} className="grid min-w-0 grid-cols-[minmax(5.5rem,35%)_minmax(0,1fr)] gap-3">
             <dt className="font-mono text-[9px] font-medium uppercase tracking-wider text-slate-500">{column.label}</dt>

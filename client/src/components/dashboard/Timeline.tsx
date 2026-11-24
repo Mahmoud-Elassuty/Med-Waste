@@ -5,7 +5,7 @@ import { t } from '../../lib/i18n';
 import { cn } from '../../lib/cn';
 
 export type TimelineState = 'done' | 'next' | 'locked' | 'current' | 'upcoming' | 'failed' | 'cancelled' | 'missed' | 'rescheduled';
-export interface TimelineItem { id: string; label: string; description?: string; state: TimelineState; }
+export interface TimelineItem { id: string; label: string; description?: string; state: TimelineState; current?: boolean; }
 
 const stateLabels: Record<TimelineState, TranslationKey> = {
   done: 'customerStateDone', next: 'customerStateNext', locked: 'customerStateLocked', current: 'customerStateNext',
@@ -28,7 +28,7 @@ const indicatorClasses: Record<TimelineState, string> = {
 export function Timeline({ items, label, className }: { items: TimelineItem[]; label: string; className?: string }) {
   return <ol aria-label={label} className={cn('grid gap-4', className)}>
     {items.map((item, index) => {
-      const current = item.state === 'next' || item.state === 'current';
+      const current = item.current || item.state === 'next' || item.state === 'current';
       return <li key={item.id} aria-current={current ? 'step' : undefined} className="relative grid grid-cols-[2rem_minmax(0,1fr)] gap-3">
         <span aria-hidden="true" className={cn('z-10 grid h-8 w-8 place-items-center rounded-full border text-xs font-semibold', indicatorClasses[item.state])}>
           {item.state === 'done' ? <FontAwesomeIcon icon={faCheck} /> : item.state === 'locked' || item.state === 'upcoming' ? <FontAwesomeIcon icon={faLock} className="text-[10px]" /> : index + 1}

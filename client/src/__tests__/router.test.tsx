@@ -99,4 +99,12 @@ describe('router smoke', () => {
     ]));
     expect(children?.find((route) => route.path === '/')?.handle).toEqual({ hero: true });
   });
+
+  it('routes customer pickup lists, requests, and details through explicit child paths', () => {
+    const topLevelRoutes = router.routes[0]?.children ?? [];
+    const customerRoute = topLevelRoutes.find((route) => route.path === '/app');
+    const childPaths = customerRoute?.children?.map((route) => route.path);
+    expect(childPaths).toEqual(expect.arrayContaining(['pickups', 'pickups/new', 'pickups/:pickupId']));
+    expect(childPaths!.indexOf('pickups/new')).toBeLessThan(childPaths!.indexOf('pickups/:pickupId'));
+  });
 });

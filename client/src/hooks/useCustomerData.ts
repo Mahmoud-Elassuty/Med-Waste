@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { chooseSubscription, createInquiry, getCustomerManifests, getCustomerOrders, getCustomerPickups, getCurrentSubscription, getPickup, getProfile } from '../lib/api';
+import { cancelPickup, chooseSubscription, createInquiry, getCustomerManifests, getCustomerOrders, getCustomerPickups, getCurrentSubscription, getPickup, getProfile, patchProfile, requestPickup } from '../lib/api';
+import type { RequestPickupInput } from '@medwaste/shared';
 import { queryKeys } from '../lib/queryKeys';
 import { usePackages } from './usePackages';
 
@@ -43,4 +44,31 @@ export function useChooseSubscription() {
 
 export function useCreateInquiry() {
   return useMutation({ mutationFn: createInquiry });
+}
+
+export function useRequestPickup() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: RequestPickupInput) => requestPickup(input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.me.pickups }),
+  });
+}
+
+export function useCancelPickup() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => cancelPickup(id),
+    onSuccess: (pickup) => {
+      queryClient.setQueryData(queryKeys.me.pickup(pickup.id), pickup);
+      return queryClient.invalidateQueries({ queryKey: queryKeys.me.pickups });
+    },
+  });
+}
+
+export function usePatchProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: patchProfile,
+    onSuccess: (profile) => queryClient.setQueryData(queryKeys.me.profile, profile),
+  });
 }

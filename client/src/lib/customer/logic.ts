@@ -49,11 +49,11 @@ function utcDateOnly(value: Date): string {
   return new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate())).toISOString().slice(0, 10);
 }
 
-/** Return the nearest future request or scheduled pickup, with requested items still awaiting confirmation. */
+/** Return the nearest future request or scheduled pickup, including a rescheduled collection. */
 export function nextPickup(pickups: readonly Pickup[], now = new Date()): Pickup | undefined {
   const today = utcDateOnly(now);
   return pickups
-    .filter((pickup) => (pickup.status === 'requested' || pickup.status === 'scheduled') && pickup.scheduledDate >= today)
+    .filter((pickup) => (pickup.status === 'requested' || pickup.status === 'scheduled' || pickup.status === 'rescheduled') && pickup.scheduledDate >= today)
     .slice()
     .sort((left, right) => left.scheduledDate.localeCompare(right.scheduledDate) || left.createdAt.localeCompare(right.createdAt))[0];
 }
