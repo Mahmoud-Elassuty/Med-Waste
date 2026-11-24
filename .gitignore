@@ -11,3 +11,4 @@ coverage/
 .DS_Store
 /.codex-*
 /.edge-*
+docs/design/
