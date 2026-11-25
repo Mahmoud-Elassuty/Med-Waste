@@ -17,6 +17,11 @@ export type Slot = (typeof SLOTS)[number];
 export const SUBSCRIPTION_STATUSES = ['pending', 'active', 'expired', 'cancelled'] as const;
 export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
 export const RENEWAL_WINDOW_DAYS = 7;
+/** Visible catalog products at or below this stock level need attention. */
+export const LOW_STOCK_THRESHOLD = 10;
+
+export const SUBSCRIPTION_EVENT_TYPES = ['activated', 'extended', 'package_changed', 'cancelled', 'expired', 'reactivated'] as const;
+export type SubscriptionEventType = (typeof SUBSCRIPTION_EVENT_TYPES)[number];
 
 export const INQUIRY_TYPES = ['contact', 'plan_change', 'renewal'] as const;
 export type InquiryType = (typeof INQUIRY_TYPES)[number];

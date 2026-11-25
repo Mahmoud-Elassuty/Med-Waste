@@ -20,7 +20,7 @@
 - Extended `CollectPickupInput` with optional `collectedAt` and `collectedBy`; selected streams are unique, actual weight is positive and at most 5,000 kg, and the payload accepts one through six streams. Streams removed before recording are omitted; additional streams preserve `estimatedKg: 0` in pickup history and manifest calculations.
 - Extended `Pickup` with optional address and city and `Manifest` with optional collector display name.
 - Tightened admin pickup creation input with required address/city, bounded notes, unique stream estimates, and a `confirmed` option. Server mock validation checks the active subscription, Cairo date, and weekly cap; confirmation appends the scheduled status transition.
-- No driver/team identity or `driverName` field was added. The generic collector label and `collectedBy` property follow the active UI requirement while keeping the binding design decision against driver/team concepts.
+- The generic collector label and `collectedBy` property follow the active UI requirement while keeping the binding design decision against driver/team concepts.
 - A payment flow, checkout, server backend, public site copy, and manifest PDF generation remain out of scope.
 
 ## Tests and QA

@@ -17,6 +17,7 @@ import {
   getAdminCustomerSubscriptions,
   getAdminCustomerNotes,
   getAdminManifests,
+  getAdminOverview,
   getAdminPickupNotes,
   getAdminPickups,
   getCurrentUser,
@@ -80,6 +81,22 @@ describe('MSW contract API', () => {
     expect(packages[0]).toMatchObject({ code: 'basic', priceMonthly: 1450 });
     expect(products).toHaveLength(2);
     expect(products[0]?.price).toBeGreaterThan(0);
+  });
+
+  it('builds a busy and derived quiet admin overview and keeps its endpoint admin-only', async () => {
+    await expect(getAdminOverview()).rejects.toMatchObject({ status: 401, code: 'UNAUTHORIZED' });
+    await login(activeCustomer);
+    await expect(getAdminOverview()).rejects.toMatchObject({ status: 403, code: 'FORBIDDEN' });
+    await login(adminCredentials);
+    const busy = await getAdminOverview();
+    expect(busy.counts).toMatchObject({ awaitingConfirmation: 8, pendingActivation: 3, lowStock: 2, outOfStock: 0 });
+    expect(busy.queues).toMatchObject({ requestedPickups: { total: 8 }, pendingSubscriptions: { total: 3 }, newInquiries: { total: 4 }, openOrders: { total: 4 } });
+    expect(busy.weekDays).toHaveLength(7);
+    expect(busy.recentActivity.length).toBeLessThanOrEqual(8);
+    const quiet = await getAdminOverview('quiet');
+    expect(quiet.quietDay).toBe(true);
+    expect(Object.values(quiet.queues).map(({ total }) => total)).toEqual([0, 0, 0, 0]);
+    expect(mockDb.pickups.filter(({ status }) => status === 'requested')).toHaveLength(8);
   });
 
   it('registers customer accounts only and returns an authenticated current user', async () => {
@@ -146,6 +163,7 @@ describe('MSW contract API', () => {
     const endDate = dateAfter(startDate, 30);
     await expect(activateSubscriptionApi(customer.id, { packageId: pending.packageId, startDate, endDate }))
       .resolves.toMatchObject({ id: pending.id, status: 'active', currentPeriodStart: `${startDate}T00:00:00.000Z`, currentPeriodEnd: `${endDate}T00:00:00.000Z` });
+    expect(mockDb.subscriptionEvents.at(-1)).toMatchObject({ subscriptionId: pending.id, type: 'activated', actorId: mockDb.users.find(({ email }) => email === DEMO_ADMIN_EMAIL)?.id, actorName: 'MedWaste Admin' });
     expect(mockDb.subscriptions.find(({ id }) => id === pending.id)?.status).toBe('active');
   });
 
@@ -180,19 +198,24 @@ describe('MSW contract API', () => {
     const originalStart = active.currentPeriodStart;
     const originalEnd = active.currentPeriodEnd!;
     const extended = await extendAdminSubscription(active.customerId, { months: 1 });
+    expect(mockDb.subscriptionEvents.at(-1)).toMatchObject({ type: 'extended', actorName: 'MedWaste Admin' });
     expect(extended).toMatchObject({ status: 'active', currentPeriodStart: originalStart, currentPeriodEnd: expect.any(String) });
     expect(extended.currentPeriodEnd! > originalEnd).toBe(true);
     const changed = await changeAdminSubscriptionPackage(active.customerId, { packageId: active.packageId === 'basic' ? 'standard' : 'basic' });
+    expect(mockDb.subscriptionEvents.at(-1)).toMatchObject({ type: 'package_changed', packageId: changed.packageId });
     expect(changed).toMatchObject({ status: 'active', currentPeriodStart: originalStart, currentPeriodEnd: extended.currentPeriodEnd });
 
     const expired = await expireAdminSubscription(active.customerId);
+    expect(mockDb.subscriptionEvents.at(-1)).toMatchObject({ type: 'expired' });
     expect(expired.status).toBe('expired');
     const expiredExtended = await extendAdminSubscription(active.customerId, { months: 1 });
     expect(expiredExtended.status).toBe('expired');
     const reactivated = await activateSubscriptionApi(active.customerId, { packageId: changed.packageId, startDate: todayInCairo(), endDate: dateAfter(todayInCairo(), 30) });
+    expect(mockDb.subscriptionEvents.at(-1)).toMatchObject({ type: 'reactivated' });
     expect(reactivated).toMatchObject({ status: 'active', packageId: changed.packageId });
     const pickupStatuses = mockDb.pickups.map(({ id, status }) => [id, status]);
     await cancelAdminSubscription(active.customerId, { reason: 'Does not cancel pickups' });
+    expect(mockDb.subscriptionEvents.at(-1)).toMatchObject({ type: 'cancelled' });
     expect(mockDb.pickups.map(({ id, status }) => [id, status])).toEqual(pickupStatuses);
     await expect(activateSubscriptionApi(active.customerId, { packageId: changed.packageId, startDate: todayInCairo(), endDate: dateAfter(todayInCairo(), 30) }))
       .resolves.toMatchObject({ status: 'active', packageId: changed.packageId });

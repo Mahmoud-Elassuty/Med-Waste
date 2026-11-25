@@ -70,3 +70,18 @@ Customer screen checks use Vitest, Testing Library, MSW, and axe. Each marked vi
 | Edit details drawer — validation and duplicate email | — | Validation + duplicate email + axe | — | — | — | — |
 
 CSV quoting, formula protection, BOM, filtered export rows, renewal boundaries, subscription period boundaries, notes privacy, and the subscription operation transitions are covered by unit and MSW contract tests. A real-browser visual and focus-order pass remains unverified.
+
+## Admin overview QA matrix
+
+The Overview page uses Testing Library, MSW, and vitest-axe. Tests set the requested viewport width and assert the week strip is an internal horizontal scroller. JSDOM does not apply Tailwind layout or measure real overflow, so browser layout and focus-order verification remains a release check.
+
+| Screen / state | 360 px | 390 px | 768 px | 1024 px | 1280 px | 1536 px |
+| --- | --- | --- | --- | --- | --- | --- |
+| Overview — busy queues, links, week strip | Automated + axe | Automated + axe | Automated + axe | Automated + axe | Automated + axe | Automated + axe |
+| Overview — quiet queues and empty copy | Automated + axe | Automated + axe | Automated + axe | Automated + axe | Automated + axe | Automated + axe |
+| Overview — loading | Forced + axe | Forced + axe | Forced + axe | Forced + axe | Forced + axe | Forced + axe |
+| Overview — error and retry | Forced + axe | Forced + axe | Forced + axe | Forced + axe | Forced + axe | Forced + axe |
+| Overview — confirm pickup + activate plan | — | — | — | — | Dialog actions, model refresh + axe | — |
+| Overview — refresh and exact-date href | — | Automated + axe | — | — | — | — |
+
+The Admin Overview tests exercise the data model and links at each width. A browser-based visual overflow and focus-order pass has not been recorded.

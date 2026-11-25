@@ -53,10 +53,13 @@ describe('admin pickup date and list helpers', () => {
 
   it('ignores invalid URL parameters and normalizes valid state', () => {
     expect(parseAdminPickupListState('?tab=bogus&date=tomorrow&package=unknown&page=-2&overdue=yes')).toEqual({
-      tab: 'requested', query: '', date: '', packageCode: '', overdue: false, page: 1,
+      tab: 'requested', query: '', date: '', packageCode: '', overdue: false, on: '', page: 1,
     });
     expect(parseAdminPickupListState('?package=custom').packageCode).toBe('custom');
     expect(normalizeAdminPickupSearch('?tab=scheduled&q=%20clinic%20&package=basic&page=2&bad=value')).toBe('tab=scheduled&q=clinic&package=basic&page=2');
+    expect(parseAdminPickupListState('?on=2026-11-24').on).toBe('2026-11-24');
+    expect(parseAdminPickupListState('?on=2026-02-30').on).toBe('');
+    expect(normalizeAdminPickupSearch('?tab=all&on=2026-11-24')).toBe('tab=all&on=2026-11-24');
   });
 
   it('filters by stream of tab, query, date, package, and overdue', () => {
@@ -70,6 +73,7 @@ describe('admin pickup date and list helpers', () => {
     expect(filterAdminPickups(rows, { tab: 'all', query: '', date: 'week', packageCode: '', overdue: false }, now)).toHaveLength(4);
     expect(filterAdminPickups(rows, { tab: 'all', query: '', date: 'today', packageCode: 'basic', overdue: false }, now).map(({ pickup }) => pickup.id)).toEqual([]);
     expect(filterAdminPickups(rows, { tab: 'all', query: '', date: '', packageCode: 'basic', overdue: false }, now).map(({ pickup }) => pickup.id)).toEqual(['3']);
+    expect(filterAdminPickups(rows, { tab: 'all', query: '', date: '', packageCode: '', overdue: false, on: '2026-11-23' }, now).map(({ pickup }) => pickup.id)).toEqual(['2']);
   });
 
   it('sorts requested oldest first, scheduled dates ascending, other tabs newest first', () => {

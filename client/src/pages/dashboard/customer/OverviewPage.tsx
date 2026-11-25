@@ -195,6 +195,7 @@ function LatestManifestCard({ manifest }: { manifest: ReturnType<typeof latestMa
       <dl className="grid gap-3 border-t border-mist-100 pt-3 text-sm">
         <div className="flex flex-wrap justify-between gap-2"><dt className="text-slate-500">{t('customerIssuedDate')}</dt><dd className="font-medium text-ink-900">{formatCustomerDate(manifest.createdAt)}</dd></div>
         <div className="flex flex-wrap justify-between gap-2"><dt className="text-slate-500">{t('customerActualWeight')}</dt><dd className="font-mono font-medium tabular-nums text-ink-900">{formatKg(manifest.totalKg)}</dd></div>
+        {manifest.collectedBy && <div className="flex flex-wrap justify-between gap-2"><dt className="text-slate-500">{t('pickupCollectedByLabel')}</dt><dd className="font-medium text-ink-900">{t('customerCollectedBy').replace('{name}', manifest.collectedBy)}</dd></div>}
       </dl>
     </div>
     <div className="grid gap-2 sm:grid-cols-2">

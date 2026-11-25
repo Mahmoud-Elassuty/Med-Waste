@@ -27,6 +27,7 @@ const CustomerOrdersPage = lazy(() => import('../pages/dashboard/customer/Orders
 const CustomerOrderDetailPage = lazy(() => import('../pages/dashboard/customer/OrdersPage').then(({ OrderDetailPage: Component }) => ({ default: Component })));
 const CustomerSettingsPage = lazy(() => import('../pages/dashboard/customer/SettingsPage').then(({ SettingsPage: Component }) => ({ default: Component })));
 const AdminPickupsPage = lazy(() => import('../pages/dashboard/admin/PickupsPage').then(({ AdminPickupsPage: Component }) => ({ default: Component })));
+const AdminOverviewPage = lazy(() => import('../pages/dashboard/admin/OverviewPage').then(({ OverviewPage: Component }) => ({ default: Component })));
 const AdminCustomersPage = lazy(() => import('../pages/dashboard/admin/CustomersPage').then(({ AdminCustomersPage: Component }) => ({ default: Component })));
 const AdminCustomerDetailPage = lazy(() => import('../pages/dashboard/admin/CustomerDetailPage').then(({ CustomerDetailPage: Component }) => ({ default: Component })));
 const AdminPickupDetailPage = lazy(() => import('../pages/dashboard/admin/PickupDetailPage').then(({ AdminPickupDetailPage: Component }) => ({ default: Component })));
@@ -74,6 +75,7 @@ export const router = createBrowserRouter([
     settings: lazyRoute(CustomerSettingsPage),
   }) },
   { path: '/admin', element: <RequireRole role="admin"><AdminLayout /></RequireRole>, children: createDashboardChildRoutes('admin', lazyRoute(DashboardPage), {}, {
+    overview: lazyRoute(AdminOverviewPage),
     customers: lazyRoute(AdminCustomersPage),
     customerDetail: lazyRoute(AdminCustomerDetailPage),
     pickups: lazyRoute(AdminPickupsPage),

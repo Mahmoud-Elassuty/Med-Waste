@@ -207,7 +207,10 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> { ret
 export async function createInquiry(input: CreateInquiryInput): Promise<Inquiry> { return sendValidated('/inquiries', 'POST', input, createInquiryInputSchema, inquirySchema); }
 export async function verifyManifest(code: string): Promise<PublicManifest> { return getValidated(`/manifests/verify/${encodeURIComponent(code)}`, publicManifestSchema); }
 
-export async function getAdminOverview(): Promise<AdminOverview> { return getValidated('/admin/overview', adminOverviewSchema); }
+export async function getAdminOverview(scenario: 'busy' | 'quiet' = 'busy'): Promise<AdminOverview> {
+  const query = import.meta.env.DEV && scenario === 'quiet' ? '?scenario=quiet' : '';
+  return getValidated(`/admin/overview${query}`, adminOverviewSchema);
+}
 export async function getAdminCustomers(): Promise<Customer[]> { return getValidated('/admin/customers', customerArraySchema); }
 export async function getAdminCustomerSubscriptions(): Promise<Subscription[]> { return getValidated('/admin/customer-subscriptions', subscriptionArraySchema); }
 export async function getAdminCustomer(id: string): Promise<Customer> { return getValidated(`/admin/customers/${encodeURIComponent(id)}`, customerSchema); }

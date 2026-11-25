@@ -66,6 +66,16 @@ describe('admin Pickups hub', () => {
     expect(screen.getByRole('button', { name: /Scheduled/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('applies an exact calendar date from the overview link through the pickup list URL', async () => {
+    const selected = mockDb.pickups[0]!;
+    const excluded = mockDb.pickups.find(({ scheduledDate }) => scheduledDate !== selected.scheduledDate)!;
+    const { container } = await renderAdmin(`/admin/pickups?tab=all&on=${selected.scheduledDate}`, 390);
+    await waitFor(() => expect(screen.getAllByRole('link', { name: new RegExp(selected.number) }).length).toBeGreaterThan(0));
+    expect(screen.queryByRole('link', { name: new RegExp(excluded.number) })).not.toBeInTheDocument();
+    expect(screen.getByTestId('router-location')).toHaveTextContent(`tab=all&on=${selected.scheduledDate}`);
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
   it.each([['loading', 'status'], ['empty', 'heading'], ['error', 'alert']] as const)('supports forced %s state accessibly at a narrow viewport', async (state, expectedRole) => {
     vi.stubEnv('DEV', true);
     const { container } = await renderAdmin(`/admin/pickups?state=${state}`, 360);

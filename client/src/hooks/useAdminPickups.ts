@@ -7,7 +7,7 @@ import type {
 import {
   activateSubscription, adminCancelPickup, cancelAdminSubscription, changeAdminSubscriptionPackage,
   createAdminCustomerNote, createAdminPickupNote, expireSubscription, extendSubscription,
-  getAdminCustomer, getAdminCustomerNotes, getAdminCustomerSubscription, getAdminCustomerSubscriptions, getAdminInquiries, getAdminOrders, updateAdminCustomer,
+  getAdminCustomer, getAdminCustomerNotes, getAdminCustomerSubscription, getAdminCustomerSubscriptions, getAdminInquiries, getAdminOrders, getAdminOverview, updateAdminCustomer,
   collectPickup, completePickup, createAdminPickup, getAdminCustomers, getAdminManifests,
   getAdminPickup, getAdminPickupNotes, getAdminPickups, missPickup, reschedulePickup, schedulePickup,
 } from '../lib/api';
@@ -16,6 +16,14 @@ import type { CollectPickupInput, CreateAdminPickupInput } from '@medwaste/share
 
 export function useAdminPickups() {
   return useQuery({ queryKey: queryKeys.admin.pickups, queryFn: getAdminPickups });
+}
+
+export function useAdminOverview(scenario: 'busy' | 'quiet' = 'busy') {
+  return useQuery({
+    queryKey: [...queryKeys.admin.overview, scenario],
+    queryFn: () => getAdminOverview(scenario),
+    refetchOnWindowFocus: true,
+  });
 }
 
 export function useAdminPickup(id: string) {
@@ -66,6 +74,7 @@ function usePickupAction<TInput>(mutationFn: (id: string, input: TInput) => Prom
       queryClient.setQueryData(queryKeys.admin.pickup(pickup.id), pickup);
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.admin.pickups }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.admin.overview }),
         queryClient.invalidateQueries({ queryKey: queryKeys.admin.pickup(pickup.id) }),
         queryClient.invalidateQueries({ queryKey: queryKeys.me.pickups }),
         queryClient.invalidateQueries({ queryKey: queryKeys.me.pickup(pickup.id) }),
@@ -137,6 +146,7 @@ function useAdminCustomerMutation<TInput>(mutationFn: (customerId: string, input
   return useMutation({
     mutationFn: ({ customerId, input }: { customerId: string; input: TInput }) => mutationFn(customerId, input),
     onSuccess: (_result, { customerId }) => Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.overview }),
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.customers }),
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.customerSubscriptions }),
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.customer(customerId) }),

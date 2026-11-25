@@ -68,7 +68,7 @@ describe('customer Orders pages', () => {
       order.updatedAt = createdAt;
       order.statusHistory = [
         { ...sourceOrder.statusHistory[0]!, id: `${order.id}-placed`, orderId: order.id },
-        { id: `${order.id}-${status}`, orderId: order.id, from: 'placed', to: status, actor: { id: 'admin-demo', role: 'admin' }, note: null, timestamp: createdAt },
+        { id: `${order.id}-${status}`, orderId: order.id, from: 'placed', to: status, actor: { id: 'admin-demo', role: 'admin' }, actorName: 'MedWaste Admin', note: null, timestamp: createdAt },
       ];
       mockDb.orders.push(order);
     }
@@ -122,7 +122,7 @@ describe('customer Orders pages', () => {
     const source = mockDb.orders.find(({ id }) => id === 'order-demo-3')!;
     source.status = 'cancelled';
     source.updatedAt = new Date().toISOString();
-    source.statusHistory.push({ id: 'order-demo-3-cancelled', orderId: source.id, from: 'placed', to: 'cancelled', actor: { id: 'admin-demo', role: 'admin' }, note: null, timestamp: source.updatedAt });
+    source.statusHistory.push({ id: 'order-demo-3-cancelled', orderId: source.id, from: 'placed', to: 'cancelled', actor: { id: 'admin-demo', role: 'admin' }, actorName: 'MedWaste Admin', note: null, timestamp: source.updatedAt });
     await renderOrders({ path: `/app/orders/${source.id}` });
     const timeline = await screen.findByRole('list', { name: 'Order timeline' });
     expect(within(timeline).getAllByText('Placed').length).toBeGreaterThan(0);

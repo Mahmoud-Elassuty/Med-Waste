@@ -17,20 +17,20 @@ These decisions bind the admin screens in this phase and future admin work. The 
 11. Use the shared date, kilogram, and EGP formatters. Display weights like `14.5 kg`, money like `2,800 EGP`, and identifiers in IBM Plex Mono. Package and usage values come from existing customer helpers/data.
 12. No chain-of-custody, compliance, certification, or performance claims. Demo contacts use placeholder phone numbers and `name@example.com` emails.
 13. Do not implement mockup state/design switchers. Implement real loading, empty, no-results, and error states; only allow `?state=loading|empty|error` forcing in development.
-14. “Pickups | Manifests” is route navigation with `aria-current`: `/admin/pickups` and `/admin/pickups/manifests`. Manifests remains a “Coming next” placeholder in this phase.
+14. “Pickups | Manifests” is route navigation with `aria-current`: `/admin/pickups` and `/admin/pickups/manifests`. The manifest list and manifest detail modal are implemented; do not describe them as placeholders.
 15. Use existing dashboard primitives and tokens; use Radix Dialog for action dialogs and the pre-approved Radix dropdown menu for row actions. Do not add other dependencies or colors.
 
 ## Existing-code findings and conflict resolutions
 
-- The admin dashboard already uses the shared `DashboardShell` and the required seven-item admin navigation. Other admin destinations are placeholders. The Pickups route currently renders the generic dashboard placeholder and has no detail/manifest child route.
+- The admin dashboard uses the shared `DashboardShell` and the required seven-item admin navigation. Customers and subscriptions, pickups, collection, manifests, and their detail/action flows are implemented; Shop, Packages, Inquiries, and Settings remain placeholders.
 - Shared pickup status values already match the required seven-state set. `PickupStatusHistory` currently has an actor `{id, role}` but no display name; extend the contract with `actorName` and `actorRole`, preserving the nested actor for existing consumers.
 - The F2 mock currently has admin list/detail and action endpoints, but no internal-note schema, store, or endpoint. Keep internal notes in a separate admin-only store and route so customer pickup responses cannot expose them.
 - Admin schedule and reschedule handlers currently apply the customer's plan weekday and weekly-limit checks. Remove those two checks for admin actions only; keep customer-side validation unchanged. Add date-only and not-before-Cairo-today validation for admin actions.
 - `WEEK_START` is already Saturday (`6`) and customer formatting, usage, overage, and weekly-count helpers exist. Cairo-today and shared admin list/stat helpers do not yet exist.
 - The customer `PickupCalendar` is currently coupled to customer eligibility, plan weekdays, existing pickups, and weekly limits. Extract a shared `MonthCalendar` and keep those customer rules in its existing wrapper; admin uses the same calendar with the admin date rules.
-- `/api/admin/manifests` and its shared schema already exist. Completed admin demo pickups should receive manifests using the existing contract; no new manifest API or UI is introduced here.
+- `/api/admin/manifests`, its shared schema, manifest list, and route modal already exist. Completed demo pickups use the existing contract; no new manifest API or UI is introduced here.
 - Customer pickup data is returned through the shared `pickupSchema`, which has no internal-note field. Keep that separation and add a regression assertion against both API payloads and customer UI.
-- Existing mockups contain prohibited legacy labels and columns (containers, route/team/driver workflow, extra driver statuses, and unsupported claims). The written binding decisions above take precedence. The referenced Mark Missed dialog mockup is absent; build it from the written dialog specification.
+- Existing mockups contain prohibited legacy labels and columns (containers, route/team/driver workflow, extra driver statuses, and unsupported claims). The written binding decisions above take precedence. The Mark Missed action is implemented using the shared dialog patterns.
 - The F2 spec v1.2 constrains customer pickup requests to plan weekdays and weekly limits. This task explicitly grants admins the exception for schedule/reschedule; do not alter customer request behavior.
 
 ## Customers and subscriptions
@@ -58,3 +58,29 @@ These decisions apply to `/admin/customers` and `/admin/customers/:id`. The curr
 - Existing seeds contain 18 facilities (six existing customer demos and twelve admin-focused demos), with three pending subscriptions and existing pickup history. Preserve existing account identities/credentials and pickup ownership; add records to reach about 42. Active demo periods currently share the first day of next month, which would make more than three facilities fall inside the seven-day view on the current date. Spread only the admin-demo period dates so the requested three-customer renewal fixture can be represented while preserving core demo accounts.
 - The existing API has a per-customer subscription read but no list read. Add one admin-only customer-subscriptions endpoint for the Customers list so its 42-row projection uses a single request instead of issuing dozens of parallel requests; retain the per-customer endpoint for detail pages.
 - The visual references include legacy subscription/payment terminology and contain only pending, active, expired, and no-subscription detail variants; there is no cancelled detail mockup. Follow the written requirements, omit prohibited wording, and build the cancelled variant from the shared detail layout. The reference set is under `docs/design/admin/customers/` and is intentionally ignored by Git.
+
+## Admin overview
+
+The admin Overview is a daily operational work queue. The design references are visual guidance; these rules supersede mockup copy and mock-only data.
+
+1. No analytics, charts, revenue, payment, driver, fleet, or route widgets. Do not add a driver concept or field. Collection attribution uses `collectedBy` and is shown only when present.
+2. Display identifiers as `PU-YYYY-NNNN`, `ORD-YYYY-NNNN`, and `MW-YYYY-NNNNNN`; render identifiers in IBM Plex Mono. The existing order `code` remains a separate verification identifier.
+3. Inquiry type chips are shown only for the shared known types (`contact`, `plan_change`, `renewal`). Inquiry seed messages stay neutral and avoid time-of-day requests, color-named products, container sizes, and unsupported claims.
+4. All overview dates use Cairo calendar days and `todayInCairo(now)`. The week begins Saturday using shared `WEEK_START` and shows the seven-day week containing today. Every date-dependent test injects `now` rather than relying on the current clock.
+5. `buildAdminOverview(data, now, settings)` in shared code is the single pure projection for the page. `settings` defaults to shared `LOW_STOCK_THRESHOLD` and `RENEWAL_WINDOW_DAYS`; the client only renders its response. The admin-only mock endpoint calls this builder; unauthenticated access is 401 and customer access is 403.
+6. Counts: `pickupsToday` includes only scheduled, collected, or completed pickups dated today; `collectedToday` is collected/completed and `leftToday` is scheduled. Requested, cancelled, and missed pickups do not count. `awaitingConfirmation` counts all requested pickups. Active and pending subscription counts use their matching statuses. `lowStock` includes visible products with stock at or below the configurable threshold; `outOfStock` is also exposed. `renewalsDue` uses the configurable inclusive renewal window.
+7. The week strip has seven Saturday-to-Friday entries; each counts scheduled, collected, and completed pickups on that date. Requested, cancelled, and missed are excluded.
+8. Each queue returns at most five rows plus its full total: requested pickups oldest request first; pending subscriptions oldest request first; new inquiries newest first with a 140-character message excerpt; placed shop orders oldest first. `quietDay` is true only when all four queue totals are zero.
+9. Recent activity is the newest eight admin-originated events: pickup confirmation, collection (actual kg and manifest number), missed, cancellation, reschedule; order confirmation, delivery, cancellation; subscription events; and handled inquiries. Customer-originated history is excluded. Subscription lifecycle events are recorded by `subscriptionActivation.ts`; handled inquiries store `handledAt` and `handledByName`; order histories carry `actorName`.
+10. Queue rows and count cards link to the existing filtered list routes. Exact pickup day filtering uses `on=YYYY-MM-DD`; invalid dates are ignored. The filter is preserved by pickup-list URL synchronization.
+11. Reuse the existing Confirm date, Create pickup, and Activate plan dialogs. After a successful in-place operation, invalidate the overview, affected lists, and customer data and show the usual toast. Inquiry and shop-order links may still lead to placeholders.
+12. Demo data is based on `todayInCairo()` and keeps existing demo identities and the 42-customer set. The busy scenario targets five pickups today, eight requested pickups, three pending subscriptions, four new inquiries, four placed orders, and two low-stock products. The DEV-only quiet scenario is a pure transformation of busy data, not a separately authored seed. Reset restores the busy seed.
+13. The page has real loading/error states and DEV-only `?state=loading|error` forcing; no mockup state switcher, polling, or notifications. Refresh is an explicit button, and the query refetches on window focus.
+14. Responsive work stays within the shared dashboard layout. The week strip scrolls internally on narrow screens; cards stack below `md`. Status/attention is communicated with text as well as color, and links/buttons have descriptive accessible names.
+
+### Overview implementation notes
+
+- The reference files available for this phase are `overviewdefault (2).html`, `overviewquiet (2).html`, `overviewloading.html`, and `overviewerror (1).html` in the intentionally ignored `docs/design/admin/overview/` folder. No separate mobile mockup was present.
+- Existing list routes were checked before linking: customer quick views use `status=active` and `pill=pending`; pickup filters use `tab` and `date`. No new customer filter was introduced.
+- The F2 order contract keeps a distinct `code` field (`OR-YYYY-NNNNNN`) in addition to its display `number` (`ORD-YYYY-NNNN`); the overview renders the display number.
+- The quiet scenario appends admin-originated status history and subscription lifecycle events to cloned records. It does not mutate the live mock database.

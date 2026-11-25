@@ -36,11 +36,18 @@ describe('customer Pickup detail', () => {
     expect(screen.getByRole('list', { name: 'Status timeline' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Verify record' })).toHaveAttribute('href', expect.stringMatching(/^\/verify\//));
     expect(screen.getByText('Nile Family Clinic')).toBeInTheDocument();
+    expect(screen.getByText('Collected by Collection Clerk')).toBeInTheDocument();
     expect(screen.getAllByText('Actual weight').length).toBeGreaterThan(0);
     expect(screen.getByText('+2 kg vs. estimated')).toBeInTheDocument();
     expect(screen.queryByText(/driver|time window/i)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cancel pickup' })).toBeDisabled();
     expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it('does not show a collector when the manifest has no collectedBy value', async () => {
+    await renderDetail('pickup-demo-02');
+    expect(await screen.findByRole('heading', { name: /PU-/ })).toBeInTheDocument();
+    expect(screen.queryByText(/Collected by/)).not.toBeInTheDocument();
   });
 
   it('confirms cancellation only for requested or scheduled pickups', async () => {

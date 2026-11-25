@@ -2,7 +2,7 @@
 
 ## Binding decisions
 
-1. NO driver anywhere: remove "Fleet unit", "Assigned route", "Cairo-04". Show "Collected by <driverName>" only when the optional free-text driverName exists.
+1. NO driver anywhere: remove "Fleet unit", "Assigned route", "Cairo-04". Show "Collected by <name>" only when the optional free-text `collectedBy` exists.
 2. NO payments/invoices: no "Billing cycle", "invoice", "Total paid", "Renew/Upgrade" buttons. Use "Subscription period", "Order details", "Total". Plan change and renewal are REQUESTS: for an active/expired customer they send POST /api/inquiries with a prefilled subject/message (e.g. "Plan change request: Premium") and confirm with a toast; the admin handles it manually. Choosing a plan when there is no active subscription uses POST /api/me/subscription (creates `pending`).
 3. NO unverified claims: remove "EEAA compliant", "calibrated scale", "Autoclave treatment", "compliance team verifying your facility license", "License #...", "Verified" badges, "Signed" wording (say "Issued"/"verifiable"). Neutral copy only ("Our team will review and activate your plan."). Add any borderline string to docs/CONTENT_TODO.md (note that the public site copy still says "signed digital manifest").
 4. NO time windows, NO containers column, NO color-named products ("red/yellow bags", "Autoclave labels"): use real catalog names.

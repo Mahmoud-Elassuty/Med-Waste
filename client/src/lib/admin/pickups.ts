@@ -1,4 +1,4 @@
-import { WEEK_START, type Pickup } from '@medwaste/shared';
+import { WEEK_START, dateOnlySchema, type Pickup } from '@medwaste/shared';
 import { todayInCairo } from '../date';
 export { todayInCairo } from '../date';
 
@@ -15,6 +15,7 @@ export interface AdminPickupListState {
   date: AdminPickupDateFilter | '';
   packageCode: AdminPickupPackageFilter | '';
   overdue: boolean;
+  on: string;
   page: number;
 }
 
@@ -112,6 +113,7 @@ export function parseAdminPickupListState(search: string): AdminPickupListState 
     date: ADMIN_PICKUP_DATE_FILTERS.includes(dateValue as AdminPickupDateFilter) ? dateValue as AdminPickupDateFilter : '',
     packageCode: ADMIN_PICKUP_PACKAGES.includes(packageValue as AdminPickupPackageFilter) ? packageValue as AdminPickupPackageFilter : '',
     overdue: params.get('overdue') === 'true',
+    on: dateOnlySchema.safeParse(params.get('on')).success ? params.get('on')! : '',
     page: Number.isSafeInteger(pageValue) && pageValue > 0 ? pageValue : 1,
   };
 }
@@ -125,6 +127,7 @@ export function normalizeAdminPickupSearch(search: string): string {
   if (state.date) params.set('date', state.date);
   if (state.packageCode) params.set('package', state.packageCode);
   if (state.overdue) params.set('overdue', 'true');
+  if (state.on) params.set('on', state.on);
   if (state.page > 1) params.set('page', String(state.page));
   const forcedState = source.get('state');
   if (import.meta.env.DEV && (forcedState === 'loading' || forcedState === 'empty' || forcedState === 'error')) params.set('state', forcedState);
@@ -133,7 +136,7 @@ export function normalizeAdminPickupSearch(search: string): string {
 
 export function filterAdminPickups(
   rows: readonly AdminPickupRowData[],
-  state: Pick<AdminPickupListState, 'tab' | 'query' | 'date' | 'packageCode' | 'overdue'>,
+  state: Pick<AdminPickupListState, 'tab' | 'query' | 'date' | 'packageCode' | 'overdue'> & Partial<Pick<AdminPickupListState, 'on'>>,
   now = new Date(),
 ): AdminPickupRowData[] {
   const query = state.query.trim().toLocaleLowerCase('en');
@@ -146,6 +149,7 @@ export function filterAdminPickups(
     if (state.tab === 'completed' && pickup.status !== 'completed') return false;
     if (state.tab === 'cancelled-missed' && pickup.status !== 'cancelled' && pickup.status !== 'missed') return false;
     if (state.overdue && !isOverdue(pickup, now)) return false;
+    if (state.on && pickup.scheduledDate !== state.on) return false;
     if (state.date === 'today' && pickup.scheduledDate !== today) return false;
     if (week && !isWithinRange(pickup.scheduledDate, week)) return false;
     if (month && !isWithinRange(pickup.scheduledDate, month)) return false;

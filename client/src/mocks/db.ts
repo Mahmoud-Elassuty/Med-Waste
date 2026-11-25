@@ -13,6 +13,7 @@ import {
   type Product,
   type Role,
   type Subscription,
+  type SubscriptionEvent,
   type User,
   type WasteType,
 } from '@medwaste/shared';
@@ -43,6 +44,7 @@ export interface MockDatabase {
   products: Product[];
   orders: Order[];
   inquiries: Inquiry[];
+  subscriptionEvents: SubscriptionEvent[];
   sessionTokens: Map<string, string>;
   counters: { manifest: Record<number, number>; order: Record<number, number>; pickup: Record<number, number> };
 }
@@ -160,13 +162,13 @@ function makeAdminDemoPickupSeeds(today: string, firstCustomerIndex: number): Pi
     status,
     date: offsetCairoDate(today, offset),
     cairoDate: true,
-    items: makeItems(index, status === 'completed'),
+    items: makeItems(index, status === 'completed' || status === 'collected'),
     ...extra,
   });
-  const requested = Array.from({ length: 8 }, (_, index) => seed('requested', index + 1, index));
-  const scheduledOffsets = [-3, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+  const requested = Array.from({ length: 7 }, (_, index) => seed('requested', index + 1, index));
+  const scheduledOffsets = [-3, -1, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
   const scheduled = scheduledOffsets.map((offset, index) => seed('scheduled', offset, index + 8, index === 6 ? { rescheduled: true } : {}));
-  const completedOffsets = [-1, -2, -4, -6, -8, -10, -12, -14, -16, -18, -20, -22, -25, -28, -31, -35, -40, -45, -50, -55, -60, -65, -70];
+  const completedOffsets = [0, 0, -1, -2, -4, -6, -8, -10, -12, -14, -16, -18, -20, -22, -25, -28, -31, -35, -40, -45, -50, -55, -60, -65, -70];
   const completed = completedOffsets.map((offset, index) => seed('completed', offset, index + 22));
   return [
     ...requested,
@@ -190,6 +192,12 @@ function seedDatabase(): MockDatabase {
   };
   users.push(admin);
   credentials.set(admin.email, { userId: admin.id, password: DEMO_ADMIN_PASSWORD });
+  const additionalAdmins: User[] = [
+    { id: 'user-admin-demo-2', name: 'Samira Fawzy', email: 'samira.admin@medwaste.test', phone: '+202000000002', role: 'admin', customerId: null, createdAt: seededAt, updatedAt: seededAt },
+    { id: 'user-admin-demo-3', name: 'Omar Younis', email: 'omar.admin@medwaste.test', phone: '+202000000003', role: 'admin', customerId: null, createdAt: seededAt, updatedAt: seededAt },
+  ];
+  users.push(...additionalAdmins);
+  for (const user of additionalAdmins) credentials.set(user.email, { userId: user.id, password: DEMO_ADMIN_PASSWORD });
 
   const seededSubscriptionStatuses: Array<Subscription['status'] | null> = ['active', 'pending', null, 'expired', 'cancelled', 'active'];
   const customerPlanCodes = ['standard', 'basic', 'premium', 'premium', 'standard', 'basic'];
@@ -358,7 +366,7 @@ function seedDatabase(): MockDatabase {
     category: product.category,
     wasteTypes: [...product.wasteTypes],
     pricePiasters: egpToPiasters(product.price),
-    stock: product.stock,
+    stock: index === 0 ? 5 : index === 1 ? 9 : product.stock,
     images: [...product.images],
     ...(product.description ? { description: product.description } : {}),
     isActive: true,
@@ -445,6 +453,7 @@ function seedDatabase(): MockDatabase {
         totalKg: manifestItems.reduce((total, item) => total + item.actualKg, 0),
         collectedAt,
         createdAt: collectedAt,
+        ...(index === 0 ? { collectedBy: 'Collection Clerk' } : {}),
       });
     }
   });
@@ -457,9 +466,9 @@ function seedDatabase(): MockDatabase {
     items: [{ id: 'order-demo-1-item-1', productId: products[0]!.id, sku: products[0]!.sku, name: products[0]!.name, unitPricePiasters: products[0]!.pricePiasters, quantity: 2 }],
     totalPiasters: products[0]!.pricePiasters * 2, status: 'delivered', shippingAddress: activeCustomer.address!, city: activeCustomer.city!,
     statusHistory: [
-      { id: 'order-demo-1-history-1', orderId: 'order-demo-1', from: null, to: 'placed', actor: { id: activeCustomer.userId, role: 'customer' }, note: null, timestamp: seededAt },
-      { id: 'order-demo-1-history-2', orderId: 'order-demo-1', from: 'placed', to: 'confirmed', actor: { id: admin.id, role: 'admin' }, note: null, timestamp: seededAt },
-      { id: 'order-demo-1-history-3', orderId: 'order-demo-1', from: 'confirmed', to: 'delivered', actor: { id: admin.id, role: 'admin' }, note: null, timestamp: seededAt },
+      { id: 'order-demo-1-history-1', orderId: 'order-demo-1', from: null, to: 'placed', actor: { id: activeCustomer.userId, role: 'customer' }, actorName: activeCustomer.contactName, note: null, timestamp: seededAt },
+      { id: 'order-demo-1-history-2', orderId: 'order-demo-1', from: 'placed', to: 'confirmed', actor: { id: admin.id, role: 'admin' }, actorName: admin.name, note: null, timestamp: seededAt },
+      { id: 'order-demo-1-history-3', orderId: 'order-demo-1', from: 'confirmed', to: 'delivered', actor: { id: admin.id, role: 'admin' }, actorName: admin.name, note: null, timestamp: seededAt },
     ], createdAt: seededAt, updatedAt: seededAt,
   };
   const secondOrder: Order = {
@@ -467,23 +476,41 @@ function seedDatabase(): MockDatabase {
     items: [{ id: 'order-demo-2-item-1', productId: products[1]!.id, sku: products[1]!.sku, name: products[1]!.name, unitPricePiasters: products[1]!.pricePiasters, quantity: 1 }],
     totalPiasters: products[1]!.pricePiasters, status: 'confirmed', shippingAddress: secondaryCustomer.address!, city: secondaryCustomer.city!,
     statusHistory: [
-      { id: 'order-demo-2-history-1', orderId: 'order-demo-2', from: null, to: 'placed', actor: { id: users[5]!.id, role: 'customer' }, note: null, timestamp: seededAt },
-      { id: 'order-demo-2-history-2', orderId: 'order-demo-2', from: 'placed', to: 'confirmed', actor: { id: admin.id, role: 'admin' }, note: null, timestamp: seededAt },
+      { id: 'order-demo-2-history-1', orderId: 'order-demo-2', from: null, to: 'placed', actor: { id: secondaryCustomer.userId, role: 'customer' }, actorName: secondaryCustomer.contactName, note: null, timestamp: seededAt },
+      { id: 'order-demo-2-history-2', orderId: 'order-demo-2', from: 'placed', to: 'confirmed', actor: { id: admin.id, role: 'admin' }, actorName: admin.name, note: null, timestamp: seededAt },
     ], createdAt: seededAt, updatedAt: seededAt,
   };
   const thirdOrder: Order = {
     id: 'order-demo-3', number: `ORD-${year}-0003`, code: `OR-${year}-000003`, customerId: activeCustomer.id,
     items: [{ id: 'order-demo-3-item-1', productId: products[2]!.id, sku: products[2]!.sku, name: products[2]!.name, unitPricePiasters: products[2]!.pricePiasters, quantity: 1 }],
     totalPiasters: products[2]!.pricePiasters, status: 'placed', shippingAddress: activeCustomer.address!, city: activeCustomer.city!,
-    statusHistory: [{ id: 'order-demo-3-history-1', orderId: 'order-demo-3', from: null, to: 'placed', actor: { id: activeCustomer.userId, role: 'customer' }, note: null, timestamp: seededAt }],
+    statusHistory: [{ id: 'order-demo-3-history-1', orderId: 'order-demo-3', from: null, to: 'placed', actor: { id: activeCustomer.userId, role: 'customer' }, actorName: activeCustomer.contactName, note: null, timestamp: seededAt }],
     createdAt: seededAt, updatedAt: seededAt,
   };
   const orders = [firstOrder, secondOrder, thirdOrder];
+  const additionalOpenOrders = [6, 7, 8].map((customerIndex, index): Order => {
+    const customer = customers[customerIndex]!;
+    const product = products[index + 3]!;
+    const orderId = `order-demo-${index + 4}`;
+    const createdAt = timestampOn(offsetCairoDate(adminToday, index - 3), 10 + index);
+    const sequence = index + 4;
+    return {
+      id: orderId, number: `ORD-${year}-${String(sequence).padStart(4, '0')}`, code: `OR-${year}-${String(sequence).padStart(6, '0')}`,
+      customerId: customer.id,
+      items: [{ id: `${orderId}-item-1`, productId: product.id, sku: product.sku, name: product.name, unitPricePiasters: product.pricePiasters, quantity: index + 1 }],
+      totalPiasters: product.pricePiasters * (index + 1), status: 'placed', shippingAddress: customer.address!, city: customer.city!,
+      statusHistory: [{ id: `${orderId}-history-1`, orderId, from: null, to: 'placed', actor: { id: customer.userId, role: 'customer' }, actorName: customer.contactName, note: null, timestamp: createdAt }],
+      createdAt, updatedAt: createdAt,
+    };
+  });
+  orders.push(...additionalOpenOrders);
   const inquiries: Inquiry[] = [
     { id: 'inquiry-demo-1', name: 'Nadia Ibrahim', facility: 'Nasr City Clinic', email: 'nadia@placeholder.test', subject: 'Pickup service information', type: 'contact', message: 'Please send information about weekly pickup service.', status: 'new', handledBy: null, createdAt: seededAt, updatedAt: seededAt },
-    { id: 'inquiry-demo-2', name: 'Hossam Youssef', facility: 'Giza Medical Lab', email: 'hossam@placeholder.test', subject: 'Product catalog', type: 'contact', message: 'We would like a product catalog for our laboratory.', status: 'handled', handledBy: admin.id, createdAt: seededAt, updatedAt: seededAt },
+    { id: 'inquiry-demo-2', name: 'Hossam Youssef', facility: 'Giza Medical Lab', email: 'hossam@placeholder.test', subject: 'Product catalog', type: 'contact', message: 'We would like a product catalog for our laboratory.', status: 'handled', handledBy: admin.id, handledAt: seededAt, handledByName: admin.name, createdAt: seededAt, updatedAt: seededAt },
     { id: 'inquiry-demo-3', name: customers[0]!.contactName, facility: customers[0]!.facilityName, email: customers[0]!.email.toUpperCase(), subject: 'Plan change request', type: 'plan_change', message: 'Please review a request to change the current plan.', status: 'new', handledBy: null, createdAt: timestampOn(adminToday, 10), updatedAt: timestampOn(adminToday, 10) },
-    { id: 'inquiry-demo-4', name: customers[1]!.contactName, facility: customers[1]!.facilityName, email: customers[1]!.email, subject: 'Renewal request', type: 'renewal', message: 'Please review a renewal request for the current plan.', status: 'handled', handledBy: admin.id, createdAt: timestampOn(offsetCairoDate(adminToday, -2), 10), updatedAt: seededAt },
+    { id: 'inquiry-demo-4', name: customers[1]!.contactName, facility: customers[1]!.facilityName, email: customers[1]!.email, subject: 'Renewal request', type: 'renewal', message: 'Please review a renewal request for the current plan.', status: 'handled', handledBy: admin.id, handledAt: seededAt, handledByName: admin.name, createdAt: timestampOn(offsetCairoDate(adminToday, -2), 10), updatedAt: seededAt },
+    { id: 'inquiry-demo-5', name: customers[6]!.contactName, facility: customers[6]!.facilityName, email: customers[6]!.email, subject: 'Plan details', type: 'contact', message: 'Please share the available plan details for our facility.', status: 'new', handledBy: null, createdAt: timestampOn(adminToday, 8), updatedAt: timestampOn(adminToday, 8) },
+    { id: 'inquiry-demo-6', name: customers[7]!.contactName, facility: customers[7]!.facilityName, email: customers[7]!.email, subject: 'Service information', type: 'contact', message: 'Please share information about the service for our facility.', status: 'new', handledBy: null, createdAt: timestampOn(adminToday, 7), updatedAt: timestampOn(adminToday, 7) },
   ];
 
   const customerNotes: CustomerNote[] = [
@@ -498,6 +525,10 @@ function seedDatabase(): MockDatabase {
 
   return {
     users, credentials, customers, customerNotes, packages, subscriptions, pickups, pickupNotes, manifests, products, orders, inquiries,
+    subscriptionEvents: [
+      { id: 'subscription-event-demo-1', subscriptionId: subscriptions[0]!.id, customerId: subscriptions[0]!.customerId, type: 'activated', packageId: subscriptions[0]!.packageId, actorId: additionalAdmins[0]!.id, actorName: additionalAdmins[0]!.name, createdAt: timestampOn(offsetCairoDate(adminToday, -1), 11) },
+      { id: 'subscription-event-demo-2', subscriptionId: subscriptions[3]!.id, customerId: subscriptions[3]!.customerId, type: 'extended', packageId: subscriptions[3]!.packageId, actorId: additionalAdmins[1]!.id, actorName: additionalAdmins[1]!.name, createdAt: timestampOn(offsetCairoDate(adminToday, -2), 12) },
+    ],
     sessionTokens: new Map(),
     counters: { manifest: manifestNumbers, order: { [year]: orders.length }, pickup: pickupNumbers },
   };

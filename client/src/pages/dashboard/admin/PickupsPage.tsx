@@ -34,6 +34,7 @@ function serializeState(state: AdminPickupListState): string {
   if (state.date) params.set('date', state.date);
   if (state.packageCode) params.set('package', state.packageCode);
   if (state.overdue) params.set('overdue', 'true');
+  if (state.on) params.set('on', state.on);
   if (state.page > 1) params.set('page', String(state.page));
   return params.toString();
 }
@@ -128,6 +129,8 @@ export function AdminPickupsPage() {
 
   const update = (next: Partial<AdminPickupListState>) => {
     const updated = { ...state, ...next };
+    if (next.date) updated.on = '';
+    if (next.on) updated.date = '';
     setSearchParams(serializeState(updated), { replace: true });
   };
   const customerMap = useMemo(() => new Map((customersQuery.data ?? []).map((customer) => [customer.id, customer])), [customersQuery.data]);
@@ -142,7 +145,7 @@ export function AdminPickupsPage() {
   const retry = () => { void Promise.all([pickupsQuery.refetch(), customersQuery.refetch(), plansQuery.refetch()]); };
   const isLoading = pickupsQuery.isLoading || customersQuery.isLoading || plansQuery.isLoading;
   const isError = pickupsQuery.isError || customersQuery.isError || plansQuery.isError;
-  const activeFilters = state.tab !== 'requested' || Boolean(state.query || state.date || state.packageCode || state.overdue);
+  const activeFilters = state.tab !== 'requested' || Boolean(state.query || state.date || state.on || state.packageCode || state.overdue);
   const handlePickupAction = (pickup: Pickup, action: PickupMenuAction) => {
     if (action === 'record') setCollectingPickup(pickup);
     else setActionDialog({ pickup, action });
@@ -186,7 +189,7 @@ export function AdminPickupsPage() {
       <FilterControls state={state} update={update} suffix="mobile" onApply={() => setFilterSheetOpen(false)} />
     </Drawer>
   </div>;
-  const statLink = (tab: AdminPickupListState['tab'], extra: Partial<AdminPickupListState> = {}) => `/admin/pickups?${serializeState({ tab, query: '', date: '', packageCode: '', overdue: false, page: 1, ...extra })}`;
+  const statLink = (tab: AdminPickupListState['tab'], extra: Partial<AdminPickupListState> = {}) => `/admin/pickups?${serializeState({ tab, query: '', date: '', on: '', packageCode: '', overdue: false, page: 1, ...extra })}`;
 
   return <div className="grid min-w-0 gap-5 sm:gap-6">
     <PageHeader title={t('adminPickupsTitle')} subtitle={t('adminPickupsSubtitle')} showTitle={false} />

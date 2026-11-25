@@ -9,6 +9,7 @@ import {
   ROLES,
   INQUIRY_TYPES,
   SUBSCRIPTION_STATUSES,
+  SUBSCRIPTION_EVENT_TYPES,
   WASTE_TYPES,
 } from '../constants/index.js';
 
@@ -98,6 +99,20 @@ export const subscriptionSchema = z.object({
 }).strict();
 export type Subscription = z.infer<typeof subscriptionSchema>;
 export const subscriptionArraySchema = z.array(subscriptionSchema);
+
+/** Admin-only audit entry for a subscription lifecycle operation. */
+export const subscriptionEventSchema = z.object({
+  id: idSchema,
+  subscriptionId: idSchema,
+  customerId: idSchema,
+  type: z.enum(SUBSCRIPTION_EVENT_TYPES),
+  packageId: idSchema,
+  actorId: idSchema,
+  actorName: z.string().trim().min(1),
+  createdAt: isoDateTimeSchema,
+}).strict();
+export type SubscriptionEvent = z.infer<typeof subscriptionEventSchema>;
+export const subscriptionEventArraySchema = z.array(subscriptionEventSchema);
 
 export const pickupItemSchema = z.object({
   id: idSchema,
@@ -231,6 +246,7 @@ export const orderStatusHistorySchema = z.object({
   from: orderStatusSchema.nullable(),
   to: orderStatusSchema,
   actor: pickupActorSchema,
+  actorName: z.string().trim().min(1),
   note: z.string().nullable(),
   timestamp: isoDateTimeSchema,
 }).strict();
@@ -261,9 +277,15 @@ export const inquirySchema = z.object({
   message: z.string().trim().min(1).max(5000),
   status: z.enum(['new', 'handled']),
   handledBy: idSchema.nullable(),
+  handledAt: isoDateTimeSchema.nullable().optional(),
+  handledByName: z.string().trim().min(1).nullable().optional(),
   createdAt: isoDateTimeSchema,
   updatedAt: isoDateTimeSchema,
-}).strict();
+}).strict().superRefine((inquiry, context) => {
+  if (inquiry.status === 'handled' && (!inquiry.handledAt || !inquiry.handledByName)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, message: 'Handled inquiries require their handler and handled timestamp.', path: ['handledAt'] });
+  }
+});
 export type Inquiry = z.infer<typeof inquirySchema>;
 export const inquiryArraySchema = z.array(inquirySchema);
 
@@ -399,11 +421,39 @@ export const adminPackagePatchInputSchema = packageSchema.omit({ id: true }).par
 export const inquiryStatusInputSchema = z.object({ status: z.enum(['new', 'handled']) }).strict();
 export const schedulePickupInputSchema = z.object({ scheduledDate: z.string().optional(), note: z.string().max(1000).optional() }).strict();
 export const logoutResponseSchema = z.object({ ok: z.literal(true) }).strict();
+const adminOverviewQueueSchema = <T extends z.ZodTypeAny>(row: T) => z.object({
+  total: z.number().int().nonnegative(),
+  rows: z.array(row).max(5),
+}).strict();
+
 export const adminOverviewSchema = z.object({
-  customers: z.number().int().nonnegative(),
-  activeSubscriptions: z.number().int().nonnegative(),
-  pickups: z.number().int().nonnegative(),
-  placedOrders: z.number().int().nonnegative(),
-  openInquiries: z.number().int().nonnegative(),
+  date: dateOnlySchema,
+  updatedAt: isoDateTimeSchema,
+  settings: z.object({ lowStockThreshold: z.number().int().nonnegative(), renewalWindowDays: z.number().int().nonnegative() }).strict(),
+  counts: z.object({
+    pickupsToday: z.number().int().nonnegative(), collectedToday: z.number().int().nonnegative(), leftToday: z.number().int().nonnegative(),
+    awaitingConfirmation: z.number().int().nonnegative(), activeSubscriptions: z.number().int().nonnegative(), pendingActivation: z.number().int().nonnegative(),
+    lowStock: z.number().int().nonnegative(), outOfStock: z.number().int().nonnegative(), renewalsDue: z.number().int().nonnegative(),
+  }).strict(),
+  weekDays: z.array(z.object({ date: dateOnlySchema, count: z.number().int().nonnegative(), isToday: z.boolean() }).strict()).length(7),
+  queues: z.object({
+    requestedPickups: adminOverviewQueueSchema(z.object({ pickupId: idSchema, number: z.string().regex(/^PU-\d{4}-\d{4}$/), customerId: idSchema, facilityName: z.string(), date: dateOnlySchema, estimatedKg: z.number().finite().nonnegative(), packageId: idSchema, pickup: pickupSchema }).strict()),
+    pendingSubscriptions: adminOverviewQueueSchema(z.object({ subscriptionId: idSchema, customerId: idSchema, facilityName: z.string(), packageId: idSchema, packageName: z.string(), requestedAt: isoDateTimeSchema, subscription: subscriptionSchema, customer: customerSchema }).strict()),
+    newInquiries: adminOverviewQueueSchema(z.object({ inquiryId: idSchema, type: z.enum(INQUIRY_TYPES).optional(), senderName: z.string(), facilityName: z.string().nullable(), customerId: idSchema.nullable(), message: z.string().max(140), createdAt: isoDateTimeSchema }).strict()),
+    openOrders: adminOverviewQueueSchema(z.object({ orderId: idSchema, number: z.string().regex(/^ORD-\d{4}-\d{4}$/), customerId: idSchema, facilityName: z.string(), totalPiasters: moneyPiastersSchema, createdAt: isoDateTimeSchema }).strict()),
+  }).strict(),
+  quietDay: z.boolean(),
+  recentActivity: z.array(z.object({
+    id: idSchema,
+    type: z.enum(['pickup_confirmed', 'pickup_collected', 'pickup_missed', 'pickup_cancelled', 'pickup_rescheduled', 'order_confirmed', 'order_delivered', 'order_cancelled', 'subscription_activated', 'subscription_extended', 'subscription_package_changed', 'subscription_cancelled', 'subscription_expired', 'subscription_reactivated', 'inquiry_handled']),
+    customerId: idSchema.nullable(),
+    facilityName: z.string().nullable(),
+    actorName: z.string().trim().min(1),
+    createdAt: isoDateTimeSchema,
+    pickupId: idSchema.optional(), pickupNumber: z.string().regex(/^PU-\d{4}-\d{4}$/).optional(),
+    manifestNumber: z.string().regex(/^MW-\d{4}-\d{6}$/).optional(), actualKg: z.number().finite().nonnegative().optional(), date: dateOnlySchema.optional(),
+    orderId: idSchema.optional(), orderNumber: z.string().regex(/^ORD-\d{4}-\d{4}$/).optional(),
+    subscriptionId: idSchema.optional(), packageName: z.string().optional(), inquiryType: z.enum(INQUIRY_TYPES).optional(),
+  }).strict()).max(8),
 }).strict();
 export type AdminOverview = z.infer<typeof adminOverviewSchema>;

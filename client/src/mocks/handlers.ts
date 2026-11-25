@@ -11,6 +11,8 @@ import {
   adminSubscriptionExpireInputSchema,
   adminSubscriptionExtendInputSchema,
   actorFor,
+  buildAdminOverview,
+  deriveQuietAdminOverviewData,
   adminOverviewSchema,
   adminOrderStatusInputSchema,
   adminPackagePatchInputSchema,
@@ -457,7 +459,7 @@ export const handlers = [
       id: orderId, number: `ORD-${year}-${String(orderCounter + 1).padStart(4, '0')}`, code: `OR-${year}-${String(orderCounter + 1).padStart(6, '0')}`,
       customerId: getOrderOwner(user), items: orderItems, totalPiasters, status: 'placed',
       shippingAddress: input.shippingAddress, city: input.city,
-      statusHistory: [{ id: newId('order-history'), orderId, from: null, to: 'placed', actor: { id: user.id, role: user.role }, note: null, timestamp: now }],
+      statusHistory: [{ id: newId('order-history'), orderId, from: null, to: 'placed', actor: { id: user.id, role: user.role }, actorName: user.name, note: null, timestamp: now }],
       createdAt: now, updatedAt: now,
     });
     mockDb.orders.push(order);
@@ -468,13 +470,14 @@ export const handlers = [
   http.get('/api/admin/overview', async ({ request }) => {
     const user = await authorize(request, ['admin']);
     if (isResponse(user)) return user;
-    return ok(adminOverviewSchema, {
-      customers: mockDb.customers.length,
-      activeSubscriptions: mockDb.subscriptions.filter(({ status }) => status === 'active').length,
-      pickups: mockDb.pickups.length,
-      placedOrders: mockDb.orders.filter(({ status }) => status === 'placed').length,
-      openInquiries: mockDb.inquiries.filter(({ status }) => status === 'new').length,
-    });
+    const seed = {
+      customers: mockDb.customers, subscriptions: mockDb.subscriptions, packages: mockDb.packages,
+      pickups: mockDb.pickups, products: mockDb.products, orders: mockDb.orders,
+      inquiries: mockDb.inquiries, subscriptionEvents: mockDb.subscriptionEvents, manifests: mockDb.manifests,
+    };
+    const scenario = new URL(request.url).searchParams.get('scenario');
+    const data = import.meta.env.DEV && scenario === 'quiet' ? deriveQuietAdminOverviewData(seed) : seed;
+    return ok(adminOverviewSchema, buildAdminOverview(data));
   }),
 
   http.get('/api/admin/customers', async ({ request }) => {
@@ -539,7 +542,8 @@ export const handlers = [
     const customer = mockDb.customers.find(({ id }) => id === params.id);
     if (!customer) return fail('NOT_FOUND', 'Customer was not found.', 404);
     const current = getSubscriptionForCustomer(customer.id);
-    const result = current ? activateSubscription(current.id, 'admin', input) : assignSubscription(customer.id, 'admin', input);
+    const actor = { id: user.id, name: user.name };
+    const result = current ? activateSubscription(current.id, 'admin', input, actor) : assignSubscription(customer.id, 'admin', input, actor);
     if (result.error) return fail(result.error, result.error === 'NOT_FOUND' ? 'Subscription plan was not found.' : 'This subscription cannot be activated from its current status.', result.error === 'NOT_FOUND' ? 404 : 409);
     return ok(subscriptionSchema, result.subscription);
   }),
@@ -553,7 +557,7 @@ export const handlers = [
     if (!customer) return fail('NOT_FOUND', 'Customer was not found.', 404);
     const current = getSubscriptionForCustomer(customer.id);
     if (!current) return fail('NOT_FOUND', 'Subscription was not found.', 404);
-    const result = expireSubscription(current.id, 'admin');
+    const result = expireSubscription(current.id, 'admin', { id: user.id, name: user.name });
     if (result.error) return fail(result.error, 'Only an active subscription can be expired.', result.error === 'NOT_FOUND' ? 404 : 409);
     return ok(subscriptionSchema, result.subscription);
   }),
@@ -567,7 +571,7 @@ export const handlers = [
     if (!customer) return fail('NOT_FOUND', 'Customer was not found.', 404);
     const current = getSubscriptionForCustomer(customer.id);
     if (!current) return fail('NOT_FOUND', 'Subscription was not found.', 404);
-    const result = extendSubscription(current.id, 'admin', input);
+    const result = extendSubscription(current.id, 'admin', input, { id: user.id, name: user.name });
     if (result.error) return fail(result.error, 'Only an active or expired subscription can be extended.', result.error === 'NOT_FOUND' ? 404 : 409);
     return ok(subscriptionSchema, result.subscription);
   }),
@@ -581,7 +585,7 @@ export const handlers = [
     if (!customer) return fail('NOT_FOUND', 'Customer was not found.', 404);
     const current = getSubscriptionForCustomer(customer.id);
     if (!current) return fail('NOT_FOUND', 'Subscription was not found.', 404);
-    const result = changeSubscriptionPackage(current.id, 'admin', input.packageId);
+    const result = changeSubscriptionPackage(current.id, 'admin', input.packageId, { id: user.id, name: user.name });
     if (result.error) return fail(result.error, 'The subscription or selected plan was not found.', 404);
     return ok(subscriptionSchema, result.subscription);
   }),
@@ -595,7 +599,7 @@ export const handlers = [
     if (!customer) return fail('NOT_FOUND', 'Customer was not found.', 404);
     const current = getSubscriptionForCustomer(customer.id);
     if (!current) return fail('NOT_FOUND', 'Subscription was not found.', 404);
-    const result = cancelSubscription(current.id, 'admin', input.reason);
+    const result = cancelSubscription(current.id, 'admin', input.reason, { id: user.id, name: user.name });
     if (result.error) return fail(result.error, 'Only pending or active subscriptions can be cancelled.', result.error === 'NOT_FOUND' ? 404 : 409);
     return ok(subscriptionSchema, result.subscription);
   }),
@@ -751,7 +755,7 @@ export const handlers = [
     if (!order) return fail('NOT_FOUND', 'Order was not found.', 404);
     if (!orderStatusAllowed(order.status, input.status)) return fail('INVALID_TRANSITION', `Order cannot transition from ${order.status} to ${input.status}.`, 409);
     const now = new Date().toISOString();
-    const updated = orderSchema.parse({ ...order, status: input.status, updatedAt: now, statusHistory: [...order.statusHistory, { id: newId('order-history'), orderId: order.id, from: order.status, to: input.status, actor: { id: user.id, role: user.role }, note: input.note ?? null, timestamp: now }] });
+    const updated = orderSchema.parse({ ...order, status: input.status, updatedAt: now, statusHistory: [...order.statusHistory, { id: newId('order-history'), orderId: order.id, from: order.status, to: input.status, actor: { id: user.id, role: user.role }, actorName: user.name, note: input.note ?? null, timestamp: now }] });
     if (input.status === 'cancelled') {
       order.items.forEach((item) => {
         const index = mockDb.products.findIndex(({ id }) => id === item.productId);
@@ -818,7 +822,11 @@ export const handlers = [
     if (isResponse(input)) return input;
     const inquiry = mockDb.inquiries.find(({ id }) => id === params.id);
     if (!inquiry) return fail('NOT_FOUND', 'Inquiry was not found.', 404);
-    const updated = inquirySchema.parse({ ...inquiry, status: input.status, handledBy: input.status === 'handled' ? user.id : null, updatedAt: new Date().toISOString() });
+    const updatedAt = new Date().toISOString();
+    const updated = inquirySchema.parse({
+      ...inquiry, status: input.status, handledBy: input.status === 'handled' ? user.id : null,
+      handledAt: input.status === 'handled' ? updatedAt : null, handledByName: input.status === 'handled' ? user.name : null, updatedAt,
+    });
     mockDb.inquiries[mockDb.inquiries.findIndex(({ id }) => id === inquiry.id)] = updated;
     return ok(inquirySchema, updated);
   }),
