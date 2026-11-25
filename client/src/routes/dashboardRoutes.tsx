@@ -17,6 +17,8 @@ export interface CustomerDashboardPages {
 }
 
 export interface AdminDashboardPages {
+  customers?: ReactNode;
+  customerDetail?: ReactNode;
   pickups?: ReactNode;
   pickupDetail?: ReactNode;
   pickupManifests?: ReactNode;
@@ -32,7 +34,8 @@ export function createDashboardChildRoutes(role: UserRole, page: ReactNode, cust
     .filter(({ to }) => homeSegment !== null || to !== home.to)
     .map(({ to, label }) => ({
       path: to.slice(root.length + 1),
-      element: role === 'admin' && label === 'navPickups' ? adminPages.pickups ?? page
+      element: role === 'admin' && label === 'adminCustomers' ? adminPages.customers ?? page
+        : role === 'admin' && label === 'navPickups' ? adminPages.pickups ?? page
         : role !== 'customer' ? page
           : label === 'navSubscription' ? customerPages.subscription ?? page
           : label === 'navPickups' ? customerPages.pickups ?? page
@@ -49,6 +52,7 @@ export function createDashboardChildRoutes(role: UserRole, page: ReactNode, cust
     ...(role === 'customer' ? [{ path: 'pickups/:pickupId', element: customerPages.pickupDetail ?? page }] : []),
     ...(role === 'customer' ? [{ path: 'orders/:id', element: customerPages.orderDetail ?? page }] : []),
     ...(role === 'admin' ? [{ path: 'pickups/manifests', element: adminPages.pickupManifests ?? page, children: [{ path: ':number', element: adminPages.pickupManifestModal ?? page }] }] : []),
+    ...(role === 'admin' ? [{ path: 'customers/:id', element: adminPages.customerDetail ?? page }] : []),
     ...(role === 'admin' ? [{ path: 'pickups/:pickupId', element: adminPages.pickupDetail ?? page }] : []),
     ...(role === 'customer' ? [{ path: 'billing', element: <Navigate to={`${root}/subscription`} replace /> }] : []),
     ...(role === 'customer' ? [{ path: 'dashboard', element: <Navigate to={root} replace /> }] : []),

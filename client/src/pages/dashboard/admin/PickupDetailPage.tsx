@@ -7,12 +7,12 @@ import { formatMoneyPiasters, egpToPiasters } from '@medwaste/shared';
 import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { useToast } from '../../../components/ui/Toast';
-import { Card, CardHeading, DashboardSkeleton, ErrorState, PageHeader, PickupDayDots, ResponsiveTable, StatusBadge, StreamChip, Timeline, UsageMeter } from '../../../components/dashboard';
+import { Card, CardHeading, DashboardSkeleton, ErrorState, InternalNotes, PageHeader, PickupDayDots, ResponsiveTable, StatusBadge, StreamChip, Timeline, UsageMeter } from '../../../components/dashboard';
 import { useAdminCustomer, useAdminCustomerSubscription, useAdminManifests, useAdminPickup, useAdminPickupNotes, useAdminPickups, useCreateAdminPickupNote } from '../../../hooks/useAdminPickups';
 import { usePlans } from '../../../hooks/useCustomerData';
 import { buildPickupTimeline } from '../../../lib/customer/pickups';
 import { estimatedOverage, usageForPeriod } from '../../../lib/customer/logic';
-import { formatCustomerDate, formatCustomerTimestamp, formatKg } from '../../../lib/customer/format';
+import { formatCustomerDate, formatKg } from '../../../lib/customer/format';
 import { todayInCairo } from '../../../lib/admin/pickups';
 import { t, type TranslationKey } from '../../../lib/i18n';
 import { PickupActionDialog, type PickupDialogAction } from './PickupActionDialog';
@@ -178,10 +178,10 @@ export function AdminPickupDetailPage() {
           <div className="grid justify-items-start gap-1"><Button type="button" variant="outline" disabled>{t('adminPickupDownloadPdf')}</Button><span className="text-xs text-slate-500">{t('adminPickupManifestComingSoon')}</span></div>
         </Card>}
 
-        <Card className="grid gap-4"><CardHeading level={2} title={t('adminPickupInternalNotes')} />
-          {notesQuery.data.length ? <ol className="grid gap-3">{notesQuery.data.map((note) => <li key={note.id} className="grid gap-1 border-b border-mist-100 pb-3 last:border-0 last:pb-0"><p className="whitespace-pre-wrap text-sm leading-6 text-ink-900">{note.text}</p><p className="font-mono text-[10px] text-slate-500">{note.authorName} · {formatCustomerTimestamp(note.createdAt)}</p></li>)}</ol> : <p className="text-sm text-slate-500">{t('adminPickupNoInternalNotes')}</p>}
-          <form onSubmit={(event) => void saveNote(event)} className="grid gap-2 border-t border-mist-100 pt-4"><label htmlFor="admin-pickup-internal-note" className="text-sm font-semibold text-ink-900">{t('adminPickupAddInternalNote')}</label><textarea id="admin-pickup-internal-note" value={noteText} onChange={(event) => { setNoteText(event.target.value); setNoteError(''); }} maxLength={1000} rows={4} placeholder={t('adminPickupInternalNotePlaceholder')} aria-invalid={Boolean(noteError) || undefined} aria-describedby={noteError ? 'admin-pickup-note-error' : undefined} className="w-full rounded-xl border border-mist-100 px-3 py-2 text-sm text-ink-900 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500" /><p className="text-right font-mono text-[10px] text-slate-500">{noteText.length} / 1000</p>{noteError && <p id="admin-pickup-note-error" role="alert" className="text-sm text-status-missed">{noteError}</p>}<Button type="submit" disabled={!noteText.trim() || noteMutation.isPending} loading={noteMutation.isPending}>{t('adminPickupSaveNote')}</Button></form>
-        </Card>
+        <InternalNotes notes={notesQuery.data ?? []} loading={notesQuery.isLoading} error={notesQuery.isError} pending={noteMutation.isPending} value={noteText} noteError={noteError} onValueChange={(value) => { setNoteText(value); setNoteError(''); }} onSubmit={(event) => void saveNote(event)} onRetry={() => { void notesQuery.refetch(); }} labels={{
+          title: t('adminPickupInternalNotes'), loading: t('adminCustomerNotesLoading'), loadError: t('adminCustomerNotesLoadError'), tryAgain: t('adminManifestTryAgain'), empty: t('adminPickupNoInternalNotes'),
+          addLabel: t('adminPickupAddInternalNote'), placeholder: t('adminPickupInternalNotePlaceholder'), save: t('adminPickupSaveNote'), saving: t('adminCustomerNotesSaving'), required: t('adminPickupNoteRequired'), saveError: t('adminPickupNoteFailed'), savedLength: (current) => t('adminCustomerNotesLength').replace('{count}', String(current)),
+        }} />
       </div>
     </div>
     {action && <PickupActionDialog key={`${pickup.id}-${action}`} pickup={pickup} action={action} facilityName={customer.facilityName} packageInfo={plan} onOpenChange={(open) => { if (!open) setAction(null); }} onSuccess={() => setAction(null)} />}

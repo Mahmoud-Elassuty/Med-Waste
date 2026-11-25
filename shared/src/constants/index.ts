@@ -16,6 +16,10 @@ export type Slot = (typeof SLOTS)[number];
 
 export const SUBSCRIPTION_STATUSES = ['pending', 'active', 'expired', 'cancelled'] as const;
 export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
+export const RENEWAL_WINDOW_DAYS = 7;
+
+export const INQUIRY_TYPES = ['contact', 'plan_change', 'renewal'] as const;
+export type InquiryType = (typeof INQUIRY_TYPES)[number];
 
 export const ORDER_STATUSES = ['placed', 'confirmed', 'delivered', 'cancelled'] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];

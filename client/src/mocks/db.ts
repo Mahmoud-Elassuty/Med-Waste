@@ -2,6 +2,7 @@ import {
   egpToPiasters,
   nextManifestNumber,
   type Customer,
+  type CustomerNote,
   type Inquiry,
   type Manifest,
   type Order,
@@ -21,8 +22,8 @@ import { todayInCairo } from '../lib/admin/pickups';
 
 const now = new Date();
 const seededAt = now.toISOString();
-const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-const todayString = today.toISOString().slice(0, 10);
+const todayString = todayInCairo(now);
+const today = new Date(`${todayString}T00:00:00.000Z`);
 const demoPassword = 'DemoCustomer123!';
 export const DEMO_ADMIN_EMAIL = 'admin@medwaste.test';
 export const DEMO_ADMIN_PASSWORD = 'DemoAdmin123!';
@@ -33,6 +34,7 @@ export interface MockDatabase {
   users: User[];
   credentials: Map<string, MockCredential>;
   customers: Customer[];
+  customerNotes: CustomerNote[];
   packages: Package[];
   subscriptions: Subscription[];
   pickups: Pickup[];
@@ -72,7 +74,8 @@ function weekdayDate(weekday: number, direction: 'past' | 'future', weeks = 0): 
 }
 
 function monthStart(value: Date, monthOffset = 0): string {
-  return dateOnly(new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth() + monthOffset, 1)));
+  const [year, month] = todayInCairo(value).split('-').map(Number);
+  return dateOnly(new Date(Date.UTC(year!, month! - 1 + monthOffset, 1)));
 }
 
 function timestampOn(date: string, hours: number): string {
@@ -209,11 +212,12 @@ function seedDatabase(): MockDatabase {
     credentials.set(user.email, { userId, password: demoPassword });
     if (status) {
       const currentPeriodStart = status === 'active' ? monthStart(now) : monthStart(now, -1);
-      const currentPeriodEnd = status === 'active' ? monthStart(now, 1) : monthStart(now);
+      const currentPeriodEnd = status === 'active' ? monthStart(now, 2) : monthStart(now);
       subscriptions.push({
         id: `subscription-demo-${index + 1}`, customerId, packageId: pkg.code, status,
         currentPeriodStart: status === 'pending' ? null : timestampOn(currentPeriodStart, 0),
         currentPeriodEnd: status === 'pending' ? null : timestampOn(currentPeriodEnd, 0),
+        requestedAt: status === 'pending' ? seededAt : null,
         createdAt: seededAt, updatedAt: seededAt,
       });
     }
@@ -250,13 +254,82 @@ function seedDatabase(): MockDatabase {
     credentials.set(email, { userId, password: demoPassword });
     customerPlanCodes.push(adminDemoPlan[index]!);
     const currentPeriodStart = status === 'active' ? monthStart(now) : monthStart(now, -1);
-    const currentPeriodEnd = status === 'active' ? monthStart(now, 1) : monthStart(now);
+    const currentPeriodEnd = status === 'active' ? monthStart(now, 2) : monthStart(now);
     subscriptions.push({
       id: `subscription-admin-demo-${index + 1}`, customerId, packageId: pkg.code, status,
       currentPeriodStart: status === 'pending' ? null : timestampOn(currentPeriodStart, 0),
       currentPeriodEnd: status === 'pending' ? null : timestampOn(currentPeriodEnd, 0),
+      requestedAt: status === 'pending' ? seededAt : null,
       createdAt: seededAt, updatedAt: seededAt,
     });
+  });
+
+  const additionalAdminCustomerSeeds: Array<{
+    facilityName: string; contactName: string; city: string; packageCode: Package['code'];
+    status: Subscription['status'] | null; renewalOffset?: number; expiredYesterday?: boolean; overLimit?: boolean;
+  }> = [
+    { facilityName: 'Alexandria Family Clinic', contactName: 'Dalia Hassan', city: 'Alexandria', packageCode: 'basic', status: 'active', renewalOffset: 0, overLimit: true },
+    { facilityName: 'Mansoura Diagnostic Center', contactName: 'Tarek Emad', city: 'Mansoura', packageCode: 'standard', status: 'active', renewalOffset: 3 },
+    { facilityName: 'Tanta Medical Laboratory', contactName: 'Rana Fawzy', city: 'Tanta', packageCode: 'premium', status: 'active', renewalOffset: 7 },
+    { facilityName: 'Nasr City Care Center', contactName: 'Mina Adel', city: 'Cairo', packageCode: 'standard', status: 'active' },
+    { facilityName: 'Faisal Diagnostic Clinic', contactName: 'Hala Mostafa', city: 'Giza', packageCode: 'basic', status: 'active' },
+    { facilityName: 'Smouha Medical Office', contactName: 'Omar Nabil', city: 'Alexandria', packageCode: 'standard', status: 'active' },
+    { facilityName: 'Mansoura Family Practice', contactName: 'Nour Samir', city: 'Mansoura', packageCode: 'basic', status: 'expired', expiredYesterday: true },
+    { facilityName: 'Tanta Care Clinic', contactName: 'Yasmin Galal', city: 'Tanta', packageCode: 'premium', status: 'expired' },
+    { facilityName: 'Dokki Medical Lab', contactName: 'Karim Saad', city: 'Giza', packageCode: 'standard', status: 'cancelled' },
+    { facilityName: 'Heliopolis Health Center', contactName: 'Mariam Zaki', city: 'Cairo', packageCode: 'basic', status: null },
+    { facilityName: 'Alexandria Pathology Center', contactName: 'Hany Wael', city: 'Alexandria', packageCode: 'premium', status: 'active' },
+    { facilityName: 'Tanta Diagnostics', contactName: 'Salma Ashraf', city: 'Tanta', packageCode: 'standard', status: 'expired' },
+    { facilityName: 'Giza Community Health', contactName: 'Amr Fathy', city: 'Giza', packageCode: 'basic', status: 'active' },
+    { facilityName: 'Mansoura Surgical Clinic', contactName: 'Laila Mostafa', city: 'Mansoura', packageCode: 'premium', status: 'cancelled' },
+    { facilityName: 'New Cairo Family Center', contactName: 'Bassem Omar', city: 'Cairo', packageCode: 'standard', status: null },
+    { facilityName: 'Agouza Specialist Clinic', contactName: 'Farida Hossam', city: 'Giza', packageCode: 'basic', status: 'active' },
+    { facilityName: 'Alexandria West Laboratory', contactName: 'Nader Said', city: 'Alexandria', packageCode: 'premium', status: 'expired' },
+    { facilityName: 'Tanta Community Clinic', contactName: 'Maha Ibrahim', city: 'Tanta', packageCode: 'standard', status: 'active' },
+    { facilityName: 'Mansoura Care Hospital', contactName: 'Youssef Rami', city: 'Mansoura', packageCode: 'basic', status: 'active' },
+    { facilityName: 'Maadi Diagnostic Office', contactName: 'Heba Tamer', city: 'Cairo', packageCode: 'premium', status: null },
+    { facilityName: 'Giza West Family Clinic', contactName: 'Maged Adel', city: 'Giza', packageCode: 'standard', status: 'expired' },
+    { facilityName: 'Alexandria Harbor Clinic', contactName: 'Nahla Farid', city: 'Alexandria', packageCode: 'basic', status: 'active' },
+    { facilityName: 'Tanta Health Services', contactName: 'Ramy Kamel', city: 'Tanta', packageCode: 'premium', status: 'cancelled' },
+    { facilityName: 'Mansoura Diagnostic Lab', contactName: 'Aya Mahmoud', city: 'Mansoura', packageCode: 'standard', status: null },
+  ];
+
+  additionalAdminCustomerSeeds.forEach((seed, index) => {
+    const serial = index + 1;
+    const customerId = `customer-admin-extra-${String(serial).padStart(2, '0')}`;
+    const userId = `user-admin-extra-${String(serial).padStart(2, '0')}`;
+    const email = `admin.customer${serial}@example.com`;
+    const phone = `+2012${String(300000000 + serial).padStart(9, '0')}`;
+    const joinedAt = timestampOn(offsetCairoDate(adminToday, -(45 + serial * 4)), 9);
+    const customer: Customer = {
+      id: customerId, userId, facilityName: seed.facilityName, contactName: seed.contactName, email, phone,
+      address: `${20 + serial} Health Services Street`, city: seed.city,
+      lastSignInAt: serial % 3 === 0 ? timestampOn(offsetCairoDate(adminToday, -1), 9) : null,
+      createdAt: joinedAt, updatedAt: joinedAt,
+    };
+    const user: User = {
+      id: userId, name: seed.contactName, email, phone, role: 'customer', customerId,
+      lastSignInAt: customer.lastSignInAt ?? null, createdAt: joinedAt, updatedAt: joinedAt,
+    };
+    const pkg = packageContent.find(({ code }) => code === seed.packageCode)!;
+    customers.push(customer);
+    users.push(user);
+    credentials.set(email, { userId, password: demoPassword });
+    customerPlanCodes.push(seed.packageCode);
+    if (seed.status) {
+      const currentPeriodStart = seed.status === 'active' ? (seed.overLimit ? monthStart(now, -1) : monthStart(now)) : monthStart(now, -1);
+      const endDate = seed.status === 'active'
+        ? seed.renewalOffset === undefined ? monthStart(now, 2) : offsetCairoDate(adminToday, seed.renewalOffset)
+        : seed.expiredYesterday ? offsetCairoDate(adminToday, -1) : seed.status === 'expired' ? monthStart(now, -1) : monthStart(now);
+      subscriptions.push({
+        id: `subscription-admin-extra-${String(serial).padStart(2, '0')}`, customerId, packageId: pkg.code, status: seed.status,
+        currentPeriodStart: seed.status === 'pending' ? null : timestampOn(currentPeriodStart, 0),
+        currentPeriodEnd: seed.status === 'pending' ? null : timestampOn(endDate, 0),
+        requestedAt: seed.status === 'pending' ? joinedAt : null,
+        cancelReason: null,
+        createdAt: joinedAt, updatedAt: joinedAt,
+      });
+    }
   });
 
   const packages: Package[] = packageContent.map((pkg) => ({
@@ -314,6 +387,12 @@ function seedDatabase(): MockDatabase {
     { customer: 5, status: 'scheduled', date: weekdayDate(0, 'past', 1), items: [{ wasteType: 'sharps', estimatedKg: 4 }], rescheduled: true },
   ];
   pickupSeeds.push(...makeAdminDemoPickupSeeds(adminToday, customerSeed.length));
+  const overLimitCustomerIndex = customerSeed.length + adminDemoCustomerSeed.length;
+  pickupSeeds.push(
+    { customer: overLimitCustomerIndex, status: 'completed', date: offsetCairoDate(adminToday, -3), cairoDate: true, items: [{ wasteType: 'infectious', estimatedKg: 40, actualKg: 40 }] },
+    { customer: overLimitCustomerIndex, status: 'completed', date: offsetCairoDate(adminToday, -2), cairoDate: true, items: [{ wasteType: 'sharps', estimatedKg: 40, actualKg: 40 }] },
+    { customer: overLimitCustomerIndex, status: 'completed', date: offsetCairoDate(adminToday, -1), cairoDate: true, items: [{ wasteType: 'general', estimatedKg: 32, actualKg: 32 }] },
+  );
 
   const pickupNumbers: Record<number, number> = {};
   const manifestNumbers: Record<number, number> = {};
@@ -401,8 +480,15 @@ function seedDatabase(): MockDatabase {
   };
   const orders = [firstOrder, secondOrder, thirdOrder];
   const inquiries: Inquiry[] = [
-    { id: 'inquiry-demo-1', name: 'Nadia Ibrahim', facility: 'Nasr City Clinic', email: 'nadia@placeholder.test', message: 'Please send information about weekly pickup service.', status: 'new', handledBy: null, createdAt: seededAt, updatedAt: seededAt },
-    { id: 'inquiry-demo-2', name: 'Hossam Youssef', facility: 'Giza Medical Lab', email: 'hossam@placeholder.test', message: 'We would like a product catalog for our laboratory.', status: 'handled', handledBy: admin.id, createdAt: seededAt, updatedAt: seededAt },
+    { id: 'inquiry-demo-1', name: 'Nadia Ibrahim', facility: 'Nasr City Clinic', email: 'nadia@placeholder.test', subject: 'Pickup service information', type: 'contact', message: 'Please send information about weekly pickup service.', status: 'new', handledBy: null, createdAt: seededAt, updatedAt: seededAt },
+    { id: 'inquiry-demo-2', name: 'Hossam Youssef', facility: 'Giza Medical Lab', email: 'hossam@placeholder.test', subject: 'Product catalog', type: 'contact', message: 'We would like a product catalog for our laboratory.', status: 'handled', handledBy: admin.id, createdAt: seededAt, updatedAt: seededAt },
+    { id: 'inquiry-demo-3', name: customers[0]!.contactName, facility: customers[0]!.facilityName, email: customers[0]!.email.toUpperCase(), subject: 'Plan change request', type: 'plan_change', message: 'Please review a request to change the current plan.', status: 'new', handledBy: null, createdAt: timestampOn(adminToday, 10), updatedAt: timestampOn(adminToday, 10) },
+    { id: 'inquiry-demo-4', name: customers[1]!.contactName, facility: customers[1]!.facilityName, email: customers[1]!.email, subject: 'Renewal request', type: 'renewal', message: 'Please review a renewal request for the current plan.', status: 'handled', handledBy: admin.id, createdAt: timestampOn(offsetCairoDate(adminToday, -2), 10), updatedAt: seededAt },
+  ];
+
+  const customerNotes: CustomerNote[] = [
+    { id: 'customer-note-demo-1', customerId: customers[0]!.id, text: 'Prefers updates by email before pickup dates are confirmed.', authorId: admin.id, authorName: admin.name, createdAt: timestampOn(adminToday, 9) },
+    { id: 'customer-note-demo-2', customerId: customers[overLimitCustomerIndex]!.id, text: 'Confirm the facility collection address before the next request.', authorId: admin.id, authorName: admin.name, createdAt: timestampOn(adminToday, 10) },
   ];
 
   const pickupNotes: PickupNote[] = [
@@ -411,7 +497,7 @@ function seedDatabase(): MockDatabase {
   ];
 
   return {
-    users, credentials, customers, packages, subscriptions, pickups, pickupNotes, manifests, products, orders, inquiries,
+    users, credentials, customers, customerNotes, packages, subscriptions, pickups, pickupNotes, manifests, products, orders, inquiries,
     sessionTokens: new Map(),
     counters: { manifest: manifestNumbers, order: { [year]: orders.length }, pickup: pickupNumbers },
   };

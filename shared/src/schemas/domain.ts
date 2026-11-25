@@ -7,6 +7,7 @@ import {
   PICKUP_STATUSES,
   PRODUCT_CATEGORIES,
   ROLES,
+  INQUIRY_TYPES,
   SUBSCRIPTION_STATUSES,
   WASTE_TYPES,
 } from '../constants/index.js';
@@ -38,6 +39,7 @@ export const userSchema = z.object({
   phone: phoneSchema,
   role: roleSchema,
   customerId: idSchema.nullable(),
+  lastSignInAt: isoDateTimeSchema.nullable().optional(),
   createdAt: isoDateTimeSchema,
   updatedAt: isoDateTimeSchema,
 }).strict();
@@ -55,6 +57,7 @@ export const customerSchema = z.object({
   phone: phoneSchema,
   address: z.string().trim().nullable(),
   city: z.string().trim().nullable(),
+  lastSignInAt: isoDateTimeSchema.nullable().optional(),
   createdAt: isoDateTimeSchema,
   updatedAt: isoDateTimeSchema,
 }).strict();
@@ -88,6 +91,8 @@ export const subscriptionSchema = z.object({
   status: subscriptionStatusSchema,
   currentPeriodStart: isoDateTimeSchema.nullable(),
   currentPeriodEnd: isoDateTimeSchema.nullable(),
+  requestedAt: isoDateTimeSchema.nullable().optional(),
+  cancelReason: z.string().trim().max(500).nullable().optional(),
   createdAt: isoDateTimeSchema,
   updatedAt: isoDateTimeSchema,
 }).strict();
@@ -149,6 +154,19 @@ export type PickupNote = z.infer<typeof pickupNoteSchema>;
 export const pickupNoteArraySchema = z.array(pickupNoteSchema);
 export const createPickupNoteInputSchema = z.object({ text: z.string().trim().min(1).max(1000) }).strict();
 export type CreatePickupNoteInput = z.input<typeof createPickupNoteInputSchema>;
+
+export const customerNoteSchema = z.object({
+  id: idSchema,
+  customerId: idSchema,
+  text: z.string().trim().min(1).max(1000),
+  authorId: idSchema,
+  authorName: z.string().trim().min(1),
+  createdAt: isoDateTimeSchema,
+}).strict();
+export type CustomerNote = z.infer<typeof customerNoteSchema>;
+export const customerNoteArraySchema = z.array(customerNoteSchema);
+export const createCustomerNoteInputSchema = z.object({ text: z.string().trim().min(1).max(1000) }).strict();
+export type CreateCustomerNoteInput = z.input<typeof createCustomerNoteInputSchema>;
 
 export const manifestItemSchema = z.object({
   id: idSchema,
@@ -238,6 +256,8 @@ export const inquirySchema = z.object({
   name: z.string().trim().min(1),
   facility: z.string().trim().nullable(),
   email: z.string().email(),
+  subject: z.string().trim().min(1).max(200).optional(),
+  type: z.enum(INQUIRY_TYPES).optional(),
   message: z.string().trim().min(1).max(5000),
   status: z.enum(['new', 'handled']),
   handledBy: idSchema.nullable(),
@@ -347,6 +367,8 @@ export const createInquiryInputSchema = z.object({
   name: z.string().trim().min(1),
   facility: z.string().trim().max(200).optional(),
   email: emailSchema,
+  subject: z.string().trim().min(1).max(200).optional(),
+  type: z.enum(INQUIRY_TYPES).optional(),
   message: z.string().trim().min(1).max(5000),
 }).strict();
 export type CreateInquiryInput = z.input<typeof createInquiryInputSchema>;
@@ -355,6 +377,22 @@ export const subscriptionPeriodInputSchema = z.object({
   currentPeriodEnd: isoDateTimeSchema,
 }).strict().refine((value) => value.currentPeriodEnd > value.currentPeriodStart, 'Period end must be after period start');
 export const subscriptionExtendInputSchema = z.object({ currentPeriodEnd: isoDateTimeSchema }).strict();
+export const adminSubscriptionActivateInputSchema = z.object({
+  packageId: idSchema,
+  startDate: dateOnlySchema,
+  endDate: dateOnlySchema,
+}).strict().refine((value) => value.endDate > value.startDate, 'Period end must be after period start');
+export type AdminSubscriptionActivateInput = z.input<typeof adminSubscriptionActivateInputSchema>;
+export const adminSubscriptionExtendInputSchema = z.union([
+  z.object({ endDate: dateOnlySchema }).strict(),
+  z.object({ months: z.union([z.literal(1), z.literal(3)]) }).strict(),
+]);
+export type AdminSubscriptionExtendInput = z.input<typeof adminSubscriptionExtendInputSchema>;
+export const adminSubscriptionChangePackageInputSchema = z.object({ packageId: idSchema }).strict();
+export type AdminSubscriptionChangePackageInput = z.input<typeof adminSubscriptionChangePackageInputSchema>;
+export const adminSubscriptionCancelInputSchema = z.object({ reason: z.string().trim().max(500).optional() }).strict();
+export type AdminSubscriptionCancelInput = z.input<typeof adminSubscriptionCancelInputSchema>;
+export const adminSubscriptionExpireInputSchema = z.object({}).strict();
 export const adminOrderStatusInputSchema = z.object({ status: orderStatusSchema, note: z.string().max(1000).optional() }).strict();
 export const adminProductInputSchema = productSchema.omit({ id: true, createdAt: true, updatedAt: true });
 export const adminPackagePatchInputSchema = packageSchema.omit({ id: true }).partial().strict();

@@ -12,6 +12,7 @@ import { formatCustomerDate, formatKg } from '../../../lib/customer/format';
 import { formatMoney } from '../../../lib/format';
 import { t } from '../../../lib/i18n';
 import { useAuth } from '../../../lib/auth/AuthProvider';
+import { renewalDaysRemaining } from '../../../lib/customer/logic';
 
 type RequestIntent = 'choose' | 'change' | 'renewal' | 'current';
 interface RequestDialog { plan: PackageDTO; intent: RequestIntent; }
@@ -46,13 +47,6 @@ function subscriptionDescription(status: Subscription['status'] | null): string 
     case 'active': return t('customerActivePlanDescription');
     default: return t('customerNoPlanDescription');
   }
-}
-
-function daysUntilPeriodEnd(subscription: Subscription, now = new Date()): number | null {
-  if (!subscription.currentPeriodEnd) return null;
-  const end = Date.parse(subscription.currentPeriodEnd);
-  if (!Number.isFinite(end)) return null;
-  return Math.ceil((end - now.getTime()) / 86_400_000);
 }
 
 function planPrice(plan: PackageDTO) {
@@ -152,8 +146,7 @@ export function SubscriptionPage() {
     }
   }, [handoffPlan, hasError, loading, planParam, subscription?.packageId, subscription?.status]);
 
-  const canRenew = subscription?.status === 'active' && subscription.currentPeriodEnd !== null
-    && (daysUntilPeriodEnd(subscription) ?? Infinity) <= 7;
+  const canRenew = renewalDaysRemaining(subscription) !== null;
   const openPlanRequest = (plan: PackageDTO) => {
     const intent: RequestIntent = subscription?.status === 'active'
       ? subscription.packageId === plan.code ? 'current' : 'change'

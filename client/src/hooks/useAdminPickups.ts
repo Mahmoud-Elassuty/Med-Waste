@@ -1,10 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   AdminCancelPickupInput, AdminMissPickupInput, AdminReschedulePickupInput, AdminSchedulePickupInput,
-  Customer, Pickup,
+  AdminSubscriptionActivateInput, AdminSubscriptionCancelInput, AdminSubscriptionChangePackageInput,
+  AdminSubscriptionExtendInput, CreateCustomerNoteInput, Customer, PatchProfileInput, Pickup,
 } from '@medwaste/shared';
 import {
-  adminCancelPickup, createAdminPickupNote, getAdminCustomer, getAdminCustomerSubscription,
+  activateSubscription, adminCancelPickup, cancelAdminSubscription, changeAdminSubscriptionPackage,
+  createAdminCustomerNote, createAdminPickupNote, expireSubscription, extendSubscription,
+  getAdminCustomer, getAdminCustomerNotes, getAdminCustomerSubscription, getAdminCustomerSubscriptions, getAdminInquiries, getAdminOrders, updateAdminCustomer,
   collectPickup, completePickup, createAdminPickup, getAdminCustomers, getAdminManifests,
   getAdminPickup, getAdminPickupNotes, getAdminPickups, missPickup, reschedulePickup, schedulePickup,
 } from '../lib/api';
@@ -27,12 +30,8 @@ export function useAdminCustomers() {
   return useQuery({ queryKey: queryKeys.admin.customers, queryFn: getAdminCustomers });
 }
 
-export function useAdminCustomerSubscriptions(customerIds: readonly string[]) {
-  return useQuery({
-    queryKey: queryKeys.admin.customerSubscriptions(customerIds),
-    queryFn: async () => Promise.all(customerIds.map(async (id) => [id, await getAdminCustomerSubscription(id)] as const)),
-    enabled: customerIds.length > 0,
-  });
+export function useAdminCustomerSubscriptions() {
+  return useQuery({ queryKey: queryKeys.admin.customerSubscriptions, queryFn: getAdminCustomerSubscriptions });
 }
 
 export function useAdminCustomer(id: string, enabled = true) {
@@ -40,11 +39,23 @@ export function useAdminCustomer(id: string, enabled = true) {
 }
 
 export function useAdminCustomerSubscription(id: string, enabled = true) {
-  return useQuery({ queryKey: ['admin', 'customers', id, 'subscription'], queryFn: () => getAdminCustomerSubscription(id), enabled: Boolean(id) && enabled });
+  return useQuery({ queryKey: queryKeys.admin.customerSubscription(id), queryFn: () => getAdminCustomerSubscription(id), enabled: Boolean(id) && enabled });
+}
+
+export function useAdminCustomerNotes(id: string, enabled = true) {
+  return useQuery({ queryKey: queryKeys.admin.customerNotes(id), queryFn: () => getAdminCustomerNotes(id), enabled: Boolean(id) && enabled });
 }
 
 export function useAdminManifests() {
   return useQuery({ queryKey: queryKeys.admin.manifests, queryFn: getAdminManifests });
+}
+
+export function useAdminOrders() {
+  return useQuery({ queryKey: queryKeys.admin.orders, queryFn: getAdminOrders });
+}
+
+export function useAdminInquiries() {
+  return useQuery({ queryKey: queryKeys.admin.inquiries, queryFn: getAdminInquiries });
 }
 
 function usePickupAction<TInput>(mutationFn: (id: string, input: TInput) => Promise<Pickup>) {
@@ -110,6 +121,60 @@ export function useCreateAdminPickupNote() {
   return useMutation({
     mutationFn: ({ id, text }: { id: string; text: string }) => createAdminPickupNote(id, { text }),
     onSuccess: (note) => queryClient.invalidateQueries({ queryKey: queryKeys.admin.pickupNotes(note.pickupId) }),
+  });
+}
+
+export function useCreateAdminCustomerNote() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: CreateCustomerNoteInput }) => createAdminCustomerNote(id, input),
+    onSuccess: (note) => queryClient.invalidateQueries({ queryKey: queryKeys.admin.customerNotes(note.customerId) }),
+  });
+}
+
+function useAdminCustomerMutation<TInput>(mutationFn: (customerId: string, input: TInput) => Promise<unknown>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ customerId, input }: { customerId: string; input: TInput }) => mutationFn(customerId, input),
+    onSuccess: (_result, { customerId }) => Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.customers }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.customerSubscriptions }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.customer(customerId) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.customerSubscription(customerId) }),
+      queryClient.invalidateQueries({ queryKey: ['me'] }),
+    ]),
+  });
+}
+
+export function useActivateAdminSubscription() {
+  return useAdminCustomerMutation((customerId: string, input: AdminSubscriptionActivateInput) => activateSubscription(customerId, input));
+}
+
+export function useExpireAdminSubscription() {
+  return useAdminCustomerMutation((customerId: string) => expireSubscription(customerId));
+}
+
+export function useExtendAdminSubscription() {
+  return useAdminCustomerMutation((customerId: string, input: AdminSubscriptionExtendInput) => extendSubscription(customerId, input));
+}
+
+export function useChangeAdminSubscriptionPackage() {
+  return useAdminCustomerMutation((customerId: string, input: AdminSubscriptionChangePackageInput) => changeAdminSubscriptionPackage(customerId, input));
+}
+
+export function useCancelAdminSubscription() {
+  return useAdminCustomerMutation((customerId: string, input: AdminSubscriptionCancelInput) => cancelAdminSubscription(customerId, input));
+}
+
+export function useUpdateAdminCustomer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: PatchProfileInput }) => updateAdminCustomer(id, input),
+    onSuccess: (customer) => Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.customers }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.customer(customer.id) }),
+      queryClient.invalidateQueries({ queryKey: ['me'] }),
+    ]),
   });
 }
 

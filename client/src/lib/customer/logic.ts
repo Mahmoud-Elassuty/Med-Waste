@@ -1,5 +1,6 @@
-import { canRequestPickup, type Customer, type Manifest, type PackageDTO, type Pickup, type Subscription } from '@medwaste/shared';
+import { canRequestPickup, RENEWAL_WINDOW_DAYS, type Customer, type Manifest, type PackageDTO, type Pickup, type Subscription } from '@medwaste/shared';
 import { calculateEstimatedMonthlyCost } from '../pricing';
+import { todayInCairo } from '../date';
 
 export type UsageLevel = 'normal' | 'high' | 'over';
 export type ActivationStepState = 'done' | 'next' | 'locked';
@@ -43,6 +44,15 @@ export function usageLevel(usedKg: number, includedKg: number): UsageLevel {
 /** Uses the existing package pricing calculation so the dashboard follows the catalog's rate. */
 export function estimatedOverage(usedKg: number, plan: Pick<PackageDTO, 'includedKgPerMonth' | 'overagePricePerKg'>): number {
   return calculateEstimatedMonthlyCost(0, usedKg, plan.includedKgPerMonth, plan.overagePricePerKg);
+}
+
+/** Days remaining in the Cairo calendar renewal window, or null when outside it. */
+export function renewalDaysRemaining(subscription: Pick<Subscription, 'status' | 'currentPeriodEnd'> | null | undefined, now = new Date()): number | null {
+  if (subscription?.status !== 'active' || !subscription.currentPeriodEnd) return null;
+  const endDate = todayInCairo(new Date(subscription.currentPeriodEnd));
+  const todayDate = todayInCairo(now);
+  const days = (Date.parse(`${endDate}T00:00:00.000Z`) - Date.parse(`${todayDate}T00:00:00.000Z`)) / 86_400_000;
+  return Number.isInteger(days) && days >= 0 && days <= RENEWAL_WINDOW_DAYS ? days : null;
 }
 
 function utcDateOnly(value: Date): string {

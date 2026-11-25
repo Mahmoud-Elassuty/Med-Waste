@@ -5,18 +5,28 @@ import {
   completePickup,
   adminCancelPickup,
   activateSubscription as activateSubscriptionApi,
+  cancelAdminSubscription,
+  changeAdminSubscriptionPackage,
   changePassword,
+  createAdminCustomerNote,
   createAdminPickupNote,
   createAdminPickup,
   createInquiry,
   createOrder,
   getAdminCustomers,
+  getAdminCustomerSubscriptions,
+  getAdminCustomerNotes,
   getAdminManifests,
   getAdminPickupNotes,
   getAdminPickups,
   getCurrentUser,
+  getCurrentSubscription,
+  getProfile,
   getCustomerPickups,
   getCustomerManifests,
+  getCustomerOrders,
+  extendSubscription as extendAdminSubscription,
+  expireSubscription as expireAdminSubscription,
   getPackages,
   getProducts,
   login,
@@ -82,6 +92,13 @@ describe('MSW contract API', () => {
     await expect(getCurrentUser()).resolves.toMatchObject({ id: session.user.id, role: 'customer' });
   });
 
+  it('updates optional last-sign-in timestamps on both the user and customer records', async () => {
+    const customer = mockDb.customers[0]!;
+    await login({ email: customer.email, password: DEMO_CUSTOMER_PASSWORD });
+    await expect(getCurrentUser()).resolves.toMatchObject({ lastSignInAt: expect.any(String) });
+    await expect(getProfile()).resolves.toMatchObject({ id: customer.id, lastSignInAt: expect.any(String) });
+  });
+
   it('changes the signed-in user password through the typed mock endpoint and preserves the session on a wrong current password', async () => {
     await login(activeCustomer);
     await expect(changePassword({ currentPassword: 'wrong-password', newPassword: 'UpdatedDemo123!' }))
@@ -104,6 +121,14 @@ describe('MSW contract API', () => {
     await expect(getAdminCustomers()).rejects.toMatchObject({ status: 401, code: 'UNAUTHORIZED' });
   });
 
+  it('loads customer subscriptions in one admin-only list request', async () => {
+    await expect(getAdminCustomerSubscriptions()).rejects.toMatchObject({ status: 401, code: 'UNAUTHORIZED' });
+    await login(adminCredentials);
+    await expect(getAdminCustomerSubscriptions()).resolves.toHaveLength(mockDb.subscriptions.length);
+    await login(activeCustomer);
+    await expect(getAdminCustomerSubscriptions()).rejects.toMatchObject({ status: 403, code: 'FORBIDDEN' });
+  });
+
   it('blocks pickup requests unless the subscription is active', async () => {
     await login({ email: 'omar@gardencity.medwaste.test', password: DEMO_CUSTOMER_PASSWORD });
     await expect(requestPickup({
@@ -117,17 +142,86 @@ describe('MSW contract API', () => {
     expect(pending.status).toBe('pending');
 
     await login(adminCredentials);
-    const currentPeriodStart = new Date().toISOString();
-    const currentPeriodEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-    await expect(activateSubscriptionApi(customer.id, { currentPeriodStart, currentPeriodEnd }))
-      .resolves.toMatchObject({ id: pending.id, status: 'active', currentPeriodStart, currentPeriodEnd });
+    const startDate = todayInCairo();
+    const endDate = dateAfter(startDate, 30);
+    await expect(activateSubscriptionApi(customer.id, { packageId: pending.packageId, startDate, endDate }))
+      .resolves.toMatchObject({ id: pending.id, status: 'active', currentPeriodStart: `${startDate}T00:00:00.000Z`, currentPeriodEnd: `${endDate}T00:00:00.000Z` });
     expect(mockDb.subscriptions.find(({ id }) => id === pending.id)?.status).toBe('active');
+  });
+
+  it('lets an activated customer request a pickup and blocks requests after admin cancellation', async () => {
+    const pending = mockDb.subscriptions.find(({ status }) => status === 'pending')!;
+    const pendingCustomer = mockDb.customers.find(({ id }) => id === pending.customerId)!;
+    await login(adminCredentials);
+    const startDate = todayInCairo();
+    const endDate = dateAfter(startDate, 30);
+    await activateSubscriptionApi(pending.customerId, { packageId: pending.packageId, startDate, endDate });
+
+    await login({ email: pendingCustomer.email, password: DEMO_CUSTOMER_PASSWORD });
+    const plan = (await getPackages()).find(({ code }) => code === pending.packageId)!;
+    let scheduledDate = addCalendarDays(todayInCairo(), 1);
+    for (let offset = 1; offset <= 14 && !plan.pickupWeekdays?.includes(weekdayIndex(scheduledDate)); offset += 1) {
+      scheduledDate = addCalendarDays(todayInCairo(), offset + 1);
+    }
+    const requested = await requestPickup({ scheduledDate, items: [{ wasteType: 'general', estimatedKg: 3 }] });
+    expect(requested).toMatchObject({ customerId: pending.customerId, status: 'requested' });
+
+    await login(adminCredentials);
+    await cancelAdminSubscription(pending.customerId, { reason: 'Admin cancellation test' });
+    await login({ email: pendingCustomer.email, password: DEMO_CUSTOMER_PASSWORD });
+    await expect(getCurrentSubscription()).resolves.toMatchObject({ status: 'cancelled' });
+    await expect(requestPickup({ scheduledDate, items: [{ wasteType: 'general', estimatedKg: 1 }] }))
+      .rejects.toMatchObject({ status: 403, code: 'SUBSCRIPTION_REQUIRED' });
+  });
+
+  it('runs extend, package change, expire, reactivate, assign and rejects invalid transitions', async () => {
+    await login(adminCredentials);
+    const active = mockDb.subscriptions.find(({ status }) => status === 'active')!;
+    const originalStart = active.currentPeriodStart;
+    const originalEnd = active.currentPeriodEnd!;
+    const extended = await extendAdminSubscription(active.customerId, { months: 1 });
+    expect(extended).toMatchObject({ status: 'active', currentPeriodStart: originalStart, currentPeriodEnd: expect.any(String) });
+    expect(extended.currentPeriodEnd! > originalEnd).toBe(true);
+    const changed = await changeAdminSubscriptionPackage(active.customerId, { packageId: active.packageId === 'basic' ? 'standard' : 'basic' });
+    expect(changed).toMatchObject({ status: 'active', currentPeriodStart: originalStart, currentPeriodEnd: extended.currentPeriodEnd });
+
+    const expired = await expireAdminSubscription(active.customerId);
+    expect(expired.status).toBe('expired');
+    const expiredExtended = await extendAdminSubscription(active.customerId, { months: 1 });
+    expect(expiredExtended.status).toBe('expired');
+    const reactivated = await activateSubscriptionApi(active.customerId, { packageId: changed.packageId, startDate: todayInCairo(), endDate: dateAfter(todayInCairo(), 30) });
+    expect(reactivated).toMatchObject({ status: 'active', packageId: changed.packageId });
+    const pickupStatuses = mockDb.pickups.map(({ id, status }) => [id, status]);
+    await cancelAdminSubscription(active.customerId, { reason: 'Does not cancel pickups' });
+    expect(mockDb.pickups.map(({ id, status }) => [id, status])).toEqual(pickupStatuses);
+    await expect(activateSubscriptionApi(active.customerId, { packageId: changed.packageId, startDate: todayInCairo(), endDate: dateAfter(todayInCairo(), 30) }))
+      .resolves.toMatchObject({ status: 'active', packageId: changed.packageId });
+
+    const noSubscriptionCustomer = mockDb.customers.find(({ id }) => !mockDb.subscriptions.some((subscription) => subscription.customerId === id))!;
+    const assigned = await activateSubscriptionApi(noSubscriptionCustomer.id, { packageId: 'basic', startDate: todayInCairo(), endDate: dateAfter(todayInCairo(), 30) });
+    expect(assigned).toMatchObject({ status: 'active', customerId: noSubscriptionCustomer.id, packageId: 'basic' });
+
+    const pending = mockDb.subscriptions.find(({ status }) => status === 'pending')!;
+    await expect(extendAdminSubscription(pending.customerId, { months: 1 })).rejects.toMatchObject({ status: 409, code: 'INVALID_TRANSITION' });
+  });
+
+  it('keeps customer internal notes behind admin-only APIs and out of customer payloads', async () => {
+    const customer = mockDb.customers[0]!;
+    await login(adminCredentials);
+    const created = await createAdminCustomerNote(customer.id, { text: 'private admin-only customer note' });
+    await expect(getAdminCustomerNotes(customer.id)).resolves.toEqual(expect.arrayContaining([expect.objectContaining({ id: created.id, text: 'private admin-only customer note' })]));
+
+    await login({ email: customer.email, password: DEMO_CUSTOMER_PASSWORD });
+    await expect(getAdminCustomerNotes(customer.id)).rejects.toMatchObject({ status: 403, code: 'FORBIDDEN' });
+    const payloads = [await getProfile(), await getCurrentSubscription(), await getCustomerPickups(), await getCustomerOrders(), await getCustomerManifests()];
+    expect(JSON.stringify(payloads)).not.toContain('private admin-only customer note');
+    expect(JSON.stringify(payloads)).not.toContain('customerNotes');
   });
 
   it('does not activate a subscription from a payment source before checkout is implemented', () => {
     const pending = mockDb.subscriptions.find(({ status }) => status === 'pending')!;
-    expect(() => activateSubscriptionRecord(pending.id, 'payment', { currentPeriodEnd: new Date().toISOString() }))
-      .toThrow('Payment-based subscription activation is not implemented.');
+    expect(() => activateSubscriptionRecord(pending.id, 'payment', { packageId: 'basic', startDate: todayInCairo(), endDate: dateAfter(todayInCairo(), 30) }))
+      .toThrow('Payment-based subscription changes are reserved for a later phase.');
     expect(mockDb.subscriptions.find(({ id }) => id === pending.id)?.status).toBe('pending');
   });
 

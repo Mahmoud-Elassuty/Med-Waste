@@ -3,6 +3,7 @@ export * from './Card';
 export * from './DashboardSkeleton';
 export * from './ErrorState';
 export * from './FilterPills';
+export * from './InternalNotes';
 export * from './PageHeader';
 export * from './PickupCalendar';
 export * from './MonthCalendar';

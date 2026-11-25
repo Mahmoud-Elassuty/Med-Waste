@@ -1,4 +1,6 @@
 import { WEEK_START, type Pickup } from '@medwaste/shared';
+import { todayInCairo } from '../date';
+export { todayInCairo } from '../date';
 
 export const ADMIN_PICKUP_TABS = ['requested', 'scheduled', 'completed', 'cancelled-missed', 'all'] as const;
 export type AdminPickupTab = typeof ADMIN_PICKUP_TABS[number];
@@ -30,9 +32,6 @@ export interface AdminPickupRowData {
   city: string;
 }
 
-const cairoDateFormatter = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit',
-});
 const cairoDateTimeFormatter = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit',
   hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
@@ -65,13 +64,6 @@ export function cairoDateTimeToIso(value: string): string | null {
   }
   const result = new Date(instant);
   return cairoDateTimeInputValue(result) === value ? result.toISOString() : null;
-}
-
-/** Returns today's Cairo calendar date as YYYY-MM-DD. The Date can be injected for deterministic tests. */
-export function todayInCairo(now = new Date()): string {
-  const parts = cairoDateFormatter.formatToParts(now);
-  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
-  return `${values.year}-${values.month}-${values.day}`;
 }
 
 function dateOnly(value: string): Date {

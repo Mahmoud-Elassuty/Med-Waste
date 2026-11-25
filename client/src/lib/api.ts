@@ -1,5 +1,10 @@
 import {
   adminCancelPickupInputSchema,
+  adminSubscriptionActivateInputSchema,
+  adminSubscriptionCancelInputSchema,
+  adminSubscriptionChangePackageInputSchema,
+  adminSubscriptionExpireInputSchema,
+  adminSubscriptionExtendInputSchema,
   adminMissPickupInputSchema,
   adminOverviewSchema,
   adminOrderStatusInputSchema,
@@ -13,10 +18,13 @@ import {
   changePasswordSchema,
   collectPickupInputSchema,
   createAdminPickupInputSchema,
+  createCustomerNoteInputSchema,
   createPickupNoteInputSchema,
   createInquiryInputSchema,
   createOrderInputSchema,
   customerArraySchema,
+  customerNoteArraySchema,
+  customerNoteSchema,
   customerSchema,
   inquiryArraySchema,
   inquirySchema,
@@ -42,9 +50,8 @@ import {
   registerInputSchema,
   requestPickupInputSchema,
   sessionSchema,
-  subscriptionExtendInputSchema,
-  subscriptionPeriodInputSchema,
   subscriptionSchema,
+  subscriptionArraySchema,
   logoutResponseSchema,
   userSchema,
   wasteTypeDTOArraySchema,
@@ -60,6 +67,12 @@ import {
   type CreateInquiryInput,
   type CreateOrderInput,
   type Customer,
+  type AdminSubscriptionActivateInput,
+  type AdminSubscriptionCancelInput,
+  type AdminSubscriptionChangePackageInput,
+  type AdminSubscriptionExtendInput,
+  type CreateCustomerNoteInput,
+  type CustomerNote,
   type Inquiry,
   type LoginInput,
   type Manifest,
@@ -196,14 +209,19 @@ export async function verifyManifest(code: string): Promise<PublicManifest> { re
 
 export async function getAdminOverview(): Promise<AdminOverview> { return getValidated('/admin/overview', adminOverviewSchema); }
 export async function getAdminCustomers(): Promise<Customer[]> { return getValidated('/admin/customers', customerArraySchema); }
+export async function getAdminCustomerSubscriptions(): Promise<Subscription[]> { return getValidated('/admin/customer-subscriptions', subscriptionArraySchema); }
 export async function getAdminCustomer(id: string): Promise<Customer> { return getValidated(`/admin/customers/${encodeURIComponent(id)}`, customerSchema); }
 export async function getAdminCustomerSubscription(id: string): Promise<Subscription | null> { return getValidated(`/admin/customers/${encodeURIComponent(id)}/subscription`, subscriptionSchema.nullable()); }
 export async function updateAdminCustomer(id: string, input: PatchProfileInput): Promise<Customer> { return sendValidated(`/admin/customers/${encodeURIComponent(id)}`, 'PATCH', input, patchProfileInputSchema, customerSchema); }
-export async function activateSubscription(customerId: string, period: { currentPeriodStart: string; currentPeriodEnd: string }): Promise<Subscription> { return sendValidated(`/admin/customers/${encodeURIComponent(customerId)}/subscription/activate`, 'POST', period, subscriptionPeriodInputSchema, subscriptionSchema); }
+export async function activateSubscription(customerId: string, input: AdminSubscriptionActivateInput): Promise<Subscription> { return sendValidated(`/admin/customers/${encodeURIComponent(customerId)}/subscription/activate`, 'POST', input, adminSubscriptionActivateInputSchema, subscriptionSchema); }
 export async function expireSubscription(customerId: string): Promise<Subscription> {
-  return subscriptionSchema.parse(await api<unknown>(`/admin/customers/${encodeURIComponent(customerId)}/subscription/expire`, { method: 'POST', body: JSON.stringify({}) }));
+  return sendValidated(`/admin/customers/${encodeURIComponent(customerId)}/subscription/expire`, 'POST', {}, adminSubscriptionExpireInputSchema, subscriptionSchema);
 }
-export async function extendSubscription(customerId: string, period: { currentPeriodEnd: string }): Promise<Subscription> { return sendValidated(`/admin/customers/${encodeURIComponent(customerId)}/subscription/extend`, 'POST', period, subscriptionExtendInputSchema, subscriptionSchema); }
+export async function extendSubscription(customerId: string, input: AdminSubscriptionExtendInput): Promise<Subscription> { return sendValidated(`/admin/customers/${encodeURIComponent(customerId)}/subscription/extend`, 'POST', input, adminSubscriptionExtendInputSchema, subscriptionSchema); }
+export async function changeAdminSubscriptionPackage(customerId: string, input: AdminSubscriptionChangePackageInput): Promise<Subscription> { return sendValidated(`/admin/customers/${encodeURIComponent(customerId)}/subscription/change-package`, 'POST', input, adminSubscriptionChangePackageInputSchema, subscriptionSchema); }
+export async function cancelAdminSubscription(customerId: string, input: AdminSubscriptionCancelInput): Promise<Subscription> { return sendValidated(`/admin/customers/${encodeURIComponent(customerId)}/subscription/cancel`, 'POST', input, adminSubscriptionCancelInputSchema, subscriptionSchema); }
+export async function getAdminCustomerNotes(id: string): Promise<CustomerNote[]> { return getValidated(`/admin/customers/${encodeURIComponent(id)}/notes`, customerNoteArraySchema); }
+export async function createAdminCustomerNote(id: string, input: CreateCustomerNoteInput): Promise<CustomerNote> { return sendValidated(`/admin/customers/${encodeURIComponent(id)}/notes`, 'POST', input, createCustomerNoteInputSchema, customerNoteSchema); }
 export async function getAdminPickups(): Promise<Pickup[]> { return getValidated('/admin/pickups', pickupArraySchema); }
 export async function getAdminPickup(id: string): Promise<Pickup> { return getValidated(`/admin/pickups/${encodeURIComponent(id)}`, pickupSchema); }
 export async function getAdminPickupNotes(id: string): Promise<PickupNote[]> { return getValidated(`/admin/pickups/${encodeURIComponent(id)}/notes`, pickupNoteArraySchema); }

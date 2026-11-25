@@ -72,10 +72,11 @@ describe('customer Subscription', () => {
   });
 
   it('opens and highlights the package handoff without submitting it', async () => {
+    const inquiriesBefore = mockDb.inquiries.length;
     await renderSubscription({ query: '?plan=basic' });
     expect(await screen.findByRole('dialog')).toHaveTextContent('Request plan: Basic');
     await waitFor(() => expect(document.querySelector('[data-plan-card="basic"]')).toHaveAttribute('data-plan-highlighted', 'true'));
-    expect(mockDb.inquiries).toHaveLength(2);
+    expect(mockDb.inquiries).toHaveLength(inquiriesBefore);
     expect(mockDb.subscriptions.find(({ customerId }) => customerId === 'customer-demo-1')?.packageId).toBe('standard');
   });
 

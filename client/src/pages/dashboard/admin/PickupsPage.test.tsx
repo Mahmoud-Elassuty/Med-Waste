@@ -143,7 +143,7 @@ describe('admin Pickups hub', () => {
     const user = userEvent.setup();
     const { container } = await renderAdmin('/admin/pickups/manifests');
     await user.selectOptions(await screen.findByLabelText('Issued'), 'all');
-    const manifest = mockDb.manifests[0]!;
+    const manifest = mockDb.manifests.slice().sort((left, right) => right.collectedAt.localeCompare(left.collectedAt) || right.manifestNumber.localeCompare(left.manifestNumber))[0]!;
     expect(await screen.findByRole('link', { name: 'Manifests' })).toHaveAttribute('aria-current', 'page');
     expect(await screen.findByLabelText('Search by manifest number or verification code')).toBeInTheDocument();
     expect((await screen.findAllByText(manifest.manifestNumber)).length).toBeGreaterThan(0);

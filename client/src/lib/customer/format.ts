@@ -12,7 +12,7 @@ const kilogramFormatter = new Intl.NumberFormat('en-GB', {
 
 const timestampFormatter = new Intl.DateTimeFormat('en-GB', {
   day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
-  timeZone: 'UTC', hourCycle: 'h23',
+  timeZone: 'Africa/Cairo', hourCycle: 'h23',
 });
 
 /** Shared customer-dashboard date display, for example "21 Nov 2026". */

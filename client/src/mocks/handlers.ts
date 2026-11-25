@@ -5,6 +5,11 @@ import {
   adminMissPickupInputSchema,
   adminReschedulePickupInputSchema,
   adminSchedulePickupInputSchema,
+  adminSubscriptionActivateInputSchema,
+  adminSubscriptionCancelInputSchema,
+  adminSubscriptionChangePackageInputSchema,
+  adminSubscriptionExpireInputSchema,
+  adminSubscriptionExtendInputSchema,
   actorFor,
   adminOverviewSchema,
   adminOrderStatusInputSchema,
@@ -19,9 +24,12 @@ import {
   countPickupsInWeek,
   createAdminPickupInputSchema,
   createPickupNoteInputSchema,
+  createCustomerNoteInputSchema,
   createInquiryInputSchema,
   createOrderInputSchema,
   customerArraySchema,
+  customerNoteArraySchema,
+  customerNoteSchema,
   customerSchema,
   inquiryArraySchema,
   inquirySchema,
@@ -46,13 +54,13 @@ import {
   registerInputSchema,
   requestPickupInputSchema,
   sessionSchema,
-  subscriptionExtendInputSchema,
-  subscriptionPeriodInputSchema,
   subscriptionSchema,
+  subscriptionArraySchema,
   transitionPickup,
   userSchema,
   type ApiErrorCode,
   type Customer,
+  type CustomerNote,
   type OrderStatus,
   type Pickup,
   type PickupActor,
@@ -61,7 +69,10 @@ import {
   type User,
 } from '@medwaste/shared';
 import { mockDb, getCustomerByUserId, getSubscriptionForCustomer, resetMockDb } from './db';
-import { activateSubscription } from './subscriptionActivation';
+import {
+  activateSubscription, assignSubscription, cancelSubscription, changeSubscriptionPackage,
+  expireSubscription, extendSubscription,
+} from './subscriptionActivation';
 import { isOnOrAfterCairoToday, todayInCairo } from '../lib/admin/pickups';
 import { addCalendarDays } from '../lib/calendar';
 
@@ -255,7 +266,16 @@ export const handlers = [
     const credential = mockDb.credentials.get(input.email);
     const user = credential && credential.password === input.password ? findUser(credential.userId) : undefined;
     if (!user) return fail('UNAUTHORIZED', 'The email or password is incorrect.', 401);
-    return ok(sessionSchema, makeSession(user));
+    const lastSignInAt = new Date().toISOString();
+    const signedInUser = userSchema.parse({ ...user, lastSignInAt });
+    const userIndex = mockDb.users.findIndex(({ id }) => id === user.id);
+    if (userIndex >= 0) mockDb.users[userIndex] = signedInUser;
+    const customerIndex = mockDb.customers.findIndex(({ userId }) => userId === user.id);
+    if (customerIndex >= 0) {
+      const customer = mockDb.customers[customerIndex]!;
+      mockDb.customers[customerIndex] = customerSchema.parse({ ...customer, lastSignInAt });
+    }
+    return ok(sessionSchema, makeSession(signedInUser));
   }),
 
   // Mock-only password changes update the in-memory demo credential; production stores must never persist plaintext passwords.
@@ -299,7 +319,8 @@ export const handlers = [
     const input = await parseBody(request, createInquiryInputSchema);
     if (isResponse(input)) return input;
     const now = new Date().toISOString();
-    const inquiry = inquirySchema.parse({ id: newId('inquiry'), ...input, facility: input.facility ?? null, status: 'new', handledBy: null, createdAt: now, updatedAt: now });
+    const subject = input.subject ?? input.message.split(/\r?\n/)[0]?.slice(0, 200) ?? 'General inquiry';
+    const inquiry = inquirySchema.parse({ id: newId('inquiry'), ...input, facility: input.facility ?? null, subject, type: input.type ?? 'contact', status: 'new', handledBy: null, createdAt: now, updatedAt: now });
     mockDb.inquiries.push(inquiry);
     return ok(inquirySchema, inquiry, 201);
   }),
@@ -351,7 +372,7 @@ export const handlers = [
     const existing = getSubscriptionForCustomer(customer.id);
     const subscription = subscriptionSchema.parse({
       ...(existing ? existing : { id: newId('subscription'), customerId: customer.id, createdAt: now }),
-      packageId: pkg.id, status: 'pending', currentPeriodStart: null, currentPeriodEnd: null, updatedAt: now,
+      packageId: pkg.id, status: 'pending', currentPeriodStart: null, currentPeriodEnd: null, requestedAt: now, cancelReason: null, updatedAt: now,
     });
     const index = mockDb.subscriptions.findIndex(({ customerId }) => customerId === customer.id);
     if (index < 0) mockDb.subscriptions.push(subscription);
@@ -461,6 +482,11 @@ export const handlers = [
     return isResponse(user) ? user : ok(customerArraySchema, mockDb.customers);
   }),
 
+  http.get('/api/admin/customer-subscriptions', async ({ request }) => {
+    const user = await authorize(request, ['admin']);
+    return isResponse(user) ? user : ok(subscriptionArraySchema, mockDb.subscriptions);
+  }),
+
   http.get('/api/admin/customers/:id', async ({ request, params }) => {
     const user = await authorize(request, ['admin']);
     if (isResponse(user)) return user;
@@ -487,44 +513,91 @@ export const handlers = [
     return ok(customerSchema, updateCustomerAndUser(customer, input));
   }),
 
+  http.get('/api/admin/customers/:id/notes', async ({ request, params }) => {
+    const user = await authorize(request, ['admin']);
+    if (isResponse(user)) return user;
+    if (!mockDb.customers.some(({ id }) => id === params.id)) return fail('NOT_FOUND', 'Customer was not found.', 404);
+    return ok(customerNoteArraySchema, mockDb.customerNotes.filter(({ customerId }) => customerId === params.id).slice().sort((left, right) => right.createdAt.localeCompare(left.createdAt)));
+  }),
+
+  http.post('/api/admin/customers/:id/notes', async ({ request, params }) => {
+    const user = await authorize(request, ['admin']);
+    if (isResponse(user)) return user;
+    const input = await parseBody(request, createCustomerNoteInputSchema);
+    if (isResponse(input)) return input;
+    if (!mockDb.customers.some(({ id }) => id === params.id)) return fail('NOT_FOUND', 'Customer was not found.', 404);
+    const note: CustomerNote = customerNoteSchema.parse({ id: newId('customer-note'), customerId: params.id, text: input.text, authorId: user.id, authorName: user.name, createdAt: new Date().toISOString() });
+    mockDb.customerNotes.push(note);
+    return ok(customerNoteSchema, note, 201);
+  }),
+
   http.post('/api/admin/customers/:id/subscription/activate', async ({ request, params }) => {
     const user = await authorize(request, ['admin']);
     if (isResponse(user)) return user;
-    const input = await parseBody(request, subscriptionPeriodInputSchema);
+    const input = await parseBody(request, adminSubscriptionActivateInputSchema);
     if (isResponse(input)) return input;
     const customer = mockDb.customers.find(({ id }) => id === params.id);
     if (!customer) return fail('NOT_FOUND', 'Customer was not found.', 404);
     const current = getSubscriptionForCustomer(customer.id);
-    if (!current) return fail('NOT_FOUND', 'Subscription was not found.', 404);
-    const updated = activateSubscription(current.id, 'admin', input);
-    if (!updated) return fail('NOT_FOUND', 'Subscription was not found.', 404);
-    return ok(subscriptionSchema, updated);
+    const result = current ? activateSubscription(current.id, 'admin', input) : assignSubscription(customer.id, 'admin', input);
+    if (result.error) return fail(result.error, result.error === 'NOT_FOUND' ? 'Subscription plan was not found.' : 'This subscription cannot be activated from its current status.', result.error === 'NOT_FOUND' ? 404 : 409);
+    return ok(subscriptionSchema, result.subscription);
   }),
 
   http.post('/api/admin/customers/:id/subscription/expire', async ({ request, params }) => {
     const user = await authorize(request, ['admin']);
     if (isResponse(user)) return user;
-    const customer = mockDb.customers.find(({ id }) => id === params.id);
-    if (!customer) return fail('NOT_FOUND', 'Customer was not found.', 404);
-    const current = getSubscriptionForCustomer(customer.id);
-    if (!current) return fail('NOT_FOUND', 'Subscription was not found.', 404);
-    const updated = subscriptionSchema.parse({ ...current, status: 'expired', currentPeriodEnd: new Date().toISOString(), updatedAt: new Date().toISOString() });
-    mockDb.subscriptions[mockDb.subscriptions.findIndex(({ id }) => id === current.id)] = updated;
-    return ok(subscriptionSchema, updated);
-  }),
-
-  http.post('/api/admin/customers/:id/subscription/extend', async ({ request, params }) => {
-    const user = await authorize(request, ['admin']);
-    if (isResponse(user)) return user;
-    const input = await parseBody(request, subscriptionExtendInputSchema);
+    const input = await parseBody(request, adminSubscriptionExpireInputSchema);
     if (isResponse(input)) return input;
     const customer = mockDb.customers.find(({ id }) => id === params.id);
     if (!customer) return fail('NOT_FOUND', 'Customer was not found.', 404);
     const current = getSubscriptionForCustomer(customer.id);
     if (!current) return fail('NOT_FOUND', 'Subscription was not found.', 404);
-    const updated = activateSubscription(current.id, 'admin', input);
-    if (!updated) return fail('NOT_FOUND', 'Subscription was not found.', 404);
-    return ok(subscriptionSchema, updated);
+    const result = expireSubscription(current.id, 'admin');
+    if (result.error) return fail(result.error, 'Only an active subscription can be expired.', result.error === 'NOT_FOUND' ? 404 : 409);
+    return ok(subscriptionSchema, result.subscription);
+  }),
+
+  http.post('/api/admin/customers/:id/subscription/extend', async ({ request, params }) => {
+    const user = await authorize(request, ['admin']);
+    if (isResponse(user)) return user;
+    const input = await parseBody(request, adminSubscriptionExtendInputSchema);
+    if (isResponse(input)) return input;
+    const customer = mockDb.customers.find(({ id }) => id === params.id);
+    if (!customer) return fail('NOT_FOUND', 'Customer was not found.', 404);
+    const current = getSubscriptionForCustomer(customer.id);
+    if (!current) return fail('NOT_FOUND', 'Subscription was not found.', 404);
+    const result = extendSubscription(current.id, 'admin', input);
+    if (result.error) return fail(result.error, 'Only an active or expired subscription can be extended.', result.error === 'NOT_FOUND' ? 404 : 409);
+    return ok(subscriptionSchema, result.subscription);
+  }),
+
+  http.post('/api/admin/customers/:id/subscription/change-package', async ({ request, params }) => {
+    const user = await authorize(request, ['admin']);
+    if (isResponse(user)) return user;
+    const input = await parseBody(request, adminSubscriptionChangePackageInputSchema);
+    if (isResponse(input)) return input;
+    const customer = mockDb.customers.find(({ id }) => id === params.id);
+    if (!customer) return fail('NOT_FOUND', 'Customer was not found.', 404);
+    const current = getSubscriptionForCustomer(customer.id);
+    if (!current) return fail('NOT_FOUND', 'Subscription was not found.', 404);
+    const result = changeSubscriptionPackage(current.id, 'admin', input.packageId);
+    if (result.error) return fail(result.error, 'The subscription or selected plan was not found.', 404);
+    return ok(subscriptionSchema, result.subscription);
+  }),
+
+  http.post('/api/admin/customers/:id/subscription/cancel', async ({ request, params }) => {
+    const user = await authorize(request, ['admin']);
+    if (isResponse(user)) return user;
+    const input = await parseBody(request, adminSubscriptionCancelInputSchema);
+    if (isResponse(input)) return input;
+    const customer = mockDb.customers.find(({ id }) => id === params.id);
+    if (!customer) return fail('NOT_FOUND', 'Customer was not found.', 404);
+    const current = getSubscriptionForCustomer(customer.id);
+    if (!current) return fail('NOT_FOUND', 'Subscription was not found.', 404);
+    const result = cancelSubscription(current.id, 'admin', input.reason);
+    if (result.error) return fail(result.error, 'Only pending or active subscriptions can be cancelled.', result.error === 'NOT_FOUND' ? 404 : 409);
+    return ok(subscriptionSchema, result.subscription);
   }),
 
   http.get('/api/admin/pickups', async ({ request }) => {

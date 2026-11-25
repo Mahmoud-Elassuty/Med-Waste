@@ -33,15 +33,14 @@ function isApiError(value: unknown): value is { code: string; details?: unknown 
   return Boolean(value && typeof value === 'object' && 'code' in value);
 }
 
-export function CreatePickupDrawer({ onOpenChange, onCreated }: { onOpenChange: (open: boolean) => void; onCreated: (pickup: Pickup) => void }) {
+export function CreatePickupDrawer({ onOpenChange, onCreated, initialCustomerId, lockCustomer = false }: { onOpenChange: (open: boolean) => void; onCreated: (pickup: Pickup) => void; initialCustomerId?: string; lockCustomer?: boolean }) {
   const customersQuery = useAdminCustomers();
   const pickupsQuery = useAdminPickups();
   const plansQuery = usePlans();
-  const customerIds = useMemo(() => customersQuery.data?.map(({ id }) => id) ?? [], [customersQuery.data]);
-  const subscriptionsQuery = useAdminCustomerSubscriptions(customerIds);
+  const subscriptionsQuery = useAdminCustomerSubscriptions();
   const createMutation = useCreateAdminPickup();
   const toast = useToast();
-  const [customerId, setCustomerId] = useState('');
+  const [customerId, setCustomerId] = useState(initialCustomerId ?? '');
   const [customerSearch, setCustomerSearch] = useState('');
   const [comboboxOpen, setComboboxOpen] = useState(false);
   const [activeOption, setActiveOption] = useState(0);
@@ -60,7 +59,7 @@ export function CreatePickupDrawer({ onOpenChange, onCreated }: { onOpenChange: 
   const customers = customersQuery.data ?? [];
   const plans = plansQuery.data ?? [];
   const pickups = pickupsQuery.data ?? [];
-  const subscriptionMap = useMemo(() => new Map(subscriptionsQuery.data ?? []), [subscriptionsQuery.data]);
+  const subscriptionMap = useMemo(() => new Map((subscriptionsQuery.data ?? []).map((subscription) => [subscription.customerId, subscription])), [subscriptionsQuery.data]);
   const selectedCustomer = customers.find(({ id }) => id === customerId);
   const subscription = customerId ? subscriptionMap.get(customerId) : undefined;
   const plan = planForSubscription(plans, subscription);
@@ -72,7 +71,7 @@ export function CreatePickupDrawer({ onOpenChange, onCreated }: { onOpenChange: 
     return customers.filter((customer) => !query || `${customer.facilityName} ${customer.contactName} ${customer.email} ${customer.city ?? ''}`.toLocaleLowerCase('en').includes(query));
   }, [customerSearch, customers]);
   const weekCount = selectedCustomer && selectedDate ? countPickupsInWeek(pickups, selectedCustomer.id, selectedDate) : 0;
-  const isDirty = Boolean(customerId || selectedDate !== today || Object.keys(weights).length || address || city || notes || !confirmed);
+  const isDirty = Boolean((customerId && customerId !== initialCustomerId) || selectedDate !== today || Object.keys(weights).length || (address && address !== selectedCustomer?.address) || (city && city !== selectedCustomer?.city) || notes || !confirmed);
   const offPlan = Boolean(plan && !(plan.pickupWeekdays ?? []).includes(new Date(`${selectedDate}T00:00:00.000Z`).getUTCDay()));
 
   useEffect(() => { if (summaryError) summaryRef.current?.focus(); }, [summaryError]);
@@ -92,7 +91,14 @@ export function CreatePickupDrawer({ onOpenChange, onCreated }: { onOpenChange: 
     setComboboxOpen(false);
   };
 
+  useEffect(() => {
+    if (!initialCustomerId || !customers.length) return;
+    const initialCustomer = customers.find(({ id }) => id === initialCustomerId);
+    if (initialCustomer && customerId !== initialCustomer.id) setCustomer(initialCustomer);
+  }, [initialCustomerId, customers, customerId]);
+
   const handleComboboxKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (lockCustomer) return;
     if (event.key === 'ArrowDown') { event.preventDefault(); setComboboxOpen(true); setActiveOption((current) => Math.min(current + 1, filteredCustomers.length - 1)); }
     else if (event.key === 'ArrowUp') { event.preventDefault(); setComboboxOpen(true); setActiveOption((current) => Math.max(current - 1, 0)); }
     else if (event.key === 'Enter' && comboboxOpen && filteredCustomers[activeOption]) { event.preventDefault(); setCustomer(filteredCustomers[activeOption]!); }
@@ -163,8 +169,8 @@ export function CreatePickupDrawer({ onOpenChange, onCreated }: { onOpenChange: 
         <label htmlFor="admin-create-customer" className="text-sm font-semibold text-ink-900">{t('adminCreatePickupCustomer')}</label>
         <div className="relative min-w-0">
           <div className="pointer-events-none absolute inset-y-0 left-3 grid place-items-center text-slate-500"><FontAwesomeIcon icon={faMagnifyingGlass} aria-hidden="true" /></div>
-          <input id="admin-create-customer" role="combobox" aria-autocomplete="list" aria-expanded={comboboxOpen} aria-controls="admin-create-customer-listbox" aria-activedescendant={comboboxOpen && filteredCustomers[activeOption] ? `admin-create-customer-option-${filteredCustomers[activeOption]!.id}` : undefined} aria-invalid={Boolean(fieldErrors.customerId) || undefined} aria-describedby={fieldErrors.customerId ? 'admin-create-customer-error' : undefined} value={customerSearch} placeholder={t('adminCreatePickupSearch')} onFocus={() => setComboboxOpen(true)} onBlur={() => window.setTimeout(() => setComboboxOpen(false), 100)} onKeyDown={handleComboboxKeyDown} onChange={(event) => { setCustomerSearch(event.target.value); setCustomerId(''); setAddress(''); setCity(''); setComboboxOpen(true); setActiveOption(0); setFieldErrors((current) => { const next = { ...current }; delete next.customerId; return next; }); }} className="min-h-11 w-full rounded-xl border border-mist-100 bg-white pl-10 pr-3 text-sm text-ink-900 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500" />
-          {comboboxOpen && <div id="admin-create-customer-listbox" role="listbox" aria-label={t('adminCreatePickupCustomer')} className="absolute inset-x-0 top-full z-10 mt-1 max-h-64 overflow-auto rounded-2xl border border-mist-100 bg-white p-1 shadow-xl">
+          <input id="admin-create-customer" role="combobox" aria-autocomplete="list" aria-expanded={!lockCustomer && comboboxOpen} aria-controls="admin-create-customer-listbox" aria-activedescendant={!lockCustomer && comboboxOpen && filteredCustomers[activeOption] ? `admin-create-customer-option-${filteredCustomers[activeOption]!.id}` : undefined} aria-invalid={Boolean(fieldErrors.customerId) || undefined} aria-describedby={fieldErrors.customerId ? 'admin-create-customer-error' : undefined} value={customerSearch} placeholder={t('adminCreatePickupSearch')} readOnly={lockCustomer} onFocus={() => { if (!lockCustomer) setComboboxOpen(true); }} onBlur={() => window.setTimeout(() => setComboboxOpen(false), 100)} onKeyDown={handleComboboxKeyDown} onChange={(event) => { if (lockCustomer) return; setCustomerSearch(event.target.value); setCustomerId(''); setAddress(''); setCity(''); setComboboxOpen(true); setActiveOption(0); setFieldErrors((current) => { const next = { ...current }; delete next.customerId; return next; }); }} className="min-h-11 w-full rounded-xl border border-mist-100 bg-white pl-10 pr-3 text-sm text-ink-900 placeholder:text-slate-500 read-only:bg-white-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500" />
+          {!lockCustomer && comboboxOpen && <div id="admin-create-customer-listbox" role="listbox" aria-label={t('adminCreatePickupCustomer')} className="absolute inset-x-0 top-full z-10 mt-1 max-h-64 overflow-auto rounded-2xl border border-mist-100 bg-white p-1 shadow-xl">
             {filteredCustomers.length ? filteredCustomers.map((customer, index) => {
               const customerSubscription = subscriptionMap.get(customer.id);
               const customerPlan = planForSubscription(plans, customerSubscription);

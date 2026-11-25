@@ -31,3 +31,15 @@ export function addCalendarDays(date: string, days: number): string {
   value.setUTCDate(value.getUTCDate() + days);
   return value.toISOString().slice(0, 10);
 }
+
+/** Add whole calendar months to a date-only value, clamping to the target month's final day. */
+export function addCalendarMonths(date: string, months: number): string {
+  const [rawYear, rawMonth, rawDay] = date.split('-').map(Number);
+  const year = rawYear ?? 1970;
+  const month = rawMonth ?? 1;
+  const day = rawDay ?? 1;
+  const firstTargetDay = new Date(Date.UTC(year, month - 1 + months, 1));
+  const lastTargetDay = new Date(Date.UTC(firstTargetDay.getUTCFullYear(), firstTargetDay.getUTCMonth() + 1, 0)).getUTCDate();
+  firstTargetDay.setUTCDate(Math.min(day, lastTargetDay));
+  return firstTargetDay.toISOString().slice(0, 10);
+}

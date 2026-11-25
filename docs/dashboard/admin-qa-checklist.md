@@ -40,3 +40,33 @@ Viewport columns show where the tests explicitly set a width. A dash means that 
 - The binding admin decisions prohibit driver/team concepts. The form uses only the generic “Collected by” label with “Name (optional)” placeholder and persists `collectedBy`; it adds no driver/team field.
 - The success-dialog HTML visual reference was not present in `docs/design/admin`; the success view follows the written collection requirements and existing modal primitives.
 - No entries were added to `docs/CONTENT_TODO.md`.
+
+## Customers and subscriptions QA matrix
+
+Customer screen checks use Vitest, Testing Library, MSW, and axe. Each marked viewport sets `window.innerWidth` and asserts the document width does not exceed it. JSDOM does not apply the production Tailwind breakpoints or calculate rendered layout, so the matrix records automated viewport assertions rather than a visual-browser inspection.
+
+| Screen / state | 360 px | 390 px | 768 px | 1024 px | 1280 px | 1536 px |
+| --- | --- | --- | --- | --- | --- | --- |
+| Customers list — ready, count, table/card DOM, pagination | Automated + axe | Automated + axe | Automated + axe | Automated + axe | Automated + axe | Automated + axe |
+| Customers list — URL filters, search, quick pill, invalid params | — | — | — | — | Automated | — |
+| Customers list — no results | — | — | — | — | Automated | — |
+| Customers list — loading | Forced + axe | — | — | — | — | — |
+| Customers list — empty | Forced + axe | — | — | — | — | — |
+| Customers list — error | Forced + axe | — | — | — | — | — |
+| Customer detail — active | Automated + axe | Automated + axe | Automated + axe | Automated + axe | Automated + axe | Automated + axe |
+| Customer detail — pending | — | Action matrix + axe | — | — | — | — |
+| Customer detail — expired | — | Action matrix + axe | — | — | — | — |
+| Customer detail — cancelled | — | Action matrix + axe | — | — | — | — |
+| Customer detail — no subscription | Automated + axe | — | — | — | — | — |
+| Customer detail — active over limit | — | — | — | — | Overage + axe | — |
+| Customer detail — email-matched inquiry | — | — | — | — | Case-insensitive match + axe | — |
+| Customer detail — unknown id / not found | — | — | — | — | Automated + axe | — |
+| Customer detail — loading | Forced + axe | — | — | — | — | — |
+| Customer detail — error | Forced + axe | — | — | — | — | — |
+| Activate plan dialog | — | Requested package + computed date + axe | — | — | — | — |
+| Reactivate dialog | — | Expired/cancelled + axe | — | — | — | — |
+| Assign plan dialog | — | No-subscription + axe | — | — | — | — |
+| Extend, change-package, cancel dialogs | Axe | — | — | — | — | — |
+| Edit details drawer — validation and duplicate email | — | Validation + duplicate email + axe | — | — | — | — |
+
+CSV quoting, formula protection, BOM, filtered export rows, renewal boundaries, subscription period boundaries, notes privacy, and the subscription operation transitions are covered by unit and MSW contract tests. A real-browser visual and focus-order pass remains unverified.
