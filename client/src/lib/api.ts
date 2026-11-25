@@ -1,14 +1,19 @@
 import {
+  adminCancelPickupInputSchema,
+  adminMissPickupInputSchema,
   adminOverviewSchema,
   adminOrderStatusInputSchema,
   adminPackagePatchInputSchema,
   adminProductInputSchema,
+  adminReschedulePickupInputSchema,
+  adminSchedulePickupInputSchema,
   apiErrorSchema,
   chooseSubscriptionInputSchema,
   changePasswordResponseSchema,
   changePasswordSchema,
   collectPickupInputSchema,
   createAdminPickupInputSchema,
+  createPickupNoteInputSchema,
   createInquiryInputSchema,
   createOrderInputSchema,
   customerArraySchema,
@@ -26,6 +31,8 @@ import {
   patchProfileInputSchema,
   pickupActionInputSchema,
   pickupArraySchema,
+  pickupNoteArraySchema,
+  pickupNoteSchema,
   pickupSchema,
   productArraySchema,
   productPublicDTOArraySchema,
@@ -34,8 +41,6 @@ import {
   publicManifestSchema,
   registerInputSchema,
   requestPickupInputSchema,
-  reschedulePickupInputSchema,
-  schedulePickupInputSchema,
   sessionSchema,
   subscriptionExtendInputSchema,
   subscriptionPeriodInputSchema,
@@ -44,6 +49,10 @@ import {
   userSchema,
   wasteTypeDTOArraySchema,
   type AdminOverview,
+  type AdminCancelPickupInput,
+  type AdminMissPickupInput,
+  type AdminReschedulePickupInput,
+  type AdminSchedulePickupInput,
   type ChooseSubscriptionInput,
   type ChangePasswordInput,
   type CollectPickupInput,
@@ -60,12 +69,12 @@ import {
   type PackageDTO,
   type PatchProfileInput,
   type Pickup,
+  type PickupNote,
   type Product,
   type ProductPublicDTO,
   type PublicManifest,
   type RegisterInput,
   type RequestPickupInput,
-  type ReschedulePickupInput,
   type Session,
   type Subscription,
   type User,
@@ -188,6 +197,7 @@ export async function verifyManifest(code: string): Promise<PublicManifest> { re
 export async function getAdminOverview(): Promise<AdminOverview> { return getValidated('/admin/overview', adminOverviewSchema); }
 export async function getAdminCustomers(): Promise<Customer[]> { return getValidated('/admin/customers', customerArraySchema); }
 export async function getAdminCustomer(id: string): Promise<Customer> { return getValidated(`/admin/customers/${encodeURIComponent(id)}`, customerSchema); }
+export async function getAdminCustomerSubscription(id: string): Promise<Subscription | null> { return getValidated(`/admin/customers/${encodeURIComponent(id)}/subscription`, subscriptionSchema.nullable()); }
 export async function updateAdminCustomer(id: string, input: PatchProfileInput): Promise<Customer> { return sendValidated(`/admin/customers/${encodeURIComponent(id)}`, 'PATCH', input, patchProfileInputSchema, customerSchema); }
 export async function activateSubscription(customerId: string, period: { currentPeriodStart: string; currentPeriodEnd: string }): Promise<Subscription> { return sendValidated(`/admin/customers/${encodeURIComponent(customerId)}/subscription/activate`, 'POST', period, subscriptionPeriodInputSchema, subscriptionSchema); }
 export async function expireSubscription(customerId: string): Promise<Subscription> {
@@ -196,13 +206,15 @@ export async function expireSubscription(customerId: string): Promise<Subscripti
 export async function extendSubscription(customerId: string, period: { currentPeriodEnd: string }): Promise<Subscription> { return sendValidated(`/admin/customers/${encodeURIComponent(customerId)}/subscription/extend`, 'POST', period, subscriptionExtendInputSchema, subscriptionSchema); }
 export async function getAdminPickups(): Promise<Pickup[]> { return getValidated('/admin/pickups', pickupArraySchema); }
 export async function getAdminPickup(id: string): Promise<Pickup> { return getValidated(`/admin/pickups/${encodeURIComponent(id)}`, pickupSchema); }
+export async function getAdminPickupNotes(id: string): Promise<PickupNote[]> { return getValidated(`/admin/pickups/${encodeURIComponent(id)}/notes`, pickupNoteArraySchema); }
+export async function createAdminPickupNote(id: string, input: { text: string }): Promise<PickupNote> { return sendValidated(`/admin/pickups/${encodeURIComponent(id)}/notes`, 'POST', input, createPickupNoteInputSchema, pickupNoteSchema); }
 export async function createAdminPickup(input: CreateAdminPickupInput): Promise<Pickup> { return sendValidated('/admin/pickups', 'POST', input, createAdminPickupInputSchema, pickupSchema); }
-export async function schedulePickup(id: string, input: { scheduledDate?: string; note?: string } = {}): Promise<Pickup> { return sendValidated(`/admin/pickups/${encodeURIComponent(id)}/schedule`, 'POST', input, schedulePickupInputSchema, pickupSchema); }
+export async function schedulePickup(id: string, input: AdminSchedulePickupInput): Promise<Pickup> { return sendValidated(`/admin/pickups/${encodeURIComponent(id)}/schedule`, 'POST', input, adminSchedulePickupInputSchema, pickupSchema); }
 export async function collectPickup(id: string, input: CollectPickupInput): Promise<Pickup> { return sendValidated(`/admin/pickups/${encodeURIComponent(id)}/collect`, 'POST', input, collectPickupInputSchema, pickupSchema); }
 export async function completePickup(id: string, note?: string): Promise<Pickup> { return sendValidated(`/admin/pickups/${encodeURIComponent(id)}/complete`, 'POST', note ? { note } : {}, pickupActionInputSchema, pickupSchema); }
-export async function missPickup(id: string, note?: string): Promise<Pickup> { return sendValidated(`/admin/pickups/${encodeURIComponent(id)}/miss`, 'POST', note ? { note } : {}, pickupActionInputSchema, pickupSchema); }
-export async function reschedulePickup(id: string, input: ReschedulePickupInput): Promise<Pickup> { return sendValidated(`/admin/pickups/${encodeURIComponent(id)}/reschedule`, 'POST', input, reschedulePickupInputSchema, pickupSchema); }
-export async function adminCancelPickup(id: string, note?: string): Promise<Pickup> { return sendValidated(`/admin/pickups/${encodeURIComponent(id)}/cancel`, 'POST', note ? { note } : {}, pickupActionInputSchema, pickupSchema); }
+export async function missPickup(id: string, input: AdminMissPickupInput): Promise<Pickup> { return sendValidated(`/admin/pickups/${encodeURIComponent(id)}/miss`, 'POST', input, adminMissPickupInputSchema, pickupSchema); }
+export async function reschedulePickup(id: string, input: AdminReschedulePickupInput): Promise<Pickup> { return sendValidated(`/admin/pickups/${encodeURIComponent(id)}/reschedule`, 'POST', input, adminReschedulePickupInputSchema, pickupSchema); }
+export async function adminCancelPickup(id: string, input: AdminCancelPickupInput): Promise<Pickup> { return sendValidated(`/admin/pickups/${encodeURIComponent(id)}/cancel`, 'POST', input, adminCancelPickupInputSchema, pickupSchema); }
 export async function getAdminManifests(): Promise<Manifest[]> { return getValidated('/admin/manifests', manifestArraySchema); }
 export async function getAdminOrders(): Promise<Order[]> { return getValidated('/admin/orders', orderArraySchema); }
 export async function updateAdminOrder(id: string, input: { status: OrderStatus; note?: string }): Promise<Order> { return sendValidated(`/admin/orders/${encodeURIComponent(id)}`, 'PATCH', input, adminOrderStatusInputSchema, orderSchema); }

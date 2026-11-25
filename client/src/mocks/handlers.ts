@@ -1,6 +1,10 @@
 import { http, HttpResponse } from 'msw';
 import { z } from 'zod';
 import {
+  adminCancelPickupInputSchema,
+  adminMissPickupInputSchema,
+  adminReschedulePickupInputSchema,
+  adminSchedulePickupInputSchema,
   actorFor,
   adminOverviewSchema,
   adminOrderStatusInputSchema,
@@ -14,6 +18,7 @@ import {
   collectPickupInputSchema,
   countPickupsInWeek,
   createAdminPickupInputSchema,
+  createPickupNoteInputSchema,
   createInquiryInputSchema,
   createOrderInputSchema,
   customerArraySchema,
@@ -32,13 +37,14 @@ import {
   patchProfileInputSchema,
   pickupActionInputSchema,
   pickupArraySchema,
+  pickupNoteArraySchema,
+  pickupNoteSchema,
   pickupSchema,
   productArraySchema,
   productSchema,
   publicManifestSchema,
   registerInputSchema,
   requestPickupInputSchema,
-  reschedulePickupInputSchema,
   sessionSchema,
   subscriptionExtendInputSchema,
   subscriptionPeriodInputSchema,
@@ -50,11 +56,13 @@ import {
   type OrderStatus,
   type Pickup,
   type PickupActor,
+  type PickupNote,
   type Subscription,
   type User,
 } from '@medwaste/shared';
-import { mockDb, getSubscriptionForCustomer, resetMockDb } from './db';
+import { mockDb, getCustomerByUserId, getSubscriptionForCustomer, resetMockDb } from './db';
 import { activateSubscription } from './subscriptionActivation';
+import { isOnOrAfterCairoToday, todayInCairo } from '../lib/admin/pickups';
 
 function delayMockRequest(): Promise<void> {
   if (import.meta.env.MODE === 'test') return Promise.resolve();
@@ -148,7 +156,11 @@ async function validatePickupRequest(customer: Customer, input: { scheduledDate:
   return { subscription, pkg };
 }
 
-function createPickup(customer: Customer, subscription: Subscription, input: { scheduledDate: string; items: Array<{ wasteType: Pickup['items'][number]['wasteType']; estimatedKg: number }>; note?: string }, actor: PickupActor): Pickup {
+function displayActorName(user: User): string {
+  return user.role === 'admin' ? user.name : getCustomerByUserId(user.id)?.contactName ?? user.name;
+}
+
+function createPickup(customer: Customer, subscription: Subscription, input: { scheduledDate: string; items: Array<{ wasteType: Pickup['items'][number]['wasteType']; estimatedKg: number }>; note?: string }, actor: PickupActor, actorName: string): Pickup {
   const now = new Date().toISOString();
   const id = newId('pickup');
   const year = new Date(now).getUTCFullYear();
@@ -164,7 +176,7 @@ function createPickup(customer: Customer, subscription: Subscription, input: { s
     scheduledDate: input.scheduledDate,
     items: input.items.map((item) => ({ id: newId('pickup-item'), ...item })),
     note: input.note ?? null,
-    statusHistory: [{ id: newId('pickup-history'), pickupId: id, from: null, to: 'requested', actor, note: input.note ?? null, timestamp: now }],
+    statusHistory: [{ id: newId('pickup-history'), pickupId: id, from: null, to: 'requested', actor, actorName, actorRole: actor.role, reason: null, note: input.note ?? null, timestamp: now }],
     createdAt: now,
     updatedAt: now,
   });
@@ -193,8 +205,8 @@ function createManifestForPickup(pickup: Pickup): void {
   });
 }
 
-async function transitionAndSave(pickup: Pickup, action: Parameters<typeof transitionPickup>[1], actor: PickupActor, input: Parameters<typeof transitionPickup>[3] = {}): Promise<Pickup | Response> {
-  const transition = transitionPickup(pickup, action, actor, input);
+async function transitionAndSave(pickup: Pickup, action: Parameters<typeof transitionPickup>[1], actor: PickupActor, input: Parameters<typeof transitionPickup>[3] = {}, actorName = actor.role === 'admin' ? 'Admin' : 'Customer'): Promise<Pickup | Response> {
+  const transition = transitionPickup(pickup, action, actor, input, new Date(), actorName);
   if (!transition.ok) return await fail('INVALID_TRANSITION', transition.error.message, 409, transition.error.details);
   const index = mockDb.pickups.findIndex(({ id }) => id === pickup.id);
   mockDb.pickups[index] = transition.pickup;
@@ -350,7 +362,7 @@ export const handlers = [
     if (!customer) return fail('NOT_FOUND', 'Customer profile was not found.', 404);
     const validation = await validatePickupRequest(customer, input);
     if (isResponse(validation)) return validation;
-    return ok(pickupSchema, createPickup(customer, validation.subscription, input, actorFor(user.id, user.role)), 201);
+    return ok(pickupSchema, createPickup(customer, validation.subscription, input, actorFor(user.id, user.role), displayActorName(user)), 201);
   }),
 
   http.get('/api/me/pickups/:id', async ({ request, params }) => {
@@ -367,7 +379,7 @@ export const handlers = [
     if (isResponse(body)) return body;
     const pickup = mockDb.pickups.find(({ id, customerId }) => id === params.id && customerId === user.customerId);
     if (!pickup) return fail('NOT_FOUND', 'Pickup was not found.', 404);
-    const updated = await transitionAndSave(pickup, 'cancel', actorFor(user.id, user.role), body);
+    const updated = await transitionAndSave(pickup, 'cancel', actorFor(user.id, user.role), body, displayActorName(user));
     return isResponse(updated) ? updated : ok(pickupSchema, updated);
   }),
 
@@ -443,6 +455,14 @@ export const handlers = [
     return customer ? ok(customerSchema, customer) : fail('NOT_FOUND', 'Customer was not found.', 404);
   }),
 
+  http.get('/api/admin/customers/:id/subscription', async ({ request, params }) => {
+    const user = await authorize(request, ['admin']);
+    if (isResponse(user)) return user;
+    const customer = mockDb.customers.find(({ id }) => id === params.id);
+    if (!customer) return fail('NOT_FOUND', 'Customer was not found.', 404);
+    return ok(subscriptionSchema.nullable(), getSubscriptionForCustomer(customer.id) ?? null);
+  }),
+
   http.patch('/api/admin/customers/:id', async ({ request, params }) => {
     const user = await authorize(request, ['admin']);
     if (isResponse(user)) return user;
@@ -513,7 +533,7 @@ export const handlers = [
     };
     const validation = await validatePickupRequest(customer, pickupInput);
     if (isResponse(validation)) return validation;
-    return ok(pickupSchema, createPickup(customer, validation.subscription, pickupInput, actorFor(user.id, user.role)), 201);
+    return ok(pickupSchema, createPickup(customer, validation.subscription, pickupInput, actorFor(user.id, user.role), displayActorName(user)), 201);
   }),
 
   http.get('/api/admin/pickups/:id', async ({ request, params }) => {
@@ -523,21 +543,33 @@ export const handlers = [
     return pickup ? ok(pickupSchema, pickup) : fail('NOT_FOUND', 'Pickup was not found.', 404);
   }),
 
+  http.get('/api/admin/pickups/:id/notes', async ({ request, params }) => {
+    const user = await authorize(request, ['admin']);
+    if (isResponse(user)) return user;
+    if (!mockDb.pickups.some(({ id }) => id === params.id)) return fail('NOT_FOUND', 'Pickup was not found.', 404);
+    return ok(pickupNoteArraySchema, mockDb.pickupNotes.filter(({ pickupId }) => pickupId === params.id).slice().sort((left, right) => right.createdAt.localeCompare(left.createdAt)));
+  }),
+
+  http.post('/api/admin/pickups/:id/notes', async ({ request, params }) => {
+    const user = await authorize(request, ['admin']);
+    if (isResponse(user)) return user;
+    const input = await parseBody(request, createPickupNoteInputSchema);
+    if (isResponse(input)) return input;
+    if (!mockDb.pickups.some(({ id }) => id === params.id)) return fail('NOT_FOUND', 'Pickup was not found.', 404);
+    const note: PickupNote = pickupNoteSchema.parse({ id: newId('pickup-note'), pickupId: params.id, text: input.text, authorId: user.id, authorName: displayActorName(user), createdAt: new Date().toISOString() });
+    mockDb.pickupNotes.push(note);
+    return ok(pickupNoteSchema, note, 201);
+  }),
+
   http.post('/api/admin/pickups/:id/schedule', async ({ request, params }) => {
     const user = await authorize(request, ['admin']);
     if (isResponse(user)) return user;
-    const body = await parseBody(request, z.object({ scheduledDate: z.string().optional(), note: z.string().max(1000).optional() }).strict());
+    const body = await parseBody(request, adminSchedulePickupInputSchema);
     if (isResponse(body)) return body;
     const pickup = mockDb.pickups.find(({ id }) => id === params.id);
     if (!pickup) return fail('NOT_FOUND', 'Pickup was not found.', 404);
-    if (body.scheduledDate) {
-      const customer = mockDb.customers.find(({ id }) => id === pickup.customerId);
-      const pkg = mockDb.packages.find(({ id }) => id === pickup.packageId);
-      if (!customer || !pkg) return fail('NOT_FOUND', 'Pickup package or customer was not found.', 404);
-      if (!isAllowedPickupDate(pkg, body.scheduledDate)) return fail('VALIDATION_ERROR', 'Choose one of the pickup weekdays included in the package.', 400, { field: 'scheduledDate' });
-      if (countPickupsInWeek(mockDb.pickups.filter(({ id }) => id !== pickup.id), customer.id, body.scheduledDate) >= pkg.pickupsPerWeek) return fail('PICKUP_LIMIT_REACHED', 'The package pickup limit for this week has been reached.', 409);
-    }
-    const updated = await transitionAndSave(pickup, 'schedule', actorFor(user.id, user.role), body);
+    if (!isOnOrAfterCairoToday(body.scheduledDate)) return fail('VALIDATION_ERROR', 'Choose today or a future date.', 400, { field: 'scheduledDate' });
+    const updated = await transitionAndSave(pickup, 'schedule', actorFor(user.id, user.role), body, displayActorName(user));
     return isResponse(updated) ? updated : ok(pickupSchema, updated);
   }),
 
@@ -548,7 +580,7 @@ export const handlers = [
     if (isResponse(input)) return input;
     const pickup = mockDb.pickups.find(({ id }) => id === params.id);
     if (!pickup) return fail('NOT_FOUND', 'Pickup was not found.', 404);
-    const updated = await transitionAndSave(pickup, 'collect', actorFor(user.id, user.role), input);
+    const updated = await transitionAndSave(pickup, 'collect', actorFor(user.id, user.role), input, displayActorName(user));
     return isResponse(updated) ? updated : ok(pickupSchema, updated);
   }),
 
@@ -559,44 +591,42 @@ export const handlers = [
     if (isResponse(body)) return body;
     const pickup = mockDb.pickups.find(({ id }) => id === params.id);
     if (!pickup) return fail('NOT_FOUND', 'Pickup was not found.', 404);
-    const updated = await transitionAndSave(pickup, 'complete', actorFor(user.id, user.role), body);
+    const updated = await transitionAndSave(pickup, 'complete', actorFor(user.id, user.role), body, displayActorName(user));
     return isResponse(updated) ? updated : ok(pickupSchema, updated);
   }),
 
   http.post('/api/admin/pickups/:id/miss', async ({ request, params }) => {
     const user = await authorize(request, ['admin']);
     if (isResponse(user)) return user;
-    const body = await parseBody(request, pickupActionInputSchema);
-    if (isResponse(body)) return body;
+    const input = await parseBody(request, adminMissPickupInputSchema);
+    if (isResponse(input)) return input;
     const pickup = mockDb.pickups.find(({ id }) => id === params.id);
     if (!pickup) return fail('NOT_FOUND', 'Pickup was not found.', 404);
-    const updated = await transitionAndSave(pickup, 'miss', actorFor(user.id, user.role), body);
+    if (pickup.scheduledDate > todayInCairo()) return fail('VALIDATION_ERROR', 'This pickup cannot be marked missed before its scheduled date.', 400, { field: 'scheduledDate' });
+    const updated = await transitionAndSave(pickup, 'miss', actorFor(user.id, user.role), input, displayActorName(user));
     return isResponse(updated) ? updated : ok(pickupSchema, updated);
   }),
 
   http.post('/api/admin/pickups/:id/reschedule', async ({ request, params }) => {
     const user = await authorize(request, ['admin']);
     if (isResponse(user)) return user;
-    const input = await parseBody(request, reschedulePickupInputSchema);
+    const input = await parseBody(request, adminReschedulePickupInputSchema);
     if (isResponse(input)) return input;
     const pickup = mockDb.pickups.find(({ id }) => id === params.id);
     if (!pickup) return fail('NOT_FOUND', 'Pickup was not found.', 404);
-    const pkg = mockDb.packages.find(({ id }) => id === pickup.packageId);
-    if (!pkg) return fail('NOT_FOUND', 'Pickup package was not found.', 404);
-    if (!isAllowedPickupDate(pkg, input.scheduledDate)) return fail('VALIDATION_ERROR', 'Choose one of the pickup weekdays included in the package.', 400, { field: 'scheduledDate' });
-    if (countPickupsInWeek(mockDb.pickups.filter(({ id }) => id !== pickup.id), pickup.customerId, input.scheduledDate) >= pkg.pickupsPerWeek) return fail('PICKUP_LIMIT_REACHED', 'The package pickup limit for this week has been reached.', 409);
-    const updated = await transitionAndSave(pickup, 'reschedule', actorFor(user.id, user.role), input);
+    if (!isOnOrAfterCairoToday(input.scheduledDate)) return fail('VALIDATION_ERROR', 'Choose today or a future date.', 400, { field: 'scheduledDate' });
+    const updated = await transitionAndSave(pickup, 'reschedule', actorFor(user.id, user.role), input, displayActorName(user));
     return isResponse(updated) ? updated : ok(pickupSchema, updated);
   }),
 
   http.post('/api/admin/pickups/:id/cancel', async ({ request, params }) => {
     const user = await authorize(request, ['admin']);
     if (isResponse(user)) return user;
-    const body = await parseBody(request, pickupActionInputSchema);
-    if (isResponse(body)) return body;
+    const input = await parseBody(request, adminCancelPickupInputSchema);
+    if (isResponse(input)) return input;
     const pickup = mockDb.pickups.find(({ id }) => id === params.id);
     if (!pickup) return fail('NOT_FOUND', 'Pickup was not found.', 404);
-    const updated = await transitionAndSave(pickup, 'cancel', actorFor(user.id, user.role), body);
+    const updated = await transitionAndSave(pickup, 'cancel', actorFor(user.id, user.role), input, displayActorName(user));
     return isResponse(updated) ? updated : ok(pickupSchema, updated);
   }),
 

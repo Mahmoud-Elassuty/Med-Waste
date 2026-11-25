@@ -8,7 +8,7 @@ function makePickup(overrides: Partial<Pickup> = {}): Pickup {
     status: 'completed', scheduledDate: '2026-11-02',
     items: [{ id: 'item-1', wasteType: 'infectious', estimatedKg: 4, actualKg: 3.5 }],
     note: null,
-    statusHistory: [{ id: 'history-1', pickupId: 'pickup-1', from: 'scheduled', to: 'collected', actor: { id: 'admin-1', role: 'admin' }, note: null, timestamp: '2026-11-02T10:00:00.000Z' }],
+    statusHistory: [{ id: 'history-1', pickupId: 'pickup-1', from: 'scheduled', to: 'collected', actor: { id: 'admin-1', role: 'admin' }, actorName: 'Admin', actorRole: 'admin', reason: null, note: null, timestamp: '2026-11-02T10:00:00.000Z' }],
     createdAt: '2026-11-01T10:00:00.000Z', updatedAt: '2026-11-02T10:00:00.000Z',
     ...overrides,
   };
@@ -41,11 +41,11 @@ const completeProfile: Customer = {
 describe('customer dashboard helpers', () => {
   it('counts actual collected/completed kilograms inside the subscription period boundaries', () => {
     const atStart = makePickup({
-      id: 'at-start', statusHistory: [{ id: 'h-start', pickupId: 'at-start', from: 'scheduled', to: 'collected', actor: { id: 'admin-1', role: 'admin' }, note: null, timestamp: '2026-11-01T00:00:00.000Z' }],
+      id: 'at-start', statusHistory: [{ id: 'h-start', pickupId: 'at-start', from: 'scheduled', to: 'collected', actor: { id: 'admin-1', role: 'admin' }, actorName: 'Admin', actorRole: 'admin', reason: null, note: null, timestamp: '2026-11-01T00:00:00.000Z' }],
       items: [{ id: 'i-start', wasteType: 'sharps', estimatedKg: 2, actualKg: 2 }],
     });
     const atEnd = makePickup({
-      id: 'at-end', statusHistory: [{ id: 'h-end', pickupId: 'at-end', from: 'scheduled', to: 'collected', actor: { id: 'admin-1', role: 'admin' }, note: null, timestamp: '2026-12-01T00:00:00.000Z' }],
+      id: 'at-end', statusHistory: [{ id: 'h-end', pickupId: 'at-end', from: 'scheduled', to: 'collected', actor: { id: 'admin-1', role: 'admin' }, actorName: 'Admin', actorRole: 'admin', reason: null, note: null, timestamp: '2026-12-01T00:00:00.000Z' }],
       items: [{ id: 'i-end', wasteType: 'general', estimatedKg: 10, actualKg: 10 }],
     });
     const notCollected = makePickup({ status: 'scheduled' });

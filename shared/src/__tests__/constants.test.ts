@@ -18,4 +18,8 @@ describe('shared constants', () => {
     expect(WEEK_START).toBe(6);
     expect(weekdayLabels()).toEqual(['S', 'S', 'M', 'T', 'W', 'T', 'F']);
   });
+
+  it('keeps the pickup status contract to the seven agreed lifecycle states', () => {
+    expect(constants.PICKUP_STATUSES).toEqual(['requested', 'scheduled', 'collected', 'completed', 'cancelled', 'missed', 'rescheduled']);
+  });
 });

@@ -4,6 +4,7 @@ import { apiErrorSchema, dateOnlySchema, type Pickup, type PickupActor, type Pic
 export interface PickupTransitionPayload {
   scheduledDate?: string;
   items?: Array<{ wasteType: WasteType; actualKg: number }>;
+  reason?: string;
   note?: string;
 }
 
@@ -15,8 +16,8 @@ function invalid(message: string, details?: Record<string, unknown>): PickupTran
   return { ok: false, error: apiErrorSchema.parse({ code: 'INVALID_TRANSITION', message, ...(details ? { details } : {}) }) };
 }
 
-function appendHistory(pickup: Pickup, from: PickupStatus | null, to: PickupStatus, actor: PickupActor, note: string | undefined, timestamp: string): PickupStatusHistory {
-  return { id: `history-${crypto.randomUUID()}`, pickupId: pickup.id, from, to, actor, note: note ?? null, timestamp };
+function appendHistory(pickup: Pickup, from: PickupStatus | null, to: PickupStatus, actor: PickupActor, actorName: string, reason: string | undefined, note: string | undefined, timestamp: string): PickupStatusHistory {
+  return { id: `history-${crypto.randomUUID()}`, pickupId: pickup.id, from, to, actor, actorName, actorRole: actor.role, reason: reason ?? null, note: note ?? null, timestamp };
 }
 
 function dateIsValid(date: string | undefined): date is string {
@@ -24,7 +25,7 @@ function dateIsValid(date: string | undefined): date is string {
 }
 
 /** Pure lifecycle transition. Invalid state/role combinations return INVALID_TRANSITION. */
-export function transitionPickup(pickup: Pickup, action: PickupAction, actor: PickupActor, payload: PickupTransitionPayload = {}, now = new Date()): PickupTransitionResult {
+export function transitionPickup(pickup: Pickup, action: PickupAction, actor: PickupActor, payload: PickupTransitionPayload = {}, now = new Date(), actorName = actor.role === 'admin' ? 'Admin' : 'Customer'): PickupTransitionResult {
   const adminAction = actor.role === 'admin';
   const timestamp = now.toISOString();
   let nextStatus: PickupStatus;
@@ -78,11 +79,11 @@ export function transitionPickup(pickup: Pickup, action: PickupAction, actor: Pi
 
   if (action === 'reschedule') {
     historyEntries = [
-      appendHistory(pickup, pickup.status, 'rescheduled', actor, payload.note, timestamp),
-      appendHistory(pickup, 'rescheduled', 'scheduled', actor, payload.note, timestamp),
+      appendHistory(pickup, pickup.status, 'rescheduled', actor, actorName, payload.reason, payload.note, timestamp),
+      appendHistory(pickup, 'rescheduled', 'scheduled', actor, actorName, payload.reason, payload.note, timestamp),
     ];
   } else {
-    historyEntries = [appendHistory(pickup, pickup.status, nextStatus, actor, payload.note, timestamp)];
+    historyEntries = [appendHistory(pickup, pickup.status, nextStatus, actor, actorName, payload.reason, payload.note, timestamp)];
   }
 
   const nextPickup: Pickup = {

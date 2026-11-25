@@ -57,9 +57,11 @@ describe('dashboard shell navigation', () => {
     const appRoutes = router.routes.flatMap((route) => route.children ?? []);
     expect(appRoutes.some((route) => route.path === '/driver')).toBe(false);
     const adminRoute = appRoutes.find((route) => route.path === '/admin');
-    expect(adminRoute?.children?.map((route) => route.path).filter((path): path is string => Boolean(path) && path !== '*')).toEqual([
+    expect(adminRoute?.children?.map((route) => route.path).filter((path): path is string => Boolean(path) && path !== '*').slice(0, 7)).toEqual([
       'overview', 'customers', 'pickups', 'packages', 'shop', 'inquiries', 'settings',
     ]);
+    expect(adminRoute?.children?.map((route) => route.path)).toContain('pickups/manifests');
+    expect(adminRoute?.children?.map((route) => route.path)).toContain('pickups/:pickupId');
   });
 
   it.each(['customer', 'admin'] as const)('shows the exact %s navigation with distinct icons and a gear for Settings', (role) => {

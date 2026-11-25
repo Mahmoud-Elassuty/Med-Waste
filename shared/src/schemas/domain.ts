@@ -109,6 +109,9 @@ export const pickupStatusHistorySchema = z.object({
   from: pickupStatusSchema.nullable(),
   to: pickupStatusSchema,
   actor: pickupActorSchema,
+  actorName: z.string().trim().min(1),
+  actorRole: roleSchema,
+  reason: z.string().trim().max(200).nullable().optional(),
   note: z.string().nullable(),
   timestamp: isoDateTimeSchema,
 }).strict();
@@ -130,6 +133,19 @@ export const pickupSchema = z.object({
 }).strict();
 export type Pickup = z.infer<typeof pickupSchema>;
 export const pickupArraySchema = z.array(pickupSchema);
+
+export const pickupNoteSchema = z.object({
+  id: idSchema,
+  pickupId: idSchema,
+  text: z.string().trim().min(1).max(1000),
+  authorId: idSchema,
+  authorName: z.string().trim().min(1),
+  createdAt: isoDateTimeSchema,
+}).strict();
+export type PickupNote = z.infer<typeof pickupNoteSchema>;
+export const pickupNoteArraySchema = z.array(pickupNoteSchema);
+export const createPickupNoteInputSchema = z.object({ text: z.string().trim().min(1).max(1000) }).strict();
+export type CreatePickupNoteInput = z.input<typeof createPickupNoteInputSchema>;
 
 export const manifestItemSchema = z.object({
   id: idSchema,
@@ -288,6 +304,17 @@ export type CollectPickupInput = z.input<typeof collectPickupInputSchema>;
 export const pickupActionInputSchema = z.object({ note: z.string().max(1000).optional() }).strict();
 export const reschedulePickupInputSchema = z.object({ scheduledDate: dateOnlySchema, note: z.string().max(1000).optional() }).strict();
 export type ReschedulePickupInput = z.input<typeof reschedulePickupInputSchema>;
+export const adminSchedulePickupInputSchema = z.object({ scheduledDate: dateOnlySchema, note: z.string().max(300).optional() }).strict();
+export type AdminSchedulePickupInput = z.input<typeof adminSchedulePickupInputSchema>;
+export const missedPickupReasonSchema = z.enum(['customer_unavailable', 'access_problem', 'other']);
+export const adminMissPickupInputSchema = z.object({ reason: missedPickupReasonSchema, note: z.string().max(300).optional() }).strict().superRefine((value, context) => {
+  if (value.reason === 'other' && !value.note?.trim()) context.addIssue({ code: z.ZodIssueCode.custom, path: ['note'], message: 'A note is required when the reason is Other.' });
+});
+export type AdminMissPickupInput = z.input<typeof adminMissPickupInputSchema>;
+export const adminReschedulePickupInputSchema = z.object({ scheduledDate: dateOnlySchema, reason: z.string().trim().min(1).max(200), note: z.string().max(300).optional() }).strict();
+export type AdminReschedulePickupInput = z.input<typeof adminReschedulePickupInputSchema>;
+export const adminCancelPickupInputSchema = z.object({ reason: z.string().trim().min(1).max(200), note: z.string().max(300).optional() }).strict();
+export type AdminCancelPickupInput = z.input<typeof adminCancelPickupInputSchema>;
 export const createAdminPickupInputSchema = requestPickupInputSchema.extend({ customerId: idSchema });
 export type CreateAdminPickupInput = z.input<typeof createAdminPickupInputSchema>;
 export const createOrderInputSchema = z.object({

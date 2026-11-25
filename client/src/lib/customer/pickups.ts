@@ -125,7 +125,11 @@ function eventDescription(pickup: Pickup, status: PickupStatus, fallback: Transl
   if (!event) return undefined;
   const timestamp = formatCustomerTimestamp(event.timestamp);
   const note = event.note?.trim() || t(fallback);
-  return `${timestamp} · ${note}`;
+  const actor = t('pickupByActor').replace('{name}', event.actorName);
+  const description = status === 'scheduled' && event.actorRole === 'admin'
+    ? t('pickupTimelineScheduledBy').replace('{name}', event.actorName)
+    : actor;
+  return `${timestamp} · ${description}${event.note?.trim() ? ` · ${event.note.trim()}` : status === 'scheduled' ? '' : ` · ${note}`}`;
 }
 
 export interface PickupTimeline { items: TimelineItem[]; progress: number | null; totalSteps: 4; }
@@ -158,10 +162,11 @@ export function buildPickupTimeline(pickup: Pickup): PickupTimeline {
         const timestamp = formatCustomerTimestamp(event.timestamp);
         const noteText = event.note?.trim() || t('pickupTimelineRescheduledNote');
         const newDate = `${t('pickupNewDate')}: ${formatCustomerDate(pickup.scheduledDate)}`;
+        const actor = t('pickupByActor').replace('{name}', event.actorName);
         items.push({
           id: `side-rescheduled-${event.id}`,
           label: t('statusRescheduled'),
-          description: `${timestamp} · ${newDate}${event.note ? ` · ${noteText}` : ''}`,
+          description: `${timestamp} · ${newDate} · ${actor}${event.note ? ` · ${noteText}` : ''}`,
           state: 'rescheduled',
           current: isCurrentReschedule,
         });
@@ -172,10 +177,11 @@ export function buildPickupTimeline(pickup: Pickup): PickupTimeline {
   sideEvents.filter(({ to }) => to === 'cancelled' || to === 'missed').forEach((event) => {
     const cancelled = event.to === 'cancelled';
     const timestamp = formatCustomerTimestamp(event.timestamp);
+    const actor = t('pickupByActor').replace('{name}', event.actorName);
     items.push({
       id: `side-${event.to}-${event.id}`,
       label: t(cancelled ? 'statusCancelled' : 'statusMissed'),
-      description: `${timestamp} · ${event.note?.trim() || t(cancelled ? 'pickupTimelineCancelledNote' : 'pickupTimelineMissedNote')}`,
+      description: `${timestamp} · ${actor}${event.note?.trim() ? ` · ${event.note.trim()}` : ` · ${t(cancelled ? 'pickupTimelineCancelledNote' : 'pickupTimelineMissedNote')}`}`,
       state: cancelled ? 'cancelled' : 'missed',
       current: pickup.status === event.to,
     });

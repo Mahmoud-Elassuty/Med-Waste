@@ -16,8 +16,14 @@ export interface CustomerDashboardPages {
   settings?: ReactNode;
 }
 
+export interface AdminDashboardPages {
+  pickups?: ReactNode;
+  pickupDetail?: ReactNode;
+  pickupManifests?: ReactNode;
+}
+
 /** Keep each dashboard route and its fallback behavior aligned with the role nav configuration. */
-export function createDashboardChildRoutes(role: UserRole, page: ReactNode, customerPages: CustomerDashboardPages = {}): RouteObject[] {
+export function createDashboardChildRoutes(role: UserRole, page: ReactNode, customerPages: CustomerDashboardPages = {}, adminPages: AdminDashboardPages = {}): RouteObject[] {
   const root = dashboardRoot[role];
   const home = dashboardNav[role][0]!;
   const homeSegment = home.to === root ? null : home.to.slice(root.length + 1);
@@ -25,8 +31,9 @@ export function createDashboardChildRoutes(role: UserRole, page: ReactNode, cust
     .filter(({ to }) => homeSegment !== null || to !== home.to)
     .map(({ to, label }) => ({
       path: to.slice(root.length + 1),
-      element: role !== 'customer' ? page
-        : label === 'navSubscription' ? customerPages.subscription ?? page
+      element: role === 'admin' && label === 'navPickups' ? adminPages.pickups ?? page
+        : role !== 'customer' ? page
+          : label === 'navSubscription' ? customerPages.subscription ?? page
           : label === 'navPickups' ? customerPages.pickups ?? page
             : label === 'navOrders' ? customerPages.orders ?? page
               : label === 'navSettings' ? customerPages.settings ?? page : page,
@@ -40,6 +47,8 @@ export function createDashboardChildRoutes(role: UserRole, page: ReactNode, cust
     ...(role === 'customer' ? [{ path: 'pickups/new', element: customerPages.requestPickup ?? page }] : []),
     ...(role === 'customer' ? [{ path: 'pickups/:pickupId', element: customerPages.pickupDetail ?? page }] : []),
     ...(role === 'customer' ? [{ path: 'orders/:id', element: customerPages.orderDetail ?? page }] : []),
+    ...(role === 'admin' ? [{ path: 'pickups/manifests', element: adminPages.pickupManifests ?? page }] : []),
+    ...(role === 'admin' ? [{ path: 'pickups/:pickupId', element: adminPages.pickupDetail ?? page }] : []),
     ...(role === 'customer' ? [{ path: 'billing', element: <Navigate to={`${root}/subscription`} replace /> }] : []),
     ...(role === 'customer' ? [{ path: 'dashboard', element: <Navigate to={root} replace /> }] : []),
     // Removed legacy paths (including Admin Drivers, Payments, Reports, and Waste Guide) return to Overview.

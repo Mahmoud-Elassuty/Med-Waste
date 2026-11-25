@@ -38,6 +38,9 @@ const requestPickupPage: DashboardPageDefinition = {
 
 export function getDashboardPage(role: UserRole, pathname: string): DashboardPageDefinition {
   if (role === 'customer' && pathname === requestPickupPage.to) return requestPickupPage;
+  if (role === 'admin' && (pathname === '/admin/pickups' || pathname.startsWith('/admin/pickups/'))) {
+    return dashboardNav.admin.find(({ to }) => to === '/admin/pickups')!;
+  }
   if (role === 'customer' && pathname.startsWith('/app/pickups/')) {
     return dashboardNav.customer.find(({ to }) => to === '/app/pickups')!;
   }

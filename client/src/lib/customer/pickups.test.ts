@@ -3,7 +3,7 @@ import type { PackageDTO, Pickup, PickupStatus, WasteType } from '@medwaste/shar
 import { buildPickupCalendarGrid, buildPickupTimeline, countPickupsByFilter, filterAndSortPickups, nextAvailablePickupDates, normalizedPickupListSearch, paginatePickups, parsePickupListState } from './pickups';
 
 function makePickup(id: string, status: PickupStatus, scheduledDate: string, createdAt: string, wasteType: WasteType = 'infectious'): Pickup {
-  const statusHistory = [{ id: `${id}-requested`, pickupId: id, from: null, to: 'requested' as const, actor: { id: 'customer-1', role: 'customer' as const }, note: null, timestamp: createdAt }];
+  const statusHistory = [{ id: `${id}-requested`, pickupId: id, from: null, to: 'requested' as const, actor: { id: 'customer-1', role: 'customer' as const }, actorName: 'Customer', actorRole: 'customer' as const, reason: null, note: null, timestamp: createdAt }];
   return {
     id, number: `PU-${id}`, customerId: 'customer-1', packageId: 'standard', subscriptionId: 'sub-1', status, scheduledDate,
     items: [{ id: `${id}-item`, wasteType, estimatedKg: 3 }], note: null, statusHistory,
@@ -59,15 +59,15 @@ describe('customer pickup helpers', () => {
     const rescheduled: Pickup = {
       ...base,
       statusHistory: [...base.statusHistory,
-        { id: 'scheduled', pickupId: base.id, from: 'requested', to: 'scheduled', actor: { id: 'admin', role: 'admin' }, note: null, timestamp: '2026-11-01T11:00:00.000Z' },
-        { id: 'rescheduled', pickupId: base.id, from: 'scheduled', to: 'rescheduled', actor: { id: 'admin', role: 'admin' }, note: 'Facility unavailable', timestamp: '2026-11-02T11:00:00.000Z' },
+        { id: 'scheduled', pickupId: base.id, from: 'requested', to: 'scheduled', actor: { id: 'admin', role: 'admin' }, actorName: 'Admin', actorRole: 'admin' as const, reason: null, note: null, timestamp: '2026-11-01T11:00:00.000Z' },
+        { id: 'rescheduled', pickupId: base.id, from: 'scheduled', to: 'rescheduled', actor: { id: 'admin', role: 'admin' }, actorName: 'Admin', actorRole: 'admin' as const, reason: 'facility_unavailable', note: 'Facility unavailable', timestamp: '2026-11-02T11:00:00.000Z' },
       ],
     };
     const timeline = buildPickupTimeline(rescheduled);
     expect(timeline.items.map(({ label }) => label)).toContain('Rescheduled');
     expect(timeline.items.find(({ id }) => id === 'side-rescheduled-rescheduled')?.current).toBe(true);
 
-    const cancelled = { ...rescheduled, status: 'cancelled' as const, statusHistory: [...rescheduled.statusHistory, { id: 'cancel', pickupId: base.id, from: 'scheduled' as const, to: 'cancelled' as const, actor: { id: 'customer', role: 'customer' as const }, note: null, timestamp: '2026-11-03T11:00:00.000Z' }] };
+    const cancelled = { ...rescheduled, status: 'cancelled' as const, statusHistory: [...rescheduled.statusHistory, { id: 'cancel', pickupId: base.id, from: 'scheduled' as const, to: 'cancelled' as const, actor: { id: 'customer', role: 'customer' as const }, actorName: 'Customer', actorRole: 'customer' as const, reason: null, note: null, timestamp: '2026-11-03T11:00:00.000Z' }] };
     expect(buildPickupTimeline(cancelled).items.at(-1)).toMatchObject({ label: 'Cancelled', state: 'cancelled', current: true });
   });
 });

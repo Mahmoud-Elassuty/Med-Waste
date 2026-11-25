@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Card } from './Card';
 
-export function StatCard({ id, label, value, detail, children, level = 3 }: { id: string; label: string; value: string; detail?: string; children?: ReactNode; level?: 2 | 3 }) {
+export function StatCard({ id, label, value, detail, children, level = 3 }: { id: string; label: string; value: string; detail?: ReactNode; children?: ReactNode; level?: 2 | 3 }) {
   const Heading = level === 2 ? 'h2' : 'h3';
   return <article aria-labelledby={`${id}-label`}>
     <Card className="grid content-start gap-4">

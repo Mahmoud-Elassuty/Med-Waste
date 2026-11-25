@@ -7,6 +7,7 @@ import {
   type Order,
   type Package,
   type Pickup,
+  type PickupNote,
   type PickupStatus,
   type Product,
   type Role,
@@ -16,6 +17,7 @@ import {
 } from '@medwaste/shared';
 import { packages as packageContent } from '../content/packages';
 import { products as productContent } from '../content/products';
+import { todayInCairo } from '../lib/admin/pickups';
 
 const now = new Date();
 const seededAt = now.toISOString();
@@ -34,6 +36,7 @@ export interface MockDatabase {
   packages: Package[];
   subscriptions: Subscription[];
   pickups: Pickup[];
+  pickupNotes: PickupNote[];
   manifests: Manifest[];
   products: Product[];
   orders: Order[];
@@ -77,19 +80,22 @@ function timestampOn(date: string, hours: number): string {
   return `${date}T${hour}:00:00.000Z`;
 }
 
-function makeHistory(pickupId: string, from: PickupStatus | null, to: PickupStatus, role: Role, timestamp: string) {
+function makeHistory(pickupId: string, from: PickupStatus | null, to: PickupStatus, role: Role, actorName: string, timestamp: string) {
   return {
     id: `${pickupId}:history-${crypto.randomUUID()}`,
     pickupId,
     from,
     to,
     actor: { id: `${role}-seed`, role },
+    actorName,
+    actorRole: role,
+    reason: null,
     note: null,
     timestamp,
   };
 }
 
-function historyFor(pickupId: string, statuses: PickupStatus[], date: string, historical: boolean) {
+function historyFor(pickupId: string, statuses: PickupStatus[], date: string, historical: boolean, requesterName: string) {
   const createdAt = historical ? timestampOn(date, 8) : seededAt;
   return statuses.map((status, index) => {
     const from = index ? statuses[index - 1]! : null;
@@ -102,7 +108,8 @@ function historyFor(pickupId: string, statuses: PickupStatus[], date: string, hi
           : status === 'completed'
             ? timestampOn(date, 15)
             : timestampOn(date, 12);
-    return makeHistory(pickupId, from, status, 'admin', timestamp);
+    const isRequest = status === 'requested';
+    return makeHistory(pickupId, from, status, isRequest ? 'customer' : 'admin', isRequest ? requesterName : 'MedWaste Admin', timestamp);
   });
 }
 
@@ -112,6 +119,7 @@ type PickupSeed = {
   date: string;
   items: Array<{ wasteType: WasteType; estimatedKg: number; actualKg?: number }>;
   rescheduled?: boolean;
+  cairoDate?: boolean;
 };
 
 function transitionsFor(seed: PickupSeed): PickupStatus[] {
@@ -125,7 +133,49 @@ function transitionsFor(seed: PickupSeed): PickupStatus[] {
   return ['requested', 'cancelled'];
 }
 
+function offsetCairoDate(today: string, offset: number): string {
+  const date = new Date(`${today}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+}
+
+function makeAdminDemoPickupSeeds(today: string, firstCustomerIndex: number): PickupSeed[] {
+  const streams: WasteType[] = ['infectious', 'sharps', 'pathological', 'pharmaceutical', 'chemical', 'general'];
+  const makeItems = (index: number, completed: boolean) => {
+    const count = index % 4 === 0 ? 2 : 1;
+    return Array.from({ length: count }, (_, itemIndex) => {
+      const estimatedKg = 5 + ((index * 7 + itemIndex * 11) % 24) / 2;
+      return {
+        wasteType: streams[(index + itemIndex * 2) % streams.length]!,
+        estimatedKg,
+        ...(completed ? { actualKg: Math.max(0.5, estimatedKg - ((index + itemIndex) % 3) / 2) } : {}),
+      };
+    });
+  };
+  const seed = (status: PickupStatus, offset: number, index: number, extra: Partial<PickupSeed> = {}): PickupSeed => ({
+    customer: firstCustomerIndex + index % 12,
+    status,
+    date: offsetCairoDate(today, offset),
+    cairoDate: true,
+    items: makeItems(index, status === 'completed'),
+    ...extra,
+  });
+  const requested = Array.from({ length: 8 }, (_, index) => seed('requested', index + 1, index));
+  const scheduledOffsets = [-3, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+  const scheduled = scheduledOffsets.map((offset, index) => seed('scheduled', offset, index + 8, index === 6 ? { rescheduled: true } : {}));
+  const completedOffsets = [-1, -2, -4, -6, -8, -10, -12, -14, -16, -18, -20, -22, -25, -28, -31, -35, -40, -45, -50, -55, -60, -65, -70];
+  const completed = completedOffsets.map((offset, index) => seed('completed', offset, index + 22));
+  return [
+    ...requested,
+    ...scheduled,
+    ...completed,
+    seed('cancelled', -5, 45),
+    seed('missed', -6, 46),
+  ];
+}
+
 function seedDatabase(): MockDatabase {
+  const adminToday = todayInCairo(now);
   const users: User[] = [];
   const credentials = new Map<string, MockCredential>();
   const customers: Customer[] = [];
@@ -167,6 +217,46 @@ function seedDatabase(): MockDatabase {
         createdAt: seededAt, updatedAt: seededAt,
       });
     }
+  });
+
+  const adminDemoCustomerSeed = [
+    ['Nile Dental Clinic', 'Nadia Ibrahim', 'nile.dental@example.com', 'Giza', 'standard', 'active'],
+    ['Delta Pathology Lab', 'Hany Youssef', 'delta.pathology@example.com', 'Cairo', 'premium', 'active'],
+    ['Garden City Medical Center', 'Mona Fawzy', 'garden.medical@example.com', 'Cairo', 'basic', 'pending'],
+    ['Al-Salam Polyclinic', 'Youssef Adel', 'salam.clinic@example.com', 'Giza', 'standard', 'active'],
+    ['Cairo West Medical Centre', 'Dina Kamal', 'cairo.west@example.com', 'Cairo', 'premium', 'expired'],
+    ['Green Valley Laboratory', 'Rana Mostafa', 'green.valley@example.com', 'Giza', 'basic', 'active'],
+    ['El-Nour Health Center', 'Amr Said', 'elnour.health@example.com', 'Cairo', 'standard', 'cancelled'],
+    ['Maadi Diagnostics', 'Salma Hassan', 'maadi.diagnostics@example.com', 'Cairo', 'premium', 'active'],
+    ['Faisal Family Clinic', 'Ola Nabil', 'faisal.family@example.com', 'Giza', 'basic', 'active'],
+    ['Dokki Specialist Centre', 'Tamer Riad', 'dokki.specialists@example.com', 'Cairo', 'standard', 'expired'],
+    ['New Giza Medical Lab', 'Laila Emad', 'newgiza.lab@example.com', 'Giza', 'premium', 'active'],
+    ['Helwan Care Clinic', 'Khaled Farid', 'helwan.care@example.com', 'Cairo', 'basic', 'pending'],
+  ] as const;
+  const adminDemoStatus = ['active', 'pending', 'expired', 'active', 'expired', 'active', 'cancelled', 'active', 'active', 'expired', 'active', 'pending'] as const;
+  const adminDemoPlan = ['standard', 'premium', 'basic', 'standard', 'premium', 'basic', 'standard', 'premium', 'basic', 'standard', 'premium', 'basic'] as const;
+  adminDemoCustomerSeed.forEach(([facilityName, contactName, email, city], index) => {
+    const customerId = `customer-admin-demo-${index + 1}`;
+    const userId = `user-admin-customer-demo-${index + 1}`;
+    const customer: Customer = {
+      id: customerId, userId, facilityName, contactName, email, phone: '0100 000 0000', city,
+      address: `${12 + index} Health Services Street`, createdAt: seededAt, updatedAt: seededAt,
+    };
+    const user: User = { id: userId, name: contactName, email, phone: customer.phone, role: 'customer', customerId, createdAt: seededAt, updatedAt: seededAt };
+    const pkg = packageContent.find(({ code }) => code === adminDemoPlan[index])!;
+    const status = adminDemoStatus[index]!;
+    customers.push(customer);
+    users.push(user);
+    credentials.set(email, { userId, password: demoPassword });
+    customerPlanCodes.push(adminDemoPlan[index]!);
+    const currentPeriodStart = status === 'active' ? monthStart(now) : monthStart(now, -1);
+    const currentPeriodEnd = status === 'active' ? monthStart(now, 1) : monthStart(now);
+    subscriptions.push({
+      id: `subscription-admin-demo-${index + 1}`, customerId, packageId: pkg.code, status,
+      currentPeriodStart: status === 'pending' ? null : timestampOn(currentPeriodStart, 0),
+      currentPeriodEnd: status === 'pending' ? null : timestampOn(currentPeriodEnd, 0),
+      createdAt: seededAt, updatedAt: seededAt,
+    });
   });
 
   const packages: Package[] = packageContent.map((pkg) => ({
@@ -223,6 +313,7 @@ function seedDatabase(): MockDatabase {
     { customer: 5, status: 'scheduled', date: weekdayDate(0, 'future'), items: [{ wasteType: 'infectious', estimatedKg: 5 }] },
     { customer: 5, status: 'scheduled', date: weekdayDate(0, 'past', 1), items: [{ wasteType: 'sharps', estimatedKg: 4 }], rescheduled: true },
   ];
+  pickupSeeds.push(...makeAdminDemoPickupSeeds(adminToday, customerSeed.length));
 
   const pickupNumbers: Record<number, number> = {};
   const manifestNumbers: Record<number, number> = {};
@@ -234,13 +325,14 @@ function seedDatabase(): MockDatabase {
     const customer = customers[seed.customer]!;
     const subscription = subscriptions.find(({ customerId }) => customerId === customer.id);
     const pkg = subscription ? packages.find(({ id: packageId }) => packageId === subscription.packageId) : undefined;
-    const createdAt = seed.date < todayString ? timestampOn(seed.date, 8) : seededAt;
+    const seedToday = seed.cairoDate ? adminToday : todayString;
+    const createdAt = seed.date < seedToday ? timestampOn(seed.date, 8) : seededAt;
     const pickupYear = new Date(createdAt).getUTCFullYear();
     const numberCounter = (pickupNumbers[pickupYear] ?? 0) + 1;
     pickupNumbers[pickupYear] = numberCounter;
     const items = seed.items.map((item, itemIndex) => ({ id: `${id}-item-${itemIndex + 1}`, ...item }));
     const statuses = transitionsFor(seed);
-    const statusHistory = historyFor(id, statuses, seed.date, seed.date < todayString);
+    const statusHistory = historyFor(id, statuses, seed.date, seed.date < seedToday, customer.contactName);
     const pickup: Pickup = {
       id,
       number: `PU-${pickupYear}-${String(numberCounter).padStart(4, '0')}`,
@@ -313,8 +405,13 @@ function seedDatabase(): MockDatabase {
     { id: 'inquiry-demo-2', name: 'Hossam Youssef', facility: 'Giza Medical Lab', email: 'hossam@placeholder.test', message: 'We would like a product catalog for our laboratory.', status: 'handled', handledBy: admin.id, createdAt: seededAt, updatedAt: seededAt },
   ];
 
+  const pickupNotes: PickupNote[] = [
+    { id: 'pickup-note-demo-1', pickupId: 'pickup-demo-19', text: 'Call the reception desk on arrival.', authorId: admin.id, authorName: admin.name, createdAt: timestampOn(adminToday, 9) },
+    { id: 'pickup-note-demo-2', pickupId: 'pickup-demo-28', text: 'Facility requested a quieter loading area.', authorId: admin.id, authorName: admin.name, createdAt: timestampOn(adminToday, 10) },
+  ];
+
   return {
-    users, credentials, customers, packages, subscriptions, pickups, manifests, products, orders, inquiries,
+    users, credentials, customers, packages, subscriptions, pickups, pickupNotes, manifests, products, orders, inquiries,
     sessionTokens: new Map(),
     counters: { manifest: manifestNumbers, order: { [year]: orders.length }, pickup: pickupNumbers },
   };

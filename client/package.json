@@ -18,6 +18,7 @@
     "@fortawesome/react-fontawesome": "^3.1.1",
     "@medwaste/shared": "0.1.0",
     "@radix-ui/react-dialog": "^1.1.15",
+    "@radix-ui/react-dropdown-menu": "^2.2.1",
     "@radix-ui/react-toast": "^1.2.15",
     "@tanstack/react-query": "^5.90.10",
     "class-variance-authority": "^0.7.1",

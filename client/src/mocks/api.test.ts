@@ -3,17 +3,24 @@ import { ROLES } from '@medwaste/shared';
 import {
   collectPickup,
   completePickup,
+  adminCancelPickup,
   activateSubscription as activateSubscriptionApi,
   changePassword,
+  createAdminPickupNote,
   createInquiry,
   createOrder,
   getAdminCustomers,
   getAdminManifests,
+  getAdminPickupNotes,
+  getAdminPickups,
   getCurrentUser,
+  getCustomerPickups,
   getPackages,
   getProducts,
   login,
   requestPickup,
+  missPickup,
+  reschedulePickup,
   schedulePickup,
   setAuthToken,
   verifyManifest,
@@ -21,6 +28,7 @@ import {
 import { mockDb, DEMO_ADMIN_EMAIL, DEMO_ADMIN_PASSWORD, DEMO_CUSTOMER_PASSWORD } from './db';
 import { resetMockApi } from './handlers';
 import { activateSubscription as activateSubscriptionRecord } from './subscriptionActivation';
+import { todayInCairo, weekdayIndex } from '../lib/admin/pickups';
 
 const activeCustomer = { email: 'mariam@nileclinic.medwaste.test', password: DEMO_CUSTOMER_PASSWORD };
 const adminCredentials = { email: DEMO_ADMIN_EMAIL, password: DEMO_ADMIN_PASSWORD };
@@ -30,6 +38,20 @@ function allowedDateAfter(weekday: number, extraWeeks = 0): string {
   const daysAhead = (weekday - date.getDay() + 7) % 7 || 7;
   date.setDate(date.getDate() + daysAhead + extraWeeks * 7);
   return date.toISOString().slice(0, 10);
+}
+
+function dateAfter(date: string, days: number): string {
+  const value = new Date(`${date}T00:00:00.000Z`);
+  value.setUTCDate(value.getUTCDate() + days);
+  return value.toISOString().slice(0, 10);
+}
+
+function offPlanDate(weekdays: readonly number[], after = todayInCairo()): string {
+  for (let offset = 1; offset <= 14; offset += 1) {
+    const candidate = dateAfter(after, offset);
+    if (!weekdays.includes(weekdayIndex(candidate))) return candidate;
+  }
+  throw new Error('Expected a date outside the package weekday schedule.');
 }
 
 describe('MSW contract API', () => {
@@ -145,6 +167,62 @@ describe('MSW contract API', () => {
     expect(publicRecord).toMatchObject({ manifestNumber: manifest!.manifestNumber, totalKg: 2.2 });
     expect(publicRecord).not.toHaveProperty('customerId');
     expect(publicRecord).not.toHaveProperty('verifyCode');
+  });
+
+  it('lets admins confirm and reschedule on any future Cairo date and records named, customer-visible history', async () => {
+    await login(adminCredentials);
+    const requested = (await getAdminPickups()).find(({ status }) => status === 'requested');
+    expect(requested).toBeDefined();
+    const plan = (await getPackages()).find(({ code }) => code === requested!.packageId);
+    expect(plan).toBeDefined();
+    const packageWeekdays = plan!.pickupWeekdays ?? [];
+    const scheduledDate = offPlanDate(packageWeekdays);
+    expect(packageWeekdays).not.toContain(weekdayIndex(scheduledDate));
+
+    const scheduled = await schedulePickup(requested!.id, { scheduledDate, note: 'Date confirmed with the facility.' });
+    expect(scheduled).toMatchObject({ status: 'scheduled', scheduledDate });
+    expect(scheduled.statusHistory.at(-1)).toMatchObject({ actorName: 'MedWaste Admin', actorRole: 'admin', note: 'Date confirmed with the facility.' });
+
+    const replacementDate = offPlanDate(packageWeekdays, scheduledDate);
+    const rescheduled = await reschedulePickup(scheduled.id, { scheduledDate: replacementDate, reason: 'facility_unavailable', note: 'The facility requested a new date.' });
+    expect(rescheduled).toMatchObject({ status: 'scheduled', scheduledDate: replacementDate });
+    expect(rescheduled.statusHistory.slice(-2).map(({ to, actorName, reason, note }) => ({ to, actorName, reason, note }))).toEqual([
+      { to: 'rescheduled', actorName: 'MedWaste Admin', reason: 'facility_unavailable', note: 'The facility requested a new date.' },
+      { to: 'scheduled', actorName: 'MedWaste Admin', reason: 'facility_unavailable', note: 'The facility requested a new date.' },
+    ]);
+
+    await expect(adminCancelPickup(rescheduled.id, { reason: 'customer_request', note: 'Cancellation requested by the customer.' }))
+      .resolves.toMatchObject({ status: 'cancelled', statusHistory: expect.arrayContaining([expect.objectContaining({ note: 'Cancellation requested by the customer.', actorName: 'MedWaste Admin' })]) });
+  });
+
+  it('marks overdue pickups missed, blocks early marking, and keeps internal notes out of customer API results', async () => {
+    await login(adminCredentials);
+    const pickups = await getAdminPickups();
+    const today = todayInCairo();
+    const overdue = pickups.find(({ status, scheduledDate }) => status === 'scheduled' && scheduledDate < today);
+    const future = pickups.find(({ status, scheduledDate }) => status === 'scheduled' && scheduledDate > today);
+    expect(overdue).toBeDefined();
+    expect(future).toBeDefined();
+    await expect(missPickup(future!.id, { reason: 'customer_unavailable' })).rejects.toMatchObject({ status: 400, code: 'VALIDATION_ERROR' });
+
+    const missed = await missPickup(overdue!.id, { reason: 'customer_unavailable', note: 'The facility was unavailable.' });
+    expect(missed.statusHistory.at(-1)).toMatchObject({ to: 'missed', actorName: 'MedWaste Admin', reason: 'customer_unavailable', note: 'The facility was unavailable.' });
+    const plan = (await getPackages()).find(({ code }) => code === missed.packageId)!;
+    const rescheduled = await reschedulePickup(missed.id, { scheduledDate: offPlanDate(plan.pickupWeekdays ?? []), reason: 'facility_unavailable' });
+    expect(rescheduled.status).toBe('scheduled');
+
+    const customerPickup = pickups.find(({ customerId }) => customerId.startsWith('customer-admin-demo-'))!;
+    const customer = mockDb.customers.find(({ id }) => id === customerPickup.customerId)!;
+    const note = await createAdminPickupNote(customerPickup.id, { text: 'Internal coordination note.' });
+    expect(await getAdminPickupNotes(customerPickup.id)).toContainEqual(note);
+    setAuthToken(null);
+    await login({ email: customer.email, password: DEMO_CUSTOMER_PASSWORD });
+    expect(await getCurrentUser()).not.toHaveProperty('pickupNotes');
+    const customerPickups = await getCustomerPickups();
+    const visiblePickup = customerPickups.find(({ id }) => id === customerPickup.id);
+    expect(visiblePickup).toBeDefined();
+    expect(visiblePickup).not.toHaveProperty('internalNotes');
+    await expect(getAdminPickupNotes(customerPickup.id)).rejects.toMatchObject({ status: 403, code: 'FORBIDDEN' });
   });
 
   it('rejects invalid order stock without mutating inventory and accepts available stock', async () => {
