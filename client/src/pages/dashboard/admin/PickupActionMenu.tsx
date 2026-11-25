@@ -7,21 +7,23 @@ import type { PickupDialogAction } from './PickupActionDialog';
 import { todayInCairo } from '../../../lib/admin/pickups';
 import { t } from '../../../lib/i18n';
 
-export function PickupActionMenu({ pickup, onAction, secondaryOnly = false, showDetailsLink = true }: { pickup: Pickup; onAction: (action: PickupDialogAction) => void; secondaryOnly?: boolean; showDetailsLink?: boolean }) {
+export type PickupMenuAction = PickupDialogAction | 'record';
+
+export function PickupActionMenu({ pickup, onAction, secondaryOnly = false, showDetailsLink = true }: { pickup: Pickup; onAction: (action: PickupMenuAction) => void; secondaryOnly?: boolean; showDetailsLink?: boolean }) {
   const isMissDate = pickup.scheduledDate <= todayInCairo();
-  let available: Array<{ action?: PickupDialogAction; label: string; disabled?: boolean; hint?: string }> = pickup.status === 'requested'
+  let available: Array<{ action?: PickupMenuAction; label: string; disabled?: boolean; hint?: string }> = pickup.status === 'requested'
     ? [{ action: 'schedule', label: t('adminPickupConfirmDate') }, { action: 'cancel', label: t('adminPickupCancel') }]
     : pickup.status === 'scheduled'
       ? [
-        { label: t('adminPickupRecordCollection'), disabled: true, hint: t('adminComingNext') },
+        { action: 'record', label: t('adminPickupRecordCollection') },
         { action: 'reschedule', label: t('adminPickupReschedule') },
         { action: 'miss', label: t('adminPickupMarkMissed'), disabled: !isMissDate, hint: !isMissDate ? t('adminPickupMissOnlyOnDate') : undefined },
         { action: 'cancel', label: t('adminPickupCancel') },
       ]
       : pickup.status === 'missed' ? [{ action: 'reschedule', label: t('adminPickupReschedule') }] : [];
   if (secondaryOnly) {
-    const primaryAction = pickup.status === 'requested' ? 'schedule' : pickup.status === 'missed' ? 'reschedule' : undefined;
-    available = available.filter(({ action }) => action !== primaryAction && action !== undefined);
+    const primaryAction = pickup.status === 'requested' ? 'schedule' : pickup.status === 'scheduled' ? 'record' : pickup.status === 'missed' ? 'reschedule' : undefined;
+    available = available.filter(({ action }) => action !== primaryAction && action !== undefined && action !== 'record');
   }
 
   return <div className="flex min-w-0 items-center justify-end gap-1">

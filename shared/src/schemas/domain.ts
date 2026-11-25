@@ -29,6 +29,7 @@ export const wasteTypeSchema = z.enum(WASTE_TYPES);
 const emailSchema = z.string().trim().email().transform((value) => value.toLowerCase());
 const phoneSchema = z.string().trim().min(5).max(32);
 const kgSchema = z.number().finite().positive().max(1_000_000);
+const estimatedKgSchema = z.number().finite().nonnegative().max(1_000_000);
 
 export const userSchema = z.object({
   id: idSchema,
@@ -96,7 +97,7 @@ export const subscriptionArraySchema = z.array(subscriptionSchema);
 export const pickupItemSchema = z.object({
   id: idSchema,
   wasteType: wasteTypeSchema,
-  estimatedKg: kgSchema,
+  estimatedKg: estimatedKgSchema,
   actualKg: kgSchema.optional(),
 }).strict();
 export type PickupItem = z.infer<typeof pickupItemSchema>;
@@ -125,6 +126,8 @@ export const pickupSchema = z.object({
   subscriptionId: idSchema.nullable(),
   status: pickupStatusSchema,
   scheduledDate: dateOnlySchema,
+  address: z.string().trim().max(300).nullable().optional(),
+  city: z.string().trim().max(120).nullable().optional(),
   items: z.array(pickupItemSchema).min(1),
   note: z.string().max(1000).nullable(),
   statusHistory: z.array(pickupStatusHistorySchema),
@@ -161,6 +164,7 @@ export const manifestSchema = z.object({
   customerId: idSchema,
   items: z.array(manifestItemSchema).min(1),
   totalKg: kgSchema,
+  collectedBy: z.string().trim().max(120).nullable().optional(),
   collectedAt: isoDateTimeSchema,
   createdAt: isoDateTimeSchema,
 }).strict();
@@ -297,9 +301,14 @@ export const requestPickupInputSchema = z.object({
 }).strict();
 export type RequestPickupInput = z.input<typeof requestPickupInputSchema>;
 export const collectPickupInputSchema = z.object({
-  items: z.array(z.object({ wasteType: wasteTypeSchema, actualKg: kgSchema }).strict()).min(1),
+  items: z.array(z.object({ wasteType: wasteTypeSchema, actualKg: z.number().finite().positive().max(5000) }).strict()).min(1).max(6),
+  collectedAt: isoDateTimeSchema.optional(),
+  collectedBy: z.string().trim().max(120).optional(),
   note: z.string().max(1000).optional(),
-}).strict();
+}).strict().superRefine((value, context) => {
+  const streams = value.items.map(({ wasteType }) => wasteType);
+  if (new Set(streams).size !== streams.length) context.addIssue({ code: z.ZodIssueCode.custom, path: ['items'], message: 'Each waste stream may only be recorded once.' });
+});
 export type CollectPickupInput = z.input<typeof collectPickupInputSchema>;
 export const pickupActionInputSchema = z.object({ note: z.string().max(1000).optional() }).strict();
 export const reschedulePickupInputSchema = z.object({ scheduledDate: dateOnlySchema, note: z.string().max(1000).optional() }).strict();
@@ -315,7 +324,18 @@ export const adminReschedulePickupInputSchema = z.object({ scheduledDate: dateOn
 export type AdminReschedulePickupInput = z.input<typeof adminReschedulePickupInputSchema>;
 export const adminCancelPickupInputSchema = z.object({ reason: z.string().trim().min(1).max(200), note: z.string().max(300).optional() }).strict();
 export type AdminCancelPickupInput = z.input<typeof adminCancelPickupInputSchema>;
-export const createAdminPickupInputSchema = requestPickupInputSchema.extend({ customerId: idSchema });
+export const createAdminPickupInputSchema = z.object({
+  customerId: idSchema,
+  scheduledDate: dateOnlySchema,
+  items: z.array(requestedPickupItemInputSchema).min(1).max(6),
+  address: z.string().trim().min(1).max(300),
+  city: z.string().trim().min(1).max(120),
+  note: z.string().max(500).optional(),
+  confirmed: z.boolean().default(false),
+}).strict().superRefine((value, context) => {
+  const streams = value.items.map(({ wasteType }) => wasteType);
+  if (new Set(streams).size !== streams.length) context.addIssue({ code: z.ZodIssueCode.custom, path: ['items'], message: 'Each waste stream may only be selected once.' });
+});
 export type CreateAdminPickupInput = z.input<typeof createAdminPickupInputSchema>;
 export const createOrderInputSchema = z.object({
   items: z.array(z.object({ productId: idSchema, quantity: z.number().int().positive() }).strict()).min(1),

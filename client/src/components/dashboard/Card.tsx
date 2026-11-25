@@ -5,7 +5,7 @@ export function Card({ className, children, ...props }: HTMLAttributes<HTMLDivEl
   return <div className={cn('min-w-0 rounded-2xl border border-mist-100 bg-white p-5 shadow-sm sm:p-6', className)} {...props}>{children}</div>;
 }
 
-export function CardHeading({ eyebrow, title, action, titleId, level = 3 }: { eyebrow?: string; title: string; action?: ReactNode; titleId?: string; level?: 2 | 3 }) {
+export function CardHeading({ eyebrow, title, action, titleId, level = 3 }: { eyebrow?: string; title: ReactNode; action?: ReactNode; titleId?: string; level?: 2 | 3 }) {
   const Heading = level === 2 ? 'h2' : 'h3';
   return <div className="flex min-w-0 items-start justify-between gap-3">
     <div className="min-w-0 space-y-1">

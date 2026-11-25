@@ -19,6 +19,7 @@ export const queryKeys = {
     overview: ['admin', 'overview'] as const,
     customers: ['admin', 'customers'] as const,
     customer: (id: string) => ['admin', 'customers', id] as const,
+    customerSubscriptions: (ids: readonly string[]) => ['admin', 'customers', 'subscriptions', ...ids] as const,
     pickups: ['admin', 'pickups'] as const,
     pickup: (id: string) => ['admin', 'pickups', id] as const,
     pickupNotes: (id: string) => ['admin', 'pickups', id, 'notes'] as const,

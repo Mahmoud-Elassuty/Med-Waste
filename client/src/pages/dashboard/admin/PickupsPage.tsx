@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowRight, faPlus, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { PackageDTO, Pickup, PickupStatus } from '@medwaste/shared';
 import { formatCustomerDate, formatKg } from '../../../lib/customer/format';
 import { useAdminCustomers, useAdminPickups } from '../../../hooks/useAdminPickups';
@@ -11,7 +11,9 @@ import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Drawer } from '../../../components/ui/Modal';
 import { PickupActionDialog, type PickupDialogAction } from './PickupActionDialog';
-import { PickupActionMenu } from './PickupActionMenu';
+import { PickupActionMenu, type PickupMenuAction } from './PickupActionMenu';
+import { CreatePickupDrawer } from './CreatePickupDrawer';
+import { RecordCollectionDialog } from './RecordCollectionDialog';
 import {
   adminPickupStats, filterAdminPickups, normalizeAdminPickupSearch, paginateAdminPickups,
   parseAdminPickupListState, sortAdminPickups, todayInCairo, type AdminPickupListState, type AdminPickupRowData,
@@ -63,7 +65,7 @@ function Streams({ pickup }: { pickup: Pickup }) {
   </div>;
 }
 
-function PickupMobileCard({ row, onAction }: { row: AdminPickupRowData; onAction: (pickup: Pickup, action: PickupDialogAction) => void }) {
+function PickupMobileCard({ row, onAction }: { row: AdminPickupRowData; onAction: (pickup: Pickup, action: PickupMenuAction) => void }) {
   const { pickup, facilityName, city } = row;
   const href = `/admin/pickups/${encodeURIComponent(pickup.id)}`;
   const actual = actualKg(pickup);
@@ -107,9 +109,12 @@ function FilterControls({ state, update, suffix, onApply }: { state: AdminPickup
 
 export function AdminPickupsPage() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [, setSearchParams] = useSearchParams();
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const [actionDialog, setActionDialog] = useState<{ pickup: Pickup; action: PickupDialogAction } | null>(null);
+  const [collectingPickup, setCollectingPickup] = useState<Pickup | null>(null);
   const pickupsQuery = useAdminPickups();
   const customersQuery = useAdminCustomers();
   const plansQuery = usePlans();
@@ -138,6 +143,10 @@ export function AdminPickupsPage() {
   const isLoading = pickupsQuery.isLoading || customersQuery.isLoading || plansQuery.isLoading;
   const isError = pickupsQuery.isError || customersQuery.isError || plansQuery.isError;
   const activeFilters = state.tab !== 'requested' || Boolean(state.query || state.date || state.packageCode || state.overdue);
+  const handlePickupAction = (pickup: Pickup, action: PickupMenuAction) => {
+    if (action === 'record') setCollectingPickup(pickup);
+    else setActionDialog({ pickup, action });
+  };
 
   if (forced === 'loading' || (forced !== 'error' && forced !== 'empty' && isLoading)) return <DashboardSkeleton variant="table" label={t('adminPickupLoading')} />;
   if (forced === 'error' || isError) return <div className="grid min-w-0 gap-6"><PageHeader title={t('adminPickupsTitle')} subtitle={t('adminPickupsSubtitle')} showTitle={false} /><ErrorState title={t('adminPickupLoadErrorTitle')} description={t('adminPickupLoadErrorDescription')} retryLabel={t('adminPickupTryAgain')} onRetry={retry} /></div>;
@@ -162,7 +171,7 @@ export function AdminPickupsPage() {
     { key: 'streams', label: t('adminPickupColumnStreams'), render: ({ pickup }: AdminPickupRowData) => <Streams pickup={pickup} /> },
     { key: 'weight', label: t('adminPickupColumnWeights'), render: ({ pickup }: AdminPickupRowData) => <span className="font-mono text-xs tabular-nums">{formatKg(pickup.items.reduce((sum, item) => sum + item.estimatedKg, 0))} / {actualKg(pickup) === null ? t('adminPickupActualMissing') : formatKg(actualKg(pickup)!)}</span> },
     { key: 'package', label: t('adminPickupColumnPackage'), render: ({ pickup }: AdminPickupRowData) => <span className="text-sm">{planMap.get(pickup.packageId)?.name ?? pickup.packageId}</span> },
-    { key: 'actions', label: t('adminPickupColumnActions'), render: ({ pickup }: AdminPickupRowData) => <PickupActionMenu pickup={pickup} onAction={(action) => setActionDialog({ pickup, action })} /> },
+    { key: 'actions', label: t('adminPickupColumnActions'), render: ({ pickup }: AdminPickupRowData) => <PickupActionMenu pickup={pickup} onAction={(action) => handlePickupAction(pickup, action)} /> },
   ] as const;
   const filterToolbar = <div className="grid min-w-0 gap-4">
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
@@ -186,10 +195,7 @@ export function AdminPickupsPage() {
         <Link to="/admin/pickups" aria-current="page" className="inline-flex min-h-10 items-center rounded-full bg-ink-900 px-4 text-sm font-semibold text-white">{t('adminPickupsTitle')}</Link>
         <Link to="/admin/pickups/manifests" className="inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-ink-900 hover:bg-mist-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">{t('adminPickupsManifests')}</Link>
       </div>
-      <div className="grid justify-items-start gap-1">
-        <Button type="button" disabled leadingIcon={faPlus}>{t('adminPickupsCreate')}</Button>
-        <span className="pl-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">{t('adminComingNext')}</span>
-      </div>
+      <Button type="button" leadingIcon={faPlus} onClick={() => setCreateOpen(true)}>{t('adminPickupsCreate')}</Button>
     </nav>
     <section aria-label={t('adminPickupStatsLabel')} className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <h2 className="sr-only">{t('adminPickupStatsLabel')}</h2>
@@ -202,8 +208,10 @@ export function AdminPickupsPage() {
       {filterToolbar}
       {page.total === 0
         ? <EmptyState headingLevel={2} title={rows.length === 0 || forced === 'empty' ? t('adminPickupNoDataTitle') : t('adminPickupNoResultsTitle')} description={rows.length === 0 || forced === 'empty' ? t('adminPickupNoDataDescription') : t('adminPickupNoResultsDescription')} action={rows.length > 0 && forced !== 'empty' ? <Button type="button" variant="outline" onClick={() => setSearchParams(new URLSearchParams(), { replace: true })}>{t('adminPickupClearFilters')}</Button> : undefined} />
-        : <ResponsiveTable caption={t('adminPickupTableCaption')} columns={columns} rows={page.rows} rowKey={({ pickup }) => pickup.id} rowLabel={({ pickup, facilityName }) => t('adminPickupRowLabel').replace('{number}', pickup.number).replace('{facility}', facilityName)} footer={pagination} mobileRender={(row) => <PickupMobileCard row={row} onAction={(pickup, action) => setActionDialog({ pickup, action })} />} />}
+        : <ResponsiveTable caption={t('adminPickupTableCaption')} columns={columns} rows={page.rows} rowKey={({ pickup }) => pickup.id} rowLabel={({ pickup, facilityName }) => t('adminPickupRowLabel').replace('{number}', pickup.number).replace('{facility}', facilityName)} footer={pagination} mobileRender={(row) => <PickupMobileCard row={row} onAction={handlePickupAction} />} />}
     </Card>
+    {createOpen && <CreatePickupDrawer onOpenChange={setCreateOpen} onCreated={() => setCreateOpen(false)} />}
     {actionDialog && <PickupActionDialog key={`${actionDialog.pickup.id}-${actionDialog.action}`} pickup={actionDialog.pickup} action={actionDialog.action} facilityName={customerMap.get(actionDialog.pickup.customerId)?.facilityName ?? t('adminPickupNoCustomer')} packageInfo={planMap.get(actionDialog.pickup.packageId)} onOpenChange={(open) => { if (!open) setActionDialog(null); }} onSuccess={() => setActionDialog(null)} />}
+    {collectingPickup && <RecordCollectionDialog pickup={collectingPickup} onOpenChange={(open) => { if (!open) setCollectingPickup(null); }} onViewManifest={(number) => navigate(`/admin/pickups/manifests/${encodeURIComponent(number)}`)} onBackToPickups={() => navigate('/admin/pickups')} />}
   </div>;
 }

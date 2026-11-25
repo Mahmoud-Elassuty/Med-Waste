@@ -7,6 +7,7 @@ import {
   activateSubscription as activateSubscriptionApi,
   changePassword,
   createAdminPickupNote,
+  createAdminPickup,
   createInquiry,
   createOrder,
   getAdminCustomers,
@@ -15,6 +16,7 @@ import {
   getAdminPickups,
   getCurrentUser,
   getCustomerPickups,
+  getCustomerManifests,
   getPackages,
   getProducts,
   login,
@@ -29,6 +31,7 @@ import { mockDb, DEMO_ADMIN_EMAIL, DEMO_ADMIN_PASSWORD, DEMO_CUSTOMER_PASSWORD }
 import { resetMockApi } from './handlers';
 import { activateSubscription as activateSubscriptionRecord } from './subscriptionActivation';
 import { todayInCairo, weekdayIndex } from '../lib/admin/pickups';
+import { addCalendarDays } from '../lib/calendar';
 
 const activeCustomer = { email: 'mariam@nileclinic.medwaste.test', password: DEMO_CUSTOMER_PASSWORD };
 const adminCredentials = { email: DEMO_ADMIN_EMAIL, password: DEMO_ADMIN_PASSWORD };
@@ -154,8 +157,10 @@ describe('MSW contract API', () => {
     await login(adminCredentials);
     const scheduled = await schedulePickup(requested.id, { scheduledDate: requested.scheduledDate });
     expect(scheduled.status).toBe('scheduled');
-    const collected = await collectPickup(requested.id, { items: [{ wasteType: 'infectious', actualKg: 2.2 }] });
+    const collected = await collectPickup(requested.id, { items: [{ wasteType: 'sharps', actualKg: 2.2 }], collectedBy: 'Collection Clerk' });
     expect(collected.status).toBe('collected');
+    const issuedDuringCollection = (await getAdminManifests()).find(({ pickupId }) => pickupId === requested.id);
+    expect(issuedDuringCollection).toMatchObject({ totalKg: 2.2, collectedBy: 'Collection Clerk', items: [{ wasteType: 'sharps', actualKg: 2.2 }] });
     const completed = await completePickup(requested.id);
     expect(completed.status).toBe('completed');
 
@@ -167,6 +172,42 @@ describe('MSW contract API', () => {
     expect(publicRecord).toMatchObject({ manifestNumber: manifest!.manifestNumber, totalKg: 2.2 });
     expect(publicRecord).not.toHaveProperty('customerId');
     expect(publicRecord).not.toHaveProperty('verifyCode');
+    await login(activeCustomer);
+    expect((await getCustomerPickups()).find(({ id }) => id === requested.id)?.status).toBe('completed');
+    expect((await getCustomerManifests()).find(({ pickupId }) => pickupId === requested.id)?.manifestNumber).toBe(manifest!.manifestNumber);
+  });
+
+  it('lets admins create a confirmed pickup with its own address and exposes it to the customer', async () => {
+    await login(adminCredentials);
+    const customer = mockDb.customers[0]!;
+    const scheduledDate = addCalendarDays(todayInCairo(), 35);
+    const created = await createAdminPickup({
+      customerId: customer.id, scheduledDate, items: [{ wasteType: 'general', estimatedKg: 8.5 }],
+      address: '21 New Street', city: 'Cairo', note: 'Use the side entrance.', confirmed: true,
+    });
+    expect(created).toMatchObject({ status: 'scheduled', scheduledDate, address: '21 New Street', city: 'Cairo', note: 'Use the side entrance.' });
+    expect(created.statusHistory.map(({ to }) => to)).toEqual(['requested', 'scheduled']);
+    await login({ email: customer.email, password: DEMO_CUSTOMER_PASSWORD });
+    expect((await getCustomerPickups()).find(({ id }) => id === created.id)).toMatchObject({ status: 'scheduled', address: '21 New Street' });
+  });
+
+  it('returns server-selected next available dates when the weekly admin pickup limit is reached', async () => {
+    await login(adminCredentials);
+    const customer = mockDb.customers[0]!;
+    const subscription = mockDb.subscriptions.find(({ customerId }) => customerId === customer.id)!;
+    const packageInfo = mockDb.packages.find(({ id }) => id === subscription.packageId)!;
+    const candidateDate = addCalendarDays(todayInCairo(), 35);
+    const weekDate = addCalendarDays(candidateDate, (6 - weekdayIndex(candidateDate) + 7) % 7);
+    const input = (scheduledDate: string) => ({
+      customerId: customer.id, scheduledDate, items: [{ wasteType: 'general' as const, estimatedKg: 1 }],
+      address: customer.address!, city: customer.city!, confirmed: false,
+    });
+    for (let index = 0; index < packageInfo.pickupsPerWeek; index += 1) {
+      await createAdminPickup(input(addCalendarDays(weekDate, index)));
+    }
+    await expect(createAdminPickup(input(weekDate))).rejects.toMatchObject({
+      code: 'PICKUP_LIMIT_REACHED', details: { nextAvailableDates: expect.arrayContaining([expect.any(String)]) },
+    });
   });
 
   it('lets admins confirm and reschedule on any future Cairo date and records named, customer-visible history', async () => {

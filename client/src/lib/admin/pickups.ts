@@ -33,6 +33,39 @@ export interface AdminPickupRowData {
 const cairoDateFormatter = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit',
 });
+const cairoDateTimeFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+});
+
+function cairoDateTimeParts(value: Date): Record<string, number> {
+  return Object.fromEntries(cairoDateTimeFormatter.formatToParts(value).map(({ type, value: part }) => [type, Number(part)]));
+}
+
+/** A `datetime-local` value representing `now` in Cairo, independent of the browser timezone. */
+export function cairoDateTimeInputValue(now = new Date()): string {
+  const parts = cairoDateTimeParts(now);
+  return `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}T${String(parts.hour).padStart(2, '0')}:${String(parts.minute).padStart(2, '0')}`;
+}
+
+/** Convert a Cairo-local `datetime-local` value into an ISO timestamp and reject invalid DST gaps. */
+export function cairoDateTimeToIso(value: string): string | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+  if (!match) return null;
+  const [, year, month, day, hour, minute] = match;
+  const localAsUtc = Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute));
+  const check = new Date(localAsUtc);
+  if (!Number.isFinite(localAsUtc) || check.getUTCFullYear() !== Number(year) || check.getUTCMonth() + 1 !== Number(month) || check.getUTCDate() !== Number(day) || Number(hour) > 23 || Number(minute) > 59) return null;
+  let instant = localAsUtc;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const parts = cairoDateTimeParts(new Date(instant));
+    const representedAsUtc = Date.UTC(parts.year!, parts.month! - 1, parts.day!, parts.hour!, parts.minute!, parts.second!);
+    const offset = representedAsUtc - Math.floor(instant / 1000) * 1000;
+    instant = localAsUtc - offset;
+  }
+  const result = new Date(instant);
+  return cairoDateTimeInputValue(result) === value ? result.toISOString() : null;
+}
 
 /** Returns today's Cairo calendar date as YYYY-MM-DD. The Date can be injected for deterministic tests. */
 export function todayInCairo(now = new Date()): string {

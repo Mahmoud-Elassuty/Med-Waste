@@ -42,15 +42,19 @@ export function transitionPickup(pickup: Pickup, action: PickupAction, actor: Pi
       break;
     case 'collect': {
       if (!adminAction || pickup.status !== 'scheduled') return invalid('Only an admin can collect a scheduled pickup.');
-      if (!payload.items || payload.items.length !== pickup.items.length) return invalid('Actual kilograms are required for every pickup item.');
-      const actualItems = pickup.items.map((item, index) => {
-        const actual = payload.items![index];
-        return actual?.wasteType === item.wasteType && Number.isFinite(actual.actualKg) && actual.actualKg > 0
-          ? { ...item, actualKg: actual.actualKg }
-          : null;
+      if (!payload.items?.length || new Set(payload.items.map(({ wasteType }) => wasteType)).size !== payload.items.length) return invalid('Actual kilograms must be recorded once for each selected waste type.');
+      const actualByStream = new Map(payload.items.map(({ wasteType, actualKg }) => [wasteType, actualKg]));
+      if (payload.items.some(({ actualKg }) => !Number.isFinite(actualKg) || actualKg <= 0 || actualKg > 5000)) return invalid('Actual kilograms must be greater than zero and no more than 5,000.');
+      if (actualByStream.size === 0) return invalid('At least one waste stream must have recorded weight.');
+      items = payload.items.map(({ wasteType, actualKg }) => {
+        const requestedItem = pickup.items.find((item) => item.wasteType === wasteType);
+        return {
+          id: requestedItem?.id ?? `${pickup.id}-collected-${wasteType}`,
+          wasteType,
+          estimatedKg: requestedItem?.estimatedKg ?? 0,
+          actualKg,
+        };
       });
-      if (actualItems.some((item) => item === null)) return invalid('Actual kilograms must match each requested waste type.');
-      items = actualItems as PickupItem[];
       nextStatus = 'collected';
       break;
     }

@@ -5,10 +5,11 @@ import type {
 } from '@medwaste/shared';
 import {
   adminCancelPickup, createAdminPickupNote, getAdminCustomer, getAdminCustomerSubscription,
-  getAdminCustomers, getAdminManifests, getAdminPickup, getAdminPickupNotes, getAdminPickups,
-  missPickup, reschedulePickup, schedulePickup,
+  collectPickup, completePickup, createAdminPickup, getAdminCustomers, getAdminManifests,
+  getAdminPickup, getAdminPickupNotes, getAdminPickups, missPickup, reschedulePickup, schedulePickup,
 } from '../lib/api';
 import { queryKeys } from '../lib/queryKeys';
+import type { CollectPickupInput, CreateAdminPickupInput } from '@medwaste/shared';
 
 export function useAdminPickups() {
   return useQuery({ queryKey: queryKeys.admin.pickups, queryFn: getAdminPickups });
@@ -24,6 +25,14 @@ export function useAdminPickupNotes(id: string) {
 
 export function useAdminCustomers() {
   return useQuery({ queryKey: queryKeys.admin.customers, queryFn: getAdminCustomers });
+}
+
+export function useAdminCustomerSubscriptions(customerIds: readonly string[]) {
+  return useQuery({
+    queryKey: queryKeys.admin.customerSubscriptions(customerIds),
+    queryFn: async () => Promise.all(customerIds.map(async (id) => [id, await getAdminCustomerSubscription(id)] as const)),
+    enabled: customerIds.length > 0,
+  });
 }
 
 export function useAdminCustomer(id: string, enabled = true) {
@@ -70,6 +79,30 @@ export function useRescheduleAdminPickup() {
 
 export function useCancelAdminPickup() {
   return usePickupAction((id, input: AdminCancelPickupInput) => adminCancelPickup(id, input));
+}
+
+export function useCollectAdminPickup() {
+  return usePickupAction((id, input: CollectPickupInput) => collectPickup(id, input));
+}
+
+export function useCompleteAdminPickup() {
+  return usePickupAction((id, input: { note?: string }) => completePickup(id, input.note));
+}
+
+export function useCreateAdminPickup() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateAdminPickupInput) => createAdminPickup(input),
+    onSuccess: (pickup) => {
+      queryClient.setQueryData(queryKeys.admin.pickup(pickup.id), pickup);
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.admin.pickups }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.me.pickups }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.me.pickup(pickup.id) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.admin.overview }),
+      ]);
+    },
+  });
 }
 
 export function useCreateAdminPickupNote() {

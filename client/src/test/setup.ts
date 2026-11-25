@@ -41,3 +41,9 @@ Object.defineProperty(HTMLMediaElement.prototype, 'play', {
   configurable: true,
   value: () => Promise.resolve(),
 });
+
+Object.defineProperties(HTMLElement.prototype, {
+  hasPointerCapture: { configurable: true, value: () => false },
+  setPointerCapture: { configurable: true, value: () => undefined },
+  releasePointerCapture: { configurable: true, value: () => undefined },
+});

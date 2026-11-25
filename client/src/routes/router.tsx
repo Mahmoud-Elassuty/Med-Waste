@@ -29,6 +29,7 @@ const CustomerSettingsPage = lazy(() => import('../pages/dashboard/customer/Sett
 const AdminPickupsPage = lazy(() => import('../pages/dashboard/admin/PickupsPage').then(({ AdminPickupsPage: Component }) => ({ default: Component })));
 const AdminPickupDetailPage = lazy(() => import('../pages/dashboard/admin/PickupDetailPage').then(({ AdminPickupDetailPage: Component }) => ({ default: Component })));
 const AdminPickupManifestsPage = lazy(() => import('../pages/dashboard/admin/PickupManifestsPage').then(({ AdminPickupManifestsPage: Component }) => ({ default: Component })));
+const AdminPickupManifestModalRoute = lazy(() => import('../pages/dashboard/admin/PickupManifestModalRoute').then(({ PickupManifestModalRoute: Component }) => ({ default: Component })));
 const LoginPage = lazy(() => import('../pages/public/AuthPages').then(({ LoginPage: Component }) => ({ default: Component })));
 const RegisterPage = lazy(() => import('../pages/public/AuthPages').then(({ RegisterPage: Component }) => ({ default: Component })));
 
@@ -74,6 +75,7 @@ export const router = createBrowserRouter([
     pickups: lazyRoute(AdminPickupsPage),
     pickupDetail: lazyRoute(AdminPickupDetailPage),
     pickupManifests: lazyRoute(AdminPickupManifestsPage),
+    pickupManifestModal: lazyRoute(AdminPickupManifestModalRoute),
   }) },
   ] },
 ]);

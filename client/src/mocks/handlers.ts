@@ -63,6 +63,7 @@ import {
 import { mockDb, getCustomerByUserId, getSubscriptionForCustomer, resetMockDb } from './db';
 import { activateSubscription } from './subscriptionActivation';
 import { isOnOrAfterCairoToday, todayInCairo } from '../lib/admin/pickups';
+import { addCalendarDays } from '../lib/calendar';
 
 function delayMockRequest(): Promise<void> {
   if (import.meta.env.MODE === 'test') return Promise.resolve();
@@ -160,7 +161,16 @@ function displayActorName(user: User): string {
   return user.role === 'admin' ? user.name : getCustomerByUserId(user.id)?.contactName ?? user.name;
 }
 
-function createPickup(customer: Customer, subscription: Subscription, input: { scheduledDate: string; items: Array<{ wasteType: Pickup['items'][number]['wasteType']; estimatedKg: number }>; note?: string }, actor: PickupActor, actorName: string): Pickup {
+function nextAdminAvailableDates(customerId: string, packageInfo: (typeof mockDb.packages)[number], afterDate: string, limit = 3): string[] {
+  const available: string[] = [];
+  for (let offset = 1; offset <= 84 && available.length < limit; offset += 1) {
+    const date = addCalendarDays(afterDate, offset);
+    if (isAllowedPickupDate(packageInfo, date) && countPickupsInWeek(mockDb.pickups, customerId, date) < packageInfo.pickupsPerWeek) available.push(date);
+  }
+  return available;
+}
+
+function createPickup(customer: Customer, subscription: Subscription, input: { scheduledDate: string; items: Array<{ wasteType: Pickup['items'][number]['wasteType']; estimatedKg: number }>; note?: string; address?: string; city?: string }, actor: PickupActor, actorName: string): Pickup {
   const now = new Date().toISOString();
   const id = newId('pickup');
   const year = new Date(now).getUTCFullYear();
@@ -174,6 +184,8 @@ function createPickup(customer: Customer, subscription: Subscription, input: { s
     subscriptionId: subscription.id,
     status: 'requested',
     scheduledDate: input.scheduledDate,
+    ...(input.address === undefined ? {} : { address: input.address }),
+    ...(input.city === undefined ? {} : { city: input.city }),
     items: input.items.map((item) => ({ id: newId('pickup-item'), ...item })),
     note: input.note ?? null,
     statusHistory: [{ id: newId('pickup-history'), pickupId: id, from: null, to: 'requested', actor, actorName, actorRole: actor.role, reason: null, note: input.note ?? null, timestamp: now }],
@@ -184,14 +196,14 @@ function createPickup(customer: Customer, subscription: Subscription, input: { s
   return created;
 }
 
-function createManifestForPickup(pickup: Pickup): void {
+function createManifestForPickup(pickup: Pickup, collectedBy?: string): void {
   if (mockDb.manifests.some(({ pickupId }) => pickupId === pickup.id)) return;
   const actualItems = pickup.items.flatMap((item) => item.actualKg === undefined ? [] : [{ id: newId('manifest-item'), wasteType: item.wasteType, actualKg: item.actualKg }]);
   if (actualItems.length !== pickup.items.length) throw new Error('Cannot create a manifest without actual kilograms for every item.');
-  const year = new Date().getUTCFullYear();
+  const collectedAt = pickup.statusHistory.filter(({ to }) => to === 'collected').at(-1)?.timestamp ?? new Date().toISOString();
+  const year = Number(todayInCairo(new Date(collectedAt)).slice(0, 4));
   const counter = mockDb.counters.manifest[year] ?? 0;
   mockDb.counters.manifest[year] = counter + 1;
-  const collectedAt = new Date().toISOString();
   mockDb.manifests.push({
     id: newId('manifest'),
     manifestNumber: nextManifestNumber(counter, year),
@@ -200,17 +212,18 @@ function createManifestForPickup(pickup: Pickup): void {
     customerId: pickup.customerId,
     items: actualItems,
     totalKg: actualItems.reduce((total, item) => total + item.actualKg, 0),
+    collectedBy: collectedBy?.trim() || null,
     collectedAt,
     createdAt: collectedAt,
   });
 }
 
-async function transitionAndSave(pickup: Pickup, action: Parameters<typeof transitionPickup>[1], actor: PickupActor, input: Parameters<typeof transitionPickup>[3] = {}, actorName = actor.role === 'admin' ? 'Admin' : 'Customer'): Promise<Pickup | Response> {
-  const transition = transitionPickup(pickup, action, actor, input, new Date(), actorName);
+async function transitionAndSave(pickup: Pickup, action: Parameters<typeof transitionPickup>[1], actor: PickupActor, input: Parameters<typeof transitionPickup>[3] = {}, actorName = actor.role === 'admin' ? 'Admin' : 'Customer', now = new Date()): Promise<Pickup | Response> {
+  const transition = transitionPickup(pickup, action, actor, input, now, actorName);
   if (!transition.ok) return await fail('INVALID_TRANSITION', transition.error.message, 409, transition.error.details);
   const index = mockDb.pickups.findIndex(({ id }) => id === pickup.id);
   mockDb.pickups[index] = transition.pickup;
-  if (transition.pickup.status === 'collected') createManifestForPickup(transition.pickup);
+  if (transition.pickup.status === 'collected') createManifestForPickup(transition.pickup, action === 'collect' ? (input as { collectedBy?: string }).collectedBy : undefined);
   return transition.pickup;
 }
 
@@ -526,14 +539,28 @@ export const handlers = [
     if (isResponse(input)) return input;
     const customer = mockDb.customers.find(({ id }) => id === input.customerId);
     if (!customer) return fail('NOT_FOUND', 'Customer was not found.', 404);
-    const pickupInput = {
+    const subscription = getSubscriptionForCustomer(customer.id);
+    if (!subscription || !canRequestPickup(subscription)) return fail('SUBSCRIPTION_REQUIRED', 'An active subscription is required to create a pickup.', 403);
+    const packageInfo = mockDb.packages.find(({ id }) => id === subscription.packageId);
+    if (!packageInfo) return fail('NOT_FOUND', 'The subscribed package was not found.', 404);
+    if (!isOnOrAfterCairoToday(input.scheduledDate)) return fail('VALIDATION_ERROR', 'Choose today or a future date.', 400, { field: 'scheduledDate' });
+    if (countPickupsInWeek(mockDb.pickups, customer.id, input.scheduledDate) >= packageInfo.pickupsPerWeek) {
+      return fail('PICKUP_LIMIT_REACHED', 'The package pickup limit for this week has been reached.', 409, {
+        nextAvailableDates: nextAdminAvailableDates(customer.id, packageInfo, input.scheduledDate),
+      });
+    }
+    const actor = actorFor(user.id, user.role);
+    const actorName = displayActorName(user);
+    const created = createPickup(customer, subscription, {
       scheduledDate: input.scheduledDate,
       items: input.items,
+      address: input.address,
+      city: input.city,
       ...(input.note === undefined ? {} : { note: input.note }),
-    };
-    const validation = await validatePickupRequest(customer, pickupInput);
-    if (isResponse(validation)) return validation;
-    return ok(pickupSchema, createPickup(customer, validation.subscription, pickupInput, actorFor(user.id, user.role), displayActorName(user)), 201);
+    }, actor, actorName);
+    if (!input.confirmed) return ok(pickupSchema, created, 201);
+    const scheduled = await transitionAndSave(created, 'schedule', actor, { scheduledDate: input.scheduledDate }, actorName);
+    return isResponse(scheduled) ? scheduled : ok(pickupSchema, scheduled, 201);
   }),
 
   http.get('/api/admin/pickups/:id', async ({ request, params }) => {
@@ -580,7 +607,9 @@ export const handlers = [
     if (isResponse(input)) return input;
     const pickup = mockDb.pickups.find(({ id }) => id === params.id);
     if (!pickup) return fail('NOT_FOUND', 'Pickup was not found.', 404);
-    const updated = await transitionAndSave(pickup, 'collect', actorFor(user.id, user.role), input, displayActorName(user));
+    const collectedAt = input.collectedAt ? new Date(input.collectedAt) : new Date();
+    if (Number.isNaN(collectedAt.valueOf()) || collectedAt.valueOf() > Date.now()) return fail('VALIDATION_ERROR', 'Collection date and time cannot be in the future.', 400, { field: 'collectedAt' });
+    const updated = await transitionAndSave(pickup, 'collect', actorFor(user.id, user.role), input, displayActorName(user), collectedAt);
     return isResponse(updated) ? updated : ok(pickupSchema, updated);
   }),
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Pickup } from '@medwaste/shared';
 import {
-  adminPickupStats, cairoMonthRange, cairoWeekRange, filterAdminPickups, isOnOrAfterCairoToday,
+  adminPickupStats, cairoDateTimeInputValue, cairoDateTimeToIso, cairoMonthRange, cairoWeekRange, filterAdminPickups, isOnOrAfterCairoToday,
   isOverdue, normalizeAdminPickupSearch, paginateAdminPickups, parseAdminPickupListState,
   sortAdminPickups, todayInCairo, type AdminPickupRowData,
 } from './pickups';
@@ -24,6 +24,14 @@ function row(id: string, status: Pickup['status'], date: string, createdAt?: str
 describe('admin pickup date and list helpers', () => {
   it('uses the Cairo calendar date for injected timestamps', () => {
     expect(todayInCairo(new Date('2026-11-23T22:30:00.000Z'))).toBe('2026-11-24');
+  });
+
+  it('round-trips Cairo local collection times and rejects invalid datetime-local values', () => {
+    const instant = new Date('2026-11-24T10:15:00.000Z');
+    expect(cairoDateTimeToIso(cairoDateTimeInputValue(instant))).toBe(instant.toISOString());
+    expect(cairoDateTimeToIso('2026-02-30T12:00')).toBeNull();
+    expect(cairoDateTimeToIso('2026-11-24T24:00')).toBeNull();
+    expect(cairoDateTimeToIso('2026-11-24T12:00:30')).toBeNull();
   });
 
   it('calculates Saturday-start weeks and Cairo months', () => {

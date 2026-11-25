@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCopy, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { countPickupsInWeek, type Pickup, type PickupStatus } from '@medwaste/shared';
 import { formatMoneyPiasters, egpToPiasters } from '@medwaste/shared';
 import { Button } from '../../../components/ui/Button';
@@ -16,7 +16,8 @@ import { formatCustomerDate, formatCustomerTimestamp, formatKg } from '../../../
 import { todayInCairo } from '../../../lib/admin/pickups';
 import { t, type TranslationKey } from '../../../lib/i18n';
 import { PickupActionDialog, type PickupDialogAction } from './PickupActionDialog';
-import { PickupActionMenu } from './PickupActionMenu';
+import { PickupActionMenu, type PickupMenuAction } from './PickupActionMenu';
+import { RecordCollectionDialog } from './RecordCollectionDialog';
 
 function forcedState(search: string): 'loading' | 'empty' | 'error' | null {
   if (!import.meta.env.DEV) return null;
@@ -52,7 +53,9 @@ function reasonLabel(reason: string, status?: PickupStatus): string {
 export function AdminPickupDetailPage() {
   const { pickupId = '' } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const [action, setAction] = useState<PickupDialogAction | null>(null);
+  const [collectionOpen, setCollectionOpen] = useState(false);
   const [noteText, setNoteText] = useState('');
   const [noteError, setNoteError] = useState('');
   const toast = useToast();
@@ -125,15 +128,19 @@ export function AdminPickupDetailPage() {
   };
 
   const secondaryButtons = actions.secondary.map((secondaryAction) => <Button key={secondaryAction} type="button" variant="outline" size="sm" onClick={() => setAction(secondaryAction)}>{secondaryAction === 'cancel' ? t('adminPickupCancel') : secondaryAction === 'miss' ? t('adminPickupMarkMissed') : t('adminPickupReschedule')}</Button>);
+  const handleMenuAction = (selected: PickupMenuAction) => {
+    if (selected === 'record') setCollectionOpen(true);
+    else setAction(selected);
+  };
 
   return <div className="grid min-w-0 gap-5 sm:gap-6">
     <Link to="/admin/pickups" className="inline-flex min-h-11 w-fit items-center rounded-md text-sm font-semibold text-teal-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">← {t('adminPickupBack')}</Link>
     <PageHeader title={pickup.number} subtitle={<span className="flex flex-wrap items-center gap-2"><StatusBadge kind="pickup" status={pickup.status} /><span>{t('adminPickupRequestedDate').replace('{date}', formatCustomerDate(pickup.createdAt))}</span><span aria-hidden="true">·</span><span>{t(pickup.status === 'scheduled' ? 'adminPickupConfirmedDate' : 'adminPickupPreferredDate')}: {formatCustomerDate(pickup.scheduledDate)}</span></span>} actions={<div className="flex flex-wrap items-center gap-2">
       {actions.primary === 'schedule' && <Button type="button" onClick={() => setAction('schedule')}>{t('adminPickupConfirmDate')}</Button>}
-      {actions.primary === 'record' && <div className="grid justify-items-start gap-1"><Button type="button" disabled>{t('adminPickupRecordCollection')}</Button><span className="pl-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">{t('adminComingNext')}</span></div>}
+      {actions.primary === 'record' && <Button type="button" onClick={() => setCollectionOpen(true)}>{t('adminPickupRecordCollection')}</Button>}
       {actions.primary === 'reschedule' && <Button type="button" onClick={() => setAction('reschedule')}>{t('adminPickupReschedule')}</Button>}
       {actions.secondary.length > 0 && <div className="hidden flex-wrap gap-2 sm:flex">{secondaryButtons}</div>}
-      {actions.secondary.length > 0 && <div className="sm:hidden"><PickupActionMenu pickup={pickup} secondaryOnly showDetailsLink={false} onAction={setAction} /></div>}
+      {actions.secondary.length > 0 && <div className="sm:hidden"><PickupActionMenu pickup={pickup} secondaryOnly showDetailsLink={false} onAction={handleMenuAction} /></div>}
     </div>} />
 
     <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(18rem,0.9fr)]">
@@ -143,7 +150,7 @@ export function AdminPickupDetailPage() {
           <dl className="grid min-w-0 gap-4 sm:grid-cols-2">
             <div><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{pickup.status === 'scheduled' ? t('adminPickupConfirmedDate') : t('adminPickupPreferredDate')}</dt><dd className="mt-1 font-medium text-ink-900">{formatCustomerDate(pickup.scheduledDate)}</dd></div>
             <div><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t('adminPickupContact')}</dt><dd className="mt-1 break-words font-medium text-ink-900">{customer.contactName}</dd><dd className="text-sm text-slate-500">{customer.phone}</dd></div>
-            <div><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t('adminPickupAddress')}</dt><dd className="mt-1 break-words font-medium text-ink-900">{[customer.address, customer.city].filter(Boolean).join(', ') || t('adminPickupAddressUnavailable')}</dd></div>
+            <div><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t('adminPickupAddress')}</dt><dd className="mt-1 break-words font-medium text-ink-900">{[pickup.address ?? customer.address, pickup.city ?? customer.city].filter(Boolean).join(', ') || t('adminPickupAddressUnavailable')}</dd></div>
             {pickup.note && <div className="sm:col-span-2"><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t('adminPickupHandoverNotes')}</dt><dd className="mt-1 whitespace-pre-wrap text-sm leading-6 text-ink-900">{pickup.note}</dd></div>}
             {pickup.status === 'missed' && pickup.statusHistory.filter(({ to }) => to === 'missed').at(-1)?.reason && <div><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t('adminPickupMissReason')}</dt><dd className="mt-1 text-sm text-ink-900">{reasonLabel(pickup.statusHistory.filter(({ to }) => to === 'missed').at(-1)!.reason!, 'missed')}</dd></div>}
           </dl>
@@ -165,7 +172,7 @@ export function AdminPickupDetailPage() {
           <Button to="/admin/customers" variant="outline">{t('adminPickupViewCustomer')}</Button>
         </Card>
 
-        {manifest && <Card className="grid gap-4"><CardHeading level={2} eyebrow={t('adminPickupManifest')} title={manifest.manifestNumber} />
+        {manifest && <Card className="grid gap-4"><CardHeading level={2} eyebrow={t('adminPickupManifest')} title={<Link to={`/admin/pickups/manifests/${encodeURIComponent(manifest.manifestNumber)}`}>{manifest.manifestNumber}</Link>} />
           <dl className="grid gap-3 text-sm"><div><dt className="text-slate-500">{t('adminPickupIssued')}</dt><dd className="mt-1 font-medium text-ink-900">{formatCustomerDate(manifest.collectedAt)}</dd></div><div><dt className="text-slate-500">{t('adminPickupTotal')}</dt><dd className="mt-1 font-mono text-ink-900">{formatKg(manifest.totalKg)}</dd></div><div><dt className="text-slate-500">{t('adminPickupVerificationCode')}</dt><dd className="mt-1 flex min-w-0 flex-wrap items-center gap-2"><code className="break-all font-mono text-xs text-ink-900">{manifest.verifyCode}</code><Button type="button" variant="outline" size="sm" aria-label={t('adminPickupCopyCodeLabel')} leadingIcon={faCopy} onClick={() => void copyVerificationCode()}>{t('adminPickupCopyCode')}</Button></dd></div></dl>
           <Link to={`/verify/${encodeURIComponent(manifest.verifyCode)}`} className="inline-flex min-h-11 w-fit items-center rounded-xl text-sm font-semibold text-teal-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">{t('adminPickupVerifyManifest')}</Link>
           <div className="grid justify-items-start gap-1"><Button type="button" variant="outline" disabled>{t('adminPickupDownloadPdf')}</Button><span className="text-xs text-slate-500">{t('adminPickupManifestComingSoon')}</span></div>
@@ -178,5 +185,6 @@ export function AdminPickupDetailPage() {
       </div>
     </div>
     {action && <PickupActionDialog key={`${pickup.id}-${action}`} pickup={pickup} action={action} facilityName={customer.facilityName} packageInfo={plan} onOpenChange={(open) => { if (!open) setAction(null); }} onSuccess={() => setAction(null)} />}
+    {collectionOpen && <RecordCollectionDialog pickup={pickup} onOpenChange={(open) => { if (!open) setCollectionOpen(false); }} onViewManifest={(number) => navigate(`/admin/pickups/manifests/${encodeURIComponent(number)}`)} onBackToPickups={() => navigate('/admin/pickups')} />}
   </div>;
 }

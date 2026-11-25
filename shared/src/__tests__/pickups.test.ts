@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   WEEK_START,
   canRequestPickup,
+  collectPickupInputSchema,
   countPickupsInWeek,
+  createAdminPickupInputSchema,
   isAllowedPickupDate,
   nextManifestNumber,
   transitionPickup,
@@ -72,11 +74,38 @@ describe('shared pickup contracts and lifecycle', () => {
     expect(completed.pickup.statusHistory.at(-1)).toMatchObject({ from: 'collected', to: 'completed' });
   });
 
-  it('requires actual kilograms for every matching item before collection', () => {
+  it('requires recorded weights and accepts only the streams included in a collection', () => {
     const admin = { id: 'admin-1', role: 'admin' as const };
     expect(transitionPickup(pickup('scheduled'), 'collect', admin).ok).toBe(false);
-    expect(transitionPickup(pickup('scheduled'), 'collect', admin, { items: [{ wasteType: 'sharps', actualKg: 1 }] }).ok).toBe(false);
+    const removed = transitionPickup(pickup('scheduled'), 'collect', admin, { items: [{ wasteType: 'sharps', actualKg: 1 }] });
+    expect(removed.ok).toBe(true);
+    if (removed.ok) expect(removed.pickup.items).toEqual([expect.objectContaining({ wasteType: 'sharps', estimatedKg: 0, actualKg: 1 })]);
     expect(transitionPickup(pickup('scheduled'), 'collect', admin, { items: [{ wasteType: 'infectious', actualKg: 1 }] }).ok).toBe(true);
+  });
+
+  it('accepts additional recorded streams while retaining each requested stream', () => {
+    const admin = { id: 'admin-1', role: 'admin' as const };
+    const scheduled = pickup('scheduled');
+    const result = transitionPickup(scheduled, 'collect', admin, { items: [
+      { wasteType: 'infectious', actualKg: 2.1 }, { wasteType: 'chemical', actualKg: 0.5 },
+    ] }, new Date(timestamp));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.pickup.items).toEqual([
+      expect.objectContaining({ wasteType: 'infectious', estimatedKg: 2.5, actualKg: 2.1 }),
+      expect.objectContaining({ wasteType: 'chemical', estimatedKg: 0, actualKg: 0.5 }),
+    ]);
+    expect(collectPickupInputSchema.safeParse({ items: [{ wasteType: 'infectious', actualKg: 2 }, { wasteType: 'infectious', actualKg: 1 }] }).success).toBe(false);
+    expect(collectPickupInputSchema.safeParse({ items: [{ wasteType: 'infectious', actualKg: 5001 }] }).success).toBe(false);
+  });
+
+  it('validates the expanded admin-create payload and defaults confirmation off', () => {
+    const parsed = createAdminPickupInputSchema.parse({
+      customerId: 'customer-1', scheduledDate: '2026-11-21', items: [{ wasteType: 'sharps', estimatedKg: 1 }],
+      address: '1 Clinic St', city: 'Cairo',
+    });
+    expect(parsed.confirmed).toBe(false);
+    expect(createAdminPickupInputSchema.safeParse({ ...parsed, items: [parsed.items[0]!, parsed.items[0]!] }).success).toBe(false);
   });
 
   it('allows customer cancellation only while requested or scheduled', () => {
