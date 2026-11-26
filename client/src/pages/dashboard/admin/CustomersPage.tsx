@@ -8,7 +8,7 @@ import { Drawer } from '../../../components/ui/Modal';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { useToast } from '../../../components/ui/Toast';
 import { Card, DashboardSkeleton, ErrorState, PageHeader, ResponsiveTable, StatCard, StatusBadge, UsageMeter } from '../../../components/dashboard';
-import { useAdminCustomerSubscriptions, useAdminCustomers, useAdminPickups } from '../../../hooks/useAdminPickups';
+import { useAdminCustomerSubscriptions, useAdminCustomers, useAdminPickups, useAdminSettings } from '../../../hooks/useAdminPickups';
 import { usePlans } from '../../../hooks/useCustomerData';
 import {
   buildCustomerRows, customerRowsToCsv, filterCustomerRows, normalizeCustomerSearch, paginateCustomerRows,
@@ -54,9 +54,10 @@ function lastPickupDate(row: AdminCustomerRow): string {
   return collection ? formatCustomerTimestamp(collection) : formatCustomerDate(`${row.lastPickup.scheduledDate}T00:00:00.000Z`);
 }
 
-function CustomerFilters({ state, plans, onChange, onPill }: {
+function CustomerFilters({ state, plans, onChange, onPill, renewalWindowDays }: {
   state: CustomerListState;
   plans: readonly { code: string; name: string }[];
+  renewalWindowDays: number;
   onChange: (change: Partial<CustomerListState>) => void;
   onPill: (pill: CustomerListState['pill']) => void;
 }) {
@@ -78,7 +79,7 @@ function CustomerFilters({ state, plans, onChange, onPill }: {
     <fieldset className="grid gap-2">
       <legend className="mb-2 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500">{t('adminCustomerQuickViews')}</legend>
       <button type="button" aria-pressed={state.pill === 'pending'} onClick={() => onPill(state.pill === 'pending' ? '' : 'pending')} className={`min-h-11 rounded-xl border px-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 ${state.pill === 'pending' ? 'border-teal-700 bg-mist-100 font-semibold text-ink-900' : 'border-mist-100 bg-white text-ink-900'}`}>{t('adminCustomerPendingPill')}</button>
-      <button type="button" aria-pressed={state.pill === 'renewing'} onClick={() => onPill(state.pill === 'renewing' ? '' : 'renewing')} className={`min-h-11 rounded-xl border px-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 ${state.pill === 'renewing' ? 'border-teal-700 bg-mist-100 font-semibold text-ink-900' : 'border-mist-100 bg-white text-ink-900'}`}>{t('adminCustomerRenewingPill')}</button>
+      <button type="button" aria-pressed={state.pill === 'renewing'} onClick={() => onPill(state.pill === 'renewing' ? '' : 'renewing')} className={`min-h-11 rounded-xl border px-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 ${state.pill === 'renewing' ? 'border-teal-700 bg-mist-100 font-semibold text-ink-900' : 'border-mist-100 bg-white text-ink-900'}`}>{t('adminCustomerRenewingPillDays').replace('{days}', String(renewalWindowDays))}</button>
     </fieldset>
   </div>;
 }
@@ -98,20 +99,23 @@ export function AdminCustomersPage() {
   const plansQuery = usePlans();
   const pickupsQuery = useAdminPickups();
   const subscriptionsQuery = useAdminCustomerSubscriptions();
+  const settingsQuery = useAdminSettings();
   const validPackageIds = plansQuery.data?.map(({ code }) => code);
   const state = parseCustomerListState(searchParams.toString(), validPackageIds);
   const subscriptions = subscriptionsQuery.data ?? [];
-  const rows = useMemo(() => buildCustomerRows(customersQuery.data ?? [], subscriptions, plansQuery.data ?? [], pickupsQuery.data ?? []), [customersQuery.data, subscriptions, plansQuery.data, pickupsQuery.data]);
+  const renewalWindowDays = settingsQuery.data?.renewalWindowDays ?? RENEWAL_WINDOW_DAYS;
+  const rows = useMemo(() => buildCustomerRows(customersQuery.data ?? [], subscriptions, plansQuery.data ?? [], pickupsQuery.data ?? [], new Date(), renewalWindowDays), [customersQuery.data, subscriptions, plansQuery.data, pickupsQuery.data, renewalWindowDays]);
   const filteredRows = useMemo(() => sortCustomerRows(filterCustomerRows(rows, state), state.pill), [rows, state]);
   const page = useMemo(() => paginateCustomerRows(filteredRows, state.page), [filteredRows, state.page]);
   const forced = import.meta.env.DEV ? searchParams.get('state') : null;
-  const loading = forced === 'loading' || (forced !== 'error' && forced !== 'empty' && (customersQuery.isLoading || plansQuery.isLoading || pickupsQuery.isLoading || subscriptionsQuery.isLoading));
-  const error = forced === 'error' || customersQuery.isError || plansQuery.isError || pickupsQuery.isError || subscriptionsQuery.isError;
+  const loading = forced === 'loading' || (forced !== 'error' && forced !== 'empty' && (customersQuery.isLoading || plansQuery.isLoading || pickupsQuery.isLoading || subscriptionsQuery.isLoading || settingsQuery.isLoading));
+  const error = forced === 'error' || customersQuery.isError || plansQuery.isError || pickupsQuery.isError || subscriptionsQuery.isError || settingsQuery.isError;
   const pendingCount = rows.filter(({ status }) => status === 'pending').length;
   const renewingCount = rows.filter(({ renewalDays }) => renewalDays !== null).length;
   const hasFilters = Boolean(state.query || state.status || state.packageId || state.pill);
   const dateStart = formatCustomerDate(`${todayInCairo()}T00:00:00.000Z`);
-  const dateEnd = formatCustomerDate(`${addCalendarDays(todayInCairo(), RENEWAL_WINDOW_DAYS)}T00:00:00.000Z`);
+  const dateEnd = formatCustomerDate(`${addCalendarDays(todayInCairo(), renewalWindowDays)}T00:00:00.000Z`);
+  const renewingLabel = t('adminCustomerRenewingPillDays').replace('{days}', String(renewalWindowDays));
   const statusOptions: ReadonlyArray<{ key: Exclude<AdminCustomerRow['status'], ''>; label: string }> = [
     { key: 'active', label: t('customerStatusActive') }, { key: 'pending', label: t('customerStatusPending') },
     { key: 'expired', label: t('customerStatusExpired') }, { key: 'cancelled', label: t('customerStatusCancelled') }, { key: 'none', label: t('adminCustomerStatusNone') },
@@ -125,7 +129,7 @@ export function AdminCustomersPage() {
     setSearchParams(normalizeCustomerSearch(params.toString(), validPackageIds), { replace: true });
   };
   const clearFilters = () => { changeState({ query: '', status: '', packageId: '', pill: '', page: 1 }); };
-  const retry = () => { void Promise.all([customersQuery.refetch(), plansQuery.refetch(), pickupsQuery.refetch(), subscriptionsQuery.refetch()]); };
+  const retry = () => { void Promise.all([customersQuery.refetch(), plansQuery.refetch(), pickupsQuery.refetch(), subscriptionsQuery.refetch(), settingsQuery.refetch()]); };
   const exportCsv = () => {
     try {
       const file = new Blob([customerRowsToCsv(filteredRows)], { type: 'text/csv;charset=utf-8' });
@@ -172,7 +176,7 @@ export function AdminCustomersPage() {
     <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
       <StatCard id="admin-customer-count" label={t('adminCustomerTitle')} value={String(rows.length)} />
       <StatCard id="admin-customer-pending" label={t('adminCustomerPendingPill')} value={String(pendingCount)} />
-      <StatCard id="admin-customer-renewing" label={t('adminCustomerRenewingPill')} value={String(renewingCount)} detail={`${dateStart} – ${dateEnd}`} />
+      <StatCard id="admin-customer-renewing" label={renewingLabel} value={String(renewingCount)} detail={`${dateStart} – ${dateEnd}`} />
     </div>
     <Card className="grid min-w-0 gap-4 p-4 sm:p-5">
       <div className="grid min-w-0 gap-3 md:grid-cols-[minmax(16rem,1fr)_auto] md:items-end">
@@ -185,7 +189,7 @@ export function AdminCustomersPage() {
       </div>
       <div className="flex flex-wrap gap-2">
         <button type="button" aria-pressed={state.pill === 'pending'} onClick={() => changeState({ pill: state.pill === 'pending' ? '' : 'pending', page: 1 })} className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 ${state.pill === 'pending' ? 'border-teal-700 bg-mist-100 font-semibold text-ink-900' : 'border-mist-100 bg-white text-slate-500'}`}>{t('adminCustomerPendingPill')}<span className="font-mono text-xs">{pendingCount}</span></button>
-        <button type="button" aria-pressed={state.pill === 'renewing'} onClick={() => changeState({ pill: state.pill === 'renewing' ? '' : 'renewing', page: 1 })} className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 ${state.pill === 'renewing' ? 'border-teal-700 bg-mist-100 font-semibold text-ink-900' : 'border-mist-100 bg-white text-slate-500'}`}>{t('adminCustomerRenewingPill')}<span className="font-mono text-xs">{renewingCount}</span></button>
+        <button type="button" aria-pressed={state.pill === 'renewing'} onClick={() => changeState({ pill: state.pill === 'renewing' ? '' : 'renewing', page: 1 })} className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 ${state.pill === 'renewing' ? 'border-teal-700 bg-mist-100 font-semibold text-ink-900' : 'border-mist-100 bg-white text-slate-500'}`}>{renewingLabel}<span className="font-mono text-xs">{renewingCount}</span></button>
       </div>
     </Card>
     {loading ? <DashboardSkeleton variant="table" label={t('adminCustomerTitle')} />
@@ -194,7 +198,7 @@ export function AdminCustomersPage() {
           : !filteredRows.length ? <Card><EmptyState headingLevel={2} title={t('adminCustomerNoResultsTitle')} description={t('adminCustomerNoResultsDescription')} action={<Button type="button" variant="outline" onClick={clearFilters}>{t('adminCustomerClearFilters')}</Button>} /></Card>
             : <Card className="min-w-0 overflow-hidden p-0"><ResponsiveTable caption={t('adminCustomerTitle')} columns={columns} rows={page.rows} rowKey={({ customer }) => customer.id} mobileRender={mobileRender} footer={paginationFooter(page, (pageNumber) => changeState({ page: pageNumber }))} /></Card>}
     <Drawer open={filterSheetOpen} side="bottom" onOpenChange={setFilterSheetOpen} title={t('adminCustomerOpenFilters')} className="max-h-[85vh] w-full rounded-t-3xl p-5 md:hidden">
-      <CustomerFilters state={state} plans={plansQuery.data ?? []} onChange={(change) => changeState({ ...change, page: 1 })} onPill={(pill) => changeState({ pill, page: 1 })} />
+      <CustomerFilters state={state} plans={plansQuery.data ?? []} renewalWindowDays={renewalWindowDays} onChange={(change) => changeState({ ...change, page: 1 })} onPill={(pill) => changeState({ pill, page: 1 })} />
       <div className="sticky bottom-0 mt-5 flex flex-wrap justify-end gap-3 border-t border-mist-100 bg-white pt-4"><Button type="button" variant="outline" onClick={clearFilters}>{t('adminCustomerClearFilters')}</Button><Button type="button" onClick={() => setFilterSheetOpen(false)}>{t('adminCustomerApplyFilters')}</Button></div>
     </Drawer>
   </main>;

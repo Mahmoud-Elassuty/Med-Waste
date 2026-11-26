@@ -24,11 +24,12 @@ const featureItems = [
 type PackagePlanCardProps = {
   plan: PackageDTO;
   variant: 'home' | 'details';
+  readOnly?: boolean;
 };
 
 /** Shared plan card foundation. Home uses the compact overview; the plans page uses the full detail variant. */
-export function PackagePlanCard({ plan, variant }: PackagePlanCardProps) {
-  return variant === 'home' ? <HomePlanCard plan={plan} /> : <DetailedPlanCard plan={plan} />;
+export function PackagePlanCard({ plan, variant, readOnly = false }: PackagePlanCardProps) {
+  return variant === 'home' ? <HomePlanCard plan={plan} /> : <DetailedPlanCard plan={plan} readOnly={readOnly} />;
 }
 
 function HomePlanCard({ plan }: { plan: PackageDTO }) {
@@ -82,7 +83,7 @@ function HomePlanCard({ plan }: { plan: PackageDTO }) {
   </Link>;
 }
 
-function DetailedPlanCard({ plan }: { plan: PackageDTO }) {
+function DetailedPlanCard({ plan, readOnly }: { plan: PackageDTO; readOnly?: boolean }) {
   const selectedWeekdays = getPackagePickupWeekdays(plan);
   const pickupNames = selectedWeekdays.map((day) => t(weekdayNameKeys[day]!)).join(', ') || t('packagesNoPickupDays');
   const cardStyle = plan.isPopular
@@ -123,9 +124,9 @@ function DetailedPlanCard({ plan }: { plan: PackageDTO }) {
           <span>{t(key)}</span>
         </li>)}
       </ul>
-      <Button to={`/register?plan=${encodeURIComponent(plan.code)}`} size="md" variant={plan.isPopular ? 'primary' : 'outline'} trailingIcon={plan.isPopular ? faArrowRight : undefined} className={`mt-6 w-full ${plan.isPopular ? 'text-ink-900' : 'border-ink-900 text-ink-900 hover:bg-white-50'}`}>
+      {!readOnly && <Button to={`/register?plan=${encodeURIComponent(plan.code)}`} size="md" variant={plan.isPopular ? 'primary' : 'outline'} trailingIcon={plan.isPopular ? faArrowRight : undefined} className={`mt-6 w-full ${plan.isPopular ? 'text-ink-900' : 'border-ink-900 text-ink-900 hover:bg-white-50'}`}>
         {t('packagesSubscribe')}
-      </Button>
+      </Button>}
     </article>
   </Card>;
 }

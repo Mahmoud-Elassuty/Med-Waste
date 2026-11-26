@@ -94,6 +94,8 @@ export const subscriptionSchema = z.object({
   currentPeriodEnd: isoDateTimeSchema.nullable(),
   requestedAt: isoDateTimeSchema.nullable().optional(),
   cancelReason: z.string().trim().max(500).nullable().optional(),
+  /** Customer API includes this only when the current plan is hidden from plan pickers. */
+  currentPackage: packageSchema.optional(),
   createdAt: isoDateTimeSchema,
   updatedAt: isoDateTimeSchema,
 }).strict();
@@ -180,6 +182,18 @@ export const customerNoteSchema = z.object({
 }).strict();
 export type CustomerNote = z.infer<typeof customerNoteSchema>;
 export const customerNoteArraySchema = z.array(customerNoteSchema);
+export const inquiryNoteSchema = z.object({
+  id: idSchema,
+  inquiryId: idSchema,
+  text: z.string().trim().min(1).max(1000),
+  authorId: idSchema,
+  authorName: z.string().trim().min(1),
+  createdAt: isoDateTimeSchema,
+}).strict();
+export type InquiryNote = z.infer<typeof inquiryNoteSchema>;
+export const inquiryNoteArraySchema = z.array(inquiryNoteSchema);
+export const createInquiryNoteInputSchema = z.object({ text: z.string().trim().min(1).max(1000) }).strict();
+export type CreateInquiryNoteInput = z.infer<typeof createInquiryNoteInputSchema>;
 export const createCustomerNoteInputSchema = z.object({ text: z.string().trim().min(1).max(1000) }).strict();
 export type CreateCustomerNoteInput = z.input<typeof createCustomerNoteInputSchema>;
 
@@ -439,7 +453,43 @@ export type AdminProductInput = z.input<typeof adminProductInputSchema>;
 export const adminProductPatchInputSchema = adminProductInputSchema.omit({ sku: true }).partial().strict().refine((value) => Object.keys(value).length > 0);
 export type AdminProductPatchInput = z.input<typeof adminProductPatchInputSchema>;
 export const deleteProductResponseSchema = z.object({ deleted: z.literal(true) }).strict();
-export const adminPackagePatchInputSchema = packageSchema.omit({ id: true }).partial().strict();
+export const adminPackagePatchInputSchema = z.object({
+  name: z.string().trim().min(1).max(100).optional(),
+  audience: z.string().trim().min(1).max(100).optional(),
+  priceMonthlyPiasters: moneyPiastersSchema.min(1).optional(),
+  includedKgPerMonth: z.number().int().min(1).max(100000).optional(),
+  pickupsPerWeek: z.number().int().min(1).max(7).optional(),
+  overagePricePerKgPiasters: moneyPiastersSchema.optional(),
+  pickupWeekdays: z.array(z.number().int().min(0).max(6)).min(1).max(7).refine((days) => new Set(days).size === days.length).optional(),
+  isPopular: z.boolean().optional(),
+  isActive: z.boolean().optional(),
+}).strict().superRefine((value, context) => {
+  if (value.pickupsPerWeek !== undefined && value.pickupWeekdays !== undefined && value.pickupsPerWeek !== value.pickupWeekdays.length) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['pickupWeekdays'], message: `Select exactly ${value.pickupsPerWeek} days` });
+  }
+});
+export type AdminPackagePatchInput = z.infer<typeof adminPackagePatchInputSchema>;
+export const adminPackageEditSchema = packageSchema.extend({
+  name: z.string().trim().min(1).max(100),
+  audience: z.string().trim().min(1).max(100),
+  priceMonthlyPiasters: moneyPiastersSchema.min(1),
+  includedKgPerMonth: z.number().int().min(1).max(100000),
+  pickupsPerWeek: z.number().int().min(1).max(7),
+  overagePricePerKgPiasters: moneyPiastersSchema,
+  pickupWeekdays: z.array(z.number().int().min(0).max(6)).min(1).max(7).refine((days) => new Set(days).size === days.length),
+}).superRefine((value, context) => {
+  if (value.pickupsPerWeek !== value.pickupWeekdays.length) context.addIssue({ code: z.ZodIssueCode.custom, path: ['pickupWeekdays'], message: `Select exactly ${value.pickupsPerWeek} days` });
+});
+export const adminSettingsSchema = z.object({
+  id: idSchema,
+  lowStockThreshold: z.number().int().min(0).max(1000),
+  renewalWindowDays: z.number().int().min(1).max(60),
+}).strict();
+export type AdminSettings = z.infer<typeof adminSettingsSchema>;
+export const adminSettingsInputSchema = adminSettingsSchema.omit({ id: true });
+export type AdminSettingsInput = z.infer<typeof adminSettingsInputSchema>;
+export const customerSettingsSchema = z.object({ renewalWindowDays: z.number().int().min(1).max(60) }).strict();
+export const adminAccountPatchInputSchema = z.object({ name: z.string().trim().min(1).max(100) }).strict();
 export const inquiryStatusInputSchema = z.object({ status: z.enum(['new', 'handled']) }).strict();
 export const schedulePickupInputSchema = z.object({ scheduledDate: z.string().optional(), note: z.string().max(1000).optional() }).strict();
 export const logoutResponseSchema = z.object({ ok: z.literal(true) }).strict();

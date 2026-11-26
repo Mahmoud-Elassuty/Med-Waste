@@ -9,6 +9,7 @@ export const queryKeys = {
   },
   me: {
     profile: ['me', 'profile'] as const,
+    settings: ['me', 'settings'] as const,
     subscription: ['me', 'subscription'] as const,
     pickups: ['me', 'pickups'] as const,
     pickup: (id: string) => ['me', 'pickups', id] as const,
@@ -31,5 +32,7 @@ export const queryKeys = {
     products: ['admin', 'products'] as const,
     packages: ['admin', 'packages'] as const,
     inquiries: ['admin', 'inquiries'] as const,
+    inquiryNotes: (id: string) => ['admin', 'inquiries', id, 'notes'] as const,
+    settings: ['admin', 'settings'] as const,
   },
 } as const;

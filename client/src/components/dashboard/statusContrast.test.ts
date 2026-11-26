@@ -3,6 +3,8 @@ import tailwindConfig from '../../../tailwind.config';
 import { statusBadgeMap } from './StatusBadge';
 import { streamChipClassName } from './StreamChip';
 import { stockTagClassNames, visibilityTagClassName } from '../../pages/dashboard/admin/shop/ShopShared';
+import { inquiryTypeChipClassName } from '../../pages/dashboard/admin/InquiriesPage';
+import { packagePopularChipClassName, packageVisibilityChipClassNames } from '../../pages/dashboard/admin/PackagesPage';
 
 const palette = tailwindConfig.theme.extend.colors as Record<string, string | Record<string, string>>;
 const pageSurface = '#F6F8F8';
@@ -87,6 +89,10 @@ describe('text and background contrast tokens', () => {
       },
       tokensFromClasses(streamChipClassName, 'Waste stream chip'),
       tokensFromClasses(visibilityTagClassName, 'Visibility chip Hidden', '#FFFFFF'),
+      tokensFromClasses(inquiryTypeChipClassName, 'Inquiry type chip'),
+      tokensFromClasses(packageVisibilityChipClassNames.visible, 'Package visibility chip Visible'),
+      tokensFromClasses(packageVisibilityChipClassNames.hidden, 'Package visibility chip Hidden'),
+      tokensFromClasses(packagePopularChipClassName, 'Package Popular chip'),
     ];
 
     for (const pair of pairs) {

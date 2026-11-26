@@ -6,7 +6,7 @@ import type {
 } from '@medwaste/shared';
 import {
   activateSubscription, adminCancelPickup, cancelAdminSubscription, changeAdminSubscriptionPackage,
-  createAdminCustomerNote, createAdminPickupNote, expireSubscription, extendSubscription,
+  createAdminCustomerNote, createAdminPickupNote, createAdminInquiryNote, getAdminInquiryNotes, getAdminPackages, getAdminSettings, updateAdminAccount, updateAdminPackage, updateAdminSettings, updateInquiryStatus, expireSubscription, extendSubscription,
   getAdminCustomer, getAdminCustomerNotes, getAdminCustomerSubscription, getAdminCustomerSubscriptions, getAdminInquiries, getAdminOrders, getAdminOverview, updateAdminCustomer,
   collectPickup, completePickup, createAdminPickup, getAdminCustomers, getAdminManifests,
   getAdminPickup, getAdminPickupNotes, getAdminPickups, missPickup, reschedulePickup, schedulePickup,
@@ -64,6 +64,48 @@ export function useAdminOrders() {
 
 export function useAdminInquiries() {
   return useQuery({ queryKey: queryKeys.admin.inquiries, queryFn: getAdminInquiries });
+}
+
+export function useAdminInquiryNotes(id: string) {
+  return useQuery({ queryKey: queryKeys.admin.inquiryNotes(id), queryFn: () => getAdminInquiryNotes(id), enabled: Boolean(id) });
+}
+
+export function useSetAdminInquiryStatus() {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: ({ id, status }: { id: string; status: 'new' | 'handled' }) => updateInquiryStatus(id, { status }), onSuccess: (inquiry) => Promise.all([
+    client.invalidateQueries({ queryKey: queryKeys.admin.inquiries }), client.invalidateQueries({ queryKey: queryKeys.admin.overview }),
+    ...client.getQueryCache().findAll({ queryKey: queryKeys.admin.customers }).map(({ queryKey }) => client.invalidateQueries({ queryKey })),
+  ]).then(() => inquiry) });
+}
+
+export function useCreateAdminInquiryNote() {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: ({ id, text }: { id: string; text: string }) => createAdminInquiryNote(id, { text }), onSuccess: (note) => client.invalidateQueries({ queryKey: queryKeys.admin.inquiryNotes(note.inquiryId) }) });
+}
+
+export function useAdminPackages() { return useQuery({ queryKey: queryKeys.admin.packages, queryFn: getAdminPackages }); }
+
+export function useUpdateAdminPackage() {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: ({ id, input }: { id: string; input: Parameters<typeof updateAdminPackage>[1] }) => updateAdminPackage(id, input), onSuccess: () => Promise.all([
+    client.invalidateQueries({ queryKey: queryKeys.admin.packages }), client.invalidateQueries({ queryKey: queryKeys.public.packages }),
+    client.invalidateQueries({ queryKey: queryKeys.admin.customerSubscriptions }), client.invalidateQueries({ queryKey: queryKeys.admin.overview }),
+    client.invalidateQueries({ queryKey: queryKeys.me.subscription }), client.invalidateQueries({ queryKey: queryKeys.me.pickups }),
+  ]) });
+}
+
+export function useAdminSettings() { return useQuery({ queryKey: queryKeys.admin.settings, queryFn: getAdminSettings }); }
+export function useUpdateAdminSettings() {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: updateAdminSettings, onSuccess: (settings) => Promise.all([
+    client.setQueryData(queryKeys.admin.settings, settings), client.invalidateQueries({ queryKey: queryKeys.admin.overview }),
+    client.invalidateQueries({ queryKey: queryKeys.admin.products }), client.invalidateQueries({ queryKey: queryKeys.admin.customers }),
+    client.invalidateQueries({ queryKey: queryKeys.admin.customerSubscriptions }), client.invalidateQueries({ queryKey: queryKeys.me.settings }),
+  ]) });
+}
+
+export function useUpdateAdminAccount() {
+  return useMutation({ mutationFn: updateAdminAccount });
 }
 
 function usePickupAction<TInput>(mutationFn: (id: string, input: TInput) => Promise<Pickup>) {

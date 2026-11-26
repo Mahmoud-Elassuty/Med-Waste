@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowLeft, faArrowRight, faPlus } from '@fortawesome/free-solid-svg-icons';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -132,6 +132,18 @@ export function CustomerDetailPage() {
   const plansQuery = usePlans();
   const createNote = useCreateAdminCustomerNote();
   const forced = forcedView(location.search);
+
+  useEffect(() => {
+    if (!customerQuery.data) return;
+    const params = new URLSearchParams(location.search);
+    const requested = params.get('dialog');
+    if (requested !== 'change' && requested !== 'extend') return;
+    const action: CustomerSubscriptionDialogAction = requested === 'change' ? 'change' : 'extend';
+    if (!subscriptionActions(subscriptionQuery.data).includes(action)) return;
+    setDialogAction(action);
+    params.delete('dialog');
+    navigate({ pathname: location.pathname, search: params.toString() }, { replace: true });
+  }, [customerQuery.data, location.pathname, location.search, navigate, subscriptionQuery.data]);
 
   const retry = () => { void Promise.all([
     customerQuery.refetch(), subscriptionQuery.refetch(), notesQuery.refetch(), pickupsQuery.refetch(),

@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { PackageDTO, Subscription } from '@medwaste/shared';
+import { RENEWAL_WINDOW_DAYS, type PackageDTO, type Subscription } from '@medwaste/shared';
 import { faArrowRight, faRotate } from '@fortawesome/free-solid-svg-icons';
 import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Modal } from '../../../components/ui/Modal';
 import { useToast } from '../../../components/ui/Toast';
 import { Card, CardHeading, DashboardSkeleton, ErrorState, PickupDayDots, StatusBadge } from '../../../components/dashboard';
-import { useChooseSubscription, usePlans, useProfile, useSubscription, useCreateInquiry } from '../../../hooks/useCustomerData';
+import { useChooseSubscription, usePlans, useProfile, useSubscription, useCreateInquiry, useCustomerSettings } from '../../../hooks/useCustomerData';
 import { formatCustomerDate, formatKg } from '../../../lib/customer/format';
 import { formatMoney } from '../../../lib/format';
 import { t } from '../../../lib/i18n';
 import { useAuth } from '../../../lib/auth/AuthProvider';
-import { renewalDaysRemaining } from '../../../lib/customer/logic';
+import { packageToDto, renewalDaysRemaining } from '../../../lib/customer/logic';
 
 type RequestIntent = 'choose' | 'change' | 'renewal' | 'current';
 interface RequestDialog { plan: PackageDTO; intent: RequestIntent; }
@@ -110,6 +110,7 @@ export function SubscriptionPage() {
   const [searchParams] = useSearchParams();
   const profileQuery = useProfile();
   const subscriptionQuery = useSubscription();
+  const customerSettingsQuery = useCustomerSettings();
   const plansQuery = usePlans();
   const chooseSubscription = useChooseSubscription();
   const createInquiry = useCreateInquiry();
@@ -125,10 +126,10 @@ export function SubscriptionPage() {
   const plans = stateOverride === 'empty' ? [] : plansQuery.data ?? [];
   const profile = profileQuery.data;
   const subscription = forceStatus(subscriptionQuery.data, stateOverride === 'empty' ? 'none' : subscriptionOverride, profile?.id, plans[0]?.code);
-  const currentPlan = plans.find(({ code }) => code === subscription?.packageId);
+  const currentPlan = plans.find(({ code }) => code === subscription?.packageId) ?? (subscription?.currentPackage ? packageToDto(subscription.currentPackage) : undefined);
   const busy = chooseSubscription.isPending || createInquiry.isPending;
-  const loading = profileQuery.isLoading || subscriptionQuery.isLoading || plansQuery.isLoading;
-  const hasError = profileQuery.isError || subscriptionQuery.isError || plansQuery.isError;
+  const loading = profileQuery.isLoading || subscriptionQuery.isLoading || plansQuery.isLoading || customerSettingsQuery.isLoading;
+  const hasError = profileQuery.isError || subscriptionQuery.isError || plansQuery.isError || customerSettingsQuery.isError;
   const handoffPlan = useMemo(() => plans.find(({ code }) => code === planParam), [plans, planParam]);
 
   useEffect(() => {
@@ -146,14 +147,15 @@ export function SubscriptionPage() {
     }
   }, [handoffPlan, hasError, loading, planParam, subscription?.packageId, subscription?.status]);
 
-  const canRenew = renewalDaysRemaining(subscription) !== null;
+  const renewalWindowDays = customerSettingsQuery.data?.renewalWindowDays ?? RENEWAL_WINDOW_DAYS;
+  const canRenew = renewalDaysRemaining(subscription, new Date(), renewalWindowDays) !== null;
   const openPlanRequest = (plan: PackageDTO) => {
     const intent: RequestIntent = subscription?.status === 'active'
       ? subscription.packageId === plan.code ? 'current' : 'change'
       : 'choose';
     setDialog({ plan, intent });
   };
-  const retry = () => { void Promise.all([profileQuery.refetch(), subscriptionQuery.refetch(), plansQuery.refetch()]); };
+  const retry = () => { void Promise.all([profileQuery.refetch(), subscriptionQuery.refetch(), plansQuery.refetch(), customerSettingsQuery.refetch()]); };
 
   const submitRequest = async () => {
     if (!dialog || dialog.intent === 'current') return;

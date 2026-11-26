@@ -105,3 +105,11 @@ The admin Overview is a daily operational work queue. The design references are 
 - Reference names, color/material claims, notification promises, extra navigation groups, and Last 30 days default are sample content only and are superseded above.
 - The customer order timeline omitted history notes; expose the existing customer-visible note there to fulfill the cross-dashboard requirement, without altering its layout or ordering behavior.
 - Public cart stock reservation/checkout remains deferred. The admin work only updates the shared catalog and stock at order placement/cancellation.
+
+## Inquiries, packages, settings
+
+1. Keep the seven-item admin shell and existing visual system. Implement only `/admin/inquiries`, `/admin/packages`, and `/admin/settings`; all new APIs are admin-only (401 anonymous, 403 customer), with no business contact information, billing, payments, notifications, email sending, teams, or extra navigation.
+2. Inquiry list filters and drawer selection live in the URL (`tab`, `type`, `q`, `page`, and `id`); Overview's existing `id` query links open the drawer. Inquiry messages remain plain text. Notes use a separate `InquiryNote` entity and are never added to customer-facing payloads. Status mutations invalidate the overview and customer details.
+3. Package visibility uses the existing `isActive` field. Edit exactly the existing plans; preserve customer subscriptions, use the existing batch subscription data, and apply changes consistently to public/customer/admin consumers. Popular is unique. Pickup days are Saturday-first and must match pickups per week.
+4. Admin settings consist only of account and operations. Keep email read-only and reuse the shared change-password flow. Settings are one mock row; customers receive only `renewalWindowDays`. Keep existing stock and renewal constants as defaults, but source live behavior from settings.
+5. Use Cairo calendar dates, existing dashboard primitives, shared Zod contracts, existing tokens, and English strings from `en.ts`. Treat mockups as visual references only; these written decisions prohibit their Business information section and any payment/compliance claims.

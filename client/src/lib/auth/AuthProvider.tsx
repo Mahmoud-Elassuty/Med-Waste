@@ -14,6 +14,7 @@ export interface AuthContextValue {
   login: (input: LoginInput, search?: string) => Promise<User>;
   register: (input: RegisterInput, search?: string) => Promise<User>;
   logout: () => Promise<void>;
+  updateUser: (user: User) => void;
 }
 
 const unauthenticatedValue: AuthContextValue = {
@@ -24,6 +25,7 @@ const unauthenticatedValue: AuthContextValue = {
   login: async () => { throw new Error('AuthProvider is not mounted.'); },
   register: async () => { throw new Error('AuthProvider is not mounted.'); },
   logout: async () => undefined,
+  updateUser: () => undefined,
 };
 
 const AuthContext = createContext<AuthContextValue>(unauthenticatedValue);
@@ -112,7 +114,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [navigate, queryClient]);
 
-  const value = useMemo<AuthContextValue>(() => ({ user, role: user?.role ?? null, status, postAuthRedirect, login, register, logout }), [user, status, postAuthRedirect, login, register, logout]);
+  const updateUser = useCallback((nextUser: User) => setUser(nextUser), []);
+
+  const value = useMemo<AuthContextValue>(() => ({ user, role: user?.role ?? null, status, postAuthRedirect, login, register, logout, updateUser }), [user, status, postAuthRedirect, login, register, logout, updateUser]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

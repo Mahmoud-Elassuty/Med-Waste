@@ -4,6 +4,7 @@ export * from './DashboardSkeleton';
 export * from './ErrorState';
 export * from './FilterPills';
 export * from './InternalNotes';
+export * from './ChangePasswordForm';
 export * from './PageHeader';
 export * from './PickupCalendar';
 export * from './MonthCalendar';

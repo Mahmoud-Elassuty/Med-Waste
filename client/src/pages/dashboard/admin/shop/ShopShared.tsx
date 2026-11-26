@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { isLowStock, isOutOfStock, piastersToEgp, type Product } from '@medwaste/shared';
+import { isLowStock, isOutOfStock, LOW_STOCK_THRESHOLD, piastersToEgp, type Product } from '@medwaste/shared';
 import { ProductImage } from '../../../../components/shop/ShopProductCard';
 import { Button } from '../../../../components/ui/Button';
 import { PageHeader } from '../../../../components/dashboard';
@@ -53,9 +53,9 @@ export function ShopHeader({ actions }: { actions?: ReactNode }) {
 export function ProductThumbnail({ product }: { product: Product }) {
   return <div className="aspect-[4/3] w-16 shrink-0 overflow-hidden rounded-lg bg-white-50"><ProductImage product={{ ...product, price: piastersToEgp(product.pricePiasters) }} decorative fit="contain" /></div>;
 }
-export function StockLabel({ product }: { product: Product }) {
-  const label = !product.isActive ? t('adminShopHidden') : isOutOfStock(product) ? t('adminShopOut') : isLowStock(product) ? t('adminShopLow') : null;
-  const tagClassName = !product.isActive ? stockTagClassNames.hidden : isOutOfStock(product) ? stockTagClassNames.out : stockTagClassNames.low;
+export function StockLabel({ product, threshold = LOW_STOCK_THRESHOLD }: { product: Product; threshold?: number }) {
+  const label = !product.isActive ? t('adminShopHidden') : isOutOfStock(product, threshold) ? t('adminShopOut') : isLowStock(product, threshold) ? t('adminShopLow') : null;
+  const tagClassName = !product.isActive ? stockTagClassNames.hidden : isOutOfStock(product, threshold) ? stockTagClassNames.out : stockTagClassNames.low;
   return <span className="flex flex-wrap items-center gap-2"><span className="font-mono tabular-nums">{product.stock}</span>{label && <span className={tagClassName}>{label}</span>}</span>;
 }
 export function VisibilitySwitch({ checked, name, onChange, disabled }: { checked: boolean; name: string; onChange: () => void; disabled?: boolean }) {

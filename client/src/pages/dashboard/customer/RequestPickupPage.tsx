@@ -17,6 +17,7 @@ import { nextAvailablePickupDates } from '../../../lib/customer/pickups';
 import { getPackagePickupWeekdays } from '../../../lib/packagesCalendar';
 import { t, type TranslationKey } from '../../../lib/i18n';
 import { useToast } from '../../../components/ui/Toast';
+import { packageToDto } from '../../../lib/customer/logic';
 
 const streamLabelKeys: Record<WasteType, TranslationKey> = {
   infectious: 'wasteInfectious', sharps: 'wasteSharps', pathological: 'wastePathological',
@@ -89,7 +90,7 @@ export function RequestPickupPage() {
   const profile = profileQuery.data;
   const subscription = subscriptionQuery.data;
   const pickups = pickupsQuery.data ?? [];
-  const plan = plansQuery.data?.find(({ code }) => code === subscription?.packageId);
+  const plan = plansQuery.data?.find(({ code }) => code === subscription?.packageId) ?? (subscription?.currentPackage ? packageToDto(subscription.currentPackage) : undefined);
   const planWeekdays = plan ? getPackagePickupWeekdays(plan) : [];
   const active = canRequestPickup(subscription) && Boolean(plan);
 

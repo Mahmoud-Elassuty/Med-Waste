@@ -86,6 +86,27 @@ The Overview page uses Testing Library, MSW, and vitest-axe. Tests set the reque
 
 The Admin Overview tests exercise the data model and links at each width. A browser-based visual overflow and focus-order pass has not been recorded.
 
+## Admin Inquiries, Packages, and Settings QA matrix
+
+Focused Testing Library, MSW, and axe checks. Viewport assertions use JSDOM (360, 390, and 1280 px); they do not measure rendered Tailwind layout. No browser sweep was run for this phase.
+
+| Screen / state | 360 px | 390 px | 1280 px |
+| --- | --- | --- | --- |
+| Inquiries — list, filters, URL sync, no results | — | — | Automated + axe |
+| Inquiries — drawer, customer match, note, mark handled | Automated + axe | — | — |
+| Inquiries — Overview-linked drawer and customer shortcut | — | — | Automated + axe |
+| Inquiries — loading, empty, error with retry | — | Forced + axe | — |
+| Packages — plans, subscribers, validation, price confirmation | — | — | Automated + axe |
+| Packages — loading, error | Forced + axe | — | — |
+| Packages — edit drawer and configured Shop stock threshold | Drawer + axe | Shop threshold + axe | — |
+| Settings — account save, operations validation/save, password toggle | — | Automated + axe | — |
+| Settings — password failure and success | — | Automated | — |
+| Settings — loading, error with retry | Forced + axe | — | — |
+| Customers — renewal window filter | — | — | Automated |
+| Customer Subscription — renewal request window | — | Automated | — |
+
+MSW contract tests also cover admin-only authorization, inquiry note privacy and status updates, package visibility/popular uniqueness and customer/public effects, and settings round trips/subsets. Real-browser overflow and focus-order measurements remain unverified.
+
 ## Admin Shop QA matrix — 26 November 2026
 
 Unlike the earlier JSDOM matrices, `Browser` below means a real Chrome measurement of document overflow, one h1 and the active Shop navigation item. There were 108 page/state/width observations and no horizontal document overflow. Browser axe ran at 360 and 1280 px. Contrast findings in the table are the measurements before the text-only fixes below; no post-fix browser sweep was run.

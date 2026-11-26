@@ -5,7 +5,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useManifests, usePickups, usePlans, useProfile, useSubscription } from '../../../hooks/useCustomerData';
 import { useAuth } from '../../../lib/auth/AuthProvider';
 import { formatCustomerDate, formatKg } from '../../../lib/customer/format';
-import { activationSteps, estimatedOverage, latestManifest, nextPickup, usageForPeriod } from '../../../lib/customer/logic';
+import { activationSteps, estimatedOverage, latestManifest, nextPickup, packageToDto, usageForPeriod } from '../../../lib/customer/logic';
 import { formatMoney } from '../../../lib/format';
 import { t, type TranslationKey } from '../../../lib/i18n';
 import { Button } from '../../../components/ui/Button';
@@ -229,7 +229,7 @@ export function OverviewPage() {
   const subscription = forceSubscriptionState(subscriptionQuery.data, stateOverride === 'empty' ? 'none' : subscriptionOverride, profile?.id, plans);
   const pickups = stateOverride === 'empty' ? [] : pickupsQuery.data ?? [];
   const manifests = stateOverride === 'empty' ? [] : manifestsQuery.data ?? [];
-  const plan = plans.find(({ code }) => code === subscription?.packageId);
+  const plan = plans.find(({ code }) => code === subscription?.packageId) ?? (subscription?.currentPackage ? packageToDto(subscription.currentPackage) : undefined);
   const active = subscription?.status === 'active';
   const usedKg = active ? usageForPeriod(pickups, subscription) : 0;
   const overage = plan ? estimatedOverage(usedKg, plan) : 0;

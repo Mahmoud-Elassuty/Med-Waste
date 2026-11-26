@@ -16,6 +16,14 @@ import {
   adminOverviewSchema,
   adminOrderStatusInputSchema,
   adminPackagePatchInputSchema,
+  adminSettingsInputSchema,
+  adminSettingsSchema,
+  adminAccountPatchInputSchema,
+  customerSettingsSchema,
+  createInquiryNoteInputSchema,
+  inquiryNoteArraySchema,
+  inquiryNoteSchema,
+  applyAdminPackagePatch,
   adminProductInputSchema,
   adminProductPatchInputSchema,
   adminOrderActionInputSchema,
@@ -374,7 +382,8 @@ export const handlers = [
     const customer = user.customerId ? mockDb.customers.find(({ id }) => id === user.customerId) : undefined;
     if (!customer) return fail('NOT_FOUND', 'Customer profile was not found.', 404);
     const subscription = getSubscriptionForCustomer(customer.id) ?? null;
-    return ok(subscriptionSchema.nullable(), subscription);
+    const currentPackage = subscription && mockDb.packages.find(({ id, code }) => id === subscription.packageId || code === subscription.packageId);
+    return ok(subscriptionSchema.nullable(), subscription && currentPackage && !currentPackage.isActive ? { ...subscription, currentPackage } : subscription);
   }),
 
   http.post('/api/me/subscription', async ({ request }) => {
@@ -493,7 +502,38 @@ export const handlers = [
     };
     const scenario = new URL(request.url).searchParams.get('scenario');
     const data = import.meta.env.DEV && scenario === 'quiet' ? deriveQuietAdminOverviewData(seed) : seed;
-    return ok(adminOverviewSchema, buildAdminOverview(data));
+    const overviewSettings = { lowStockThreshold: mockDb.settings.lowStockThreshold, renewalWindowDays: mockDb.settings.renewalWindowDays };
+    return ok(adminOverviewSchema, buildAdminOverview(data, new Date(), overviewSettings));
+  }),
+
+  http.get('/api/me/settings', async ({ request }) => {
+    const user = await authorize(request, ['customer']);
+    return isResponse(user) ? user : ok(customerSettingsSchema, { renewalWindowDays: mockDb.settings.renewalWindowDays });
+  }),
+
+  http.get('/api/admin/settings', async ({ request }) => {
+    const user = await authorize(request, ['admin']);
+    return isResponse(user) ? user : ok(adminSettingsSchema, mockDb.settings);
+  }),
+
+  http.put('/api/admin/settings', async ({ request }) => {
+    const user = await authorize(request, ['admin']);
+    if (isResponse(user)) return user;
+    const input = await parseBody(request, adminSettingsInputSchema);
+    if (isResponse(input)) return input;
+    mockDb.settings = adminSettingsSchema.parse({ id: mockDb.settings.id, ...input });
+    return ok(adminSettingsSchema, mockDb.settings);
+  }),
+
+  http.patch('/api/admin/account', async ({ request }) => {
+    const user = await authorize(request, ['admin']);
+    if (isResponse(user)) return user;
+    const input = await parseBody(request, adminAccountPatchInputSchema);
+    if (isResponse(input)) return input;
+    const updated = userSchema.parse({ ...user, name: input.name, updatedAt: new Date().toISOString() });
+    const index = mockDb.users.findIndex(({ id }) => id === user.id);
+    if (index >= 0) mockDb.users[index] = updated;
+    return ok(userSchema, updated);
   }),
 
   http.get('/api/admin/customers', async ({ request }) => {
@@ -827,6 +867,11 @@ export const handlers = [
     return ok(deleteProductResponseSchema, { deleted: true });
   }),
 
+  http.get('/api/admin/packages', async ({ request }) => {
+    const user = await authorize(request, ['admin']);
+    return isResponse(user) ? user : ok(packageArraySchema, mockDb.packages);
+  }),
+
   http.patch('/api/admin/packages/:id', async ({ request, params }) => {
     const user = await authorize(request, ['admin']);
     if (isResponse(user)) return user;
@@ -834,8 +879,14 @@ export const handlers = [
     if (isResponse(input)) return input;
     const pkg = mockDb.packages.find(({ id }) => id === params.id);
     if (!pkg) return fail('NOT_FOUND', 'Package was not found.', 404);
-    const updated = packageSchema.parse({ ...pkg, ...input });
-    mockDb.packages[mockDb.packages.findIndex(({ id }) => id === pkg.id)] = updated;
+    let updatedPackages;
+    try { updatedPackages = applyAdminPackagePatch(mockDb.packages, String(params.id), input); }
+    catch (error) {
+      if (error instanceof z.ZodError) return fail('VALIDATION_ERROR', 'The package details are invalid.', 400, error.flatten());
+      return fail('NOT_FOUND', 'Package was not found.', 404);
+    }
+    const updated = updatedPackages.find(({ id }) => id === pkg.id)!;
+    mockDb.packages.splice(0, mockDb.packages.length, ...updatedPackages);
     return ok(packageSchema, updated);
   }),
 
@@ -858,6 +909,24 @@ export const handlers = [
     });
     mockDb.inquiries[mockDb.inquiries.findIndex(({ id }) => id === inquiry.id)] = updated;
     return ok(inquirySchema, updated);
+  }),
+
+  http.get('/api/admin/inquiries/:id/notes', async ({ request, params }) => {
+    const user = await authorize(request, ['admin']);
+    if (isResponse(user)) return user;
+    if (!mockDb.inquiries.some(({ id }) => id === params.id)) return fail('NOT_FOUND', 'Inquiry was not found.', 404);
+    return ok(inquiryNoteArraySchema, mockDb.inquiryNotes.filter(({ inquiryId }) => inquiryId === params.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+  }),
+
+  http.post('/api/admin/inquiries/:id/notes', async ({ request, params }) => {
+    const user = await authorize(request, ['admin']);
+    if (isResponse(user)) return user;
+    if (!mockDb.inquiries.some(({ id }) => id === params.id)) return fail('NOT_FOUND', 'Inquiry was not found.', 404);
+    const input = await parseBody(request, createInquiryNoteInputSchema);
+    if (isResponse(input)) return input;
+    const note = inquiryNoteSchema.parse({ id: newId('inquiry-note'), inquiryId: params.id, ...input, authorId: user.id, authorName: user.name, createdAt: new Date().toISOString() });
+    mockDb.inquiryNotes.push(note);
+    return ok(inquiryNoteSchema, note, 201);
   }),
 ];
 

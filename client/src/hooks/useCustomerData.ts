@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { cancelPickup, changePassword, chooseSubscription, createInquiry, getCustomerManifests, getCustomerOrders, getCustomerPickups, getCurrentSubscription, getPickup, getProfile, patchProfile, requestPickup } from '../lib/api';
+import { cancelPickup, changePassword, chooseSubscription, createInquiry, getCustomerManifests, getCustomerOrders, getCustomerPickups, getCurrentSubscription, getPickup, getProfile, getCustomerSettings, patchProfile, requestPickup } from '../lib/api';
 import type { RequestPickupInput } from '@medwaste/shared';
 import { queryKeys } from '../lib/queryKeys';
 import { usePackages } from './usePackages';
@@ -11,6 +11,10 @@ export function useProfile(enabled = true) {
 
 export function useSubscription(enabled = true) {
   return useQuery({ queryKey: queryKeys.me.subscription, queryFn: getCurrentSubscription, enabled });
+}
+
+export function useCustomerSettings() {
+  return useQuery({ queryKey: queryKeys.me.settings, queryFn: getCustomerSettings });
 }
 
 export function usePickups() {

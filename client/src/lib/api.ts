@@ -9,11 +9,22 @@ import {
   adminOverviewSchema,
   adminOrderStatusInputSchema,
   adminPackagePatchInputSchema,
+  adminSettingsInputSchema,
+  adminSettingsSchema,
+  customerSettingsSchema,
+  adminAccountPatchInputSchema,
+  createInquiryNoteInputSchema,
+  inquiryNoteArraySchema,
+  inquiryNoteSchema,
   adminProductInputSchema,
   adminProductPatchInputSchema,
   adminOrderActionInputSchema,
   deleteProductResponseSchema,
   type AdminProductInput,
+  type AdminPackagePatchInput,
+  type AdminSettings,
+  type AdminSettingsInput,
+  type CreateInquiryNoteInput,
   type AdminProductPatchInput,
   type AdminOrderActionInput,
   type OrderAction,
@@ -81,6 +92,7 @@ import {
   type CreateCustomerNoteInput,
   type CustomerNote,
   type Inquiry,
+  type InquiryNote,
   type LoginInput,
   type Manifest,
   type Order,
@@ -172,7 +184,7 @@ async function getValidated<T>(path: string, schema: { parse(value: unknown): T 
   return schema.parse(await api<unknown>(path));
 }
 
-async function sendValidated<T>(path: string, method: 'POST' | 'PATCH', input: unknown, inputSchema: { parse(value: unknown): unknown }, responseSchema: { parse(value: unknown): T }): Promise<T> {
+async function sendValidated<T>(path: string, method: 'POST' | 'PATCH' | 'PUT', input: unknown, inputSchema: { parse(value: unknown): unknown }, responseSchema: { parse(value: unknown): T }): Promise<T> {
   const body = inputSchema.parse(input);
   return responseSchema.parse(await api<unknown>(path, { method, body: JSON.stringify(body) }));
 }
@@ -252,9 +264,16 @@ export async function updateAdminProduct(id: string, input: AdminProductPatchInp
 export async function deleteAdminProduct(id: string): Promise<{ deleted: true }> { return deleteProductResponseSchema.parse(await api<unknown>(`/admin/products/${encodeURIComponent(id)}`, { method: 'DELETE' })); }
 export async function getAdminOrder(id: string): Promise<Order> { return getValidated(`/admin/orders/${encodeURIComponent(id)}`, orderSchema); }
 export async function actOnAdminOrder(id: string, action: OrderAction, input: AdminOrderActionInput): Promise<Order> { return sendValidated(`/admin/orders/${encodeURIComponent(id)}/${action}`, 'POST', input, adminOrderActionInputSchema, orderSchema); }
-export async function updateAdminPackage(id: string, input: Partial<Package>): Promise<Package> { return sendValidated(`/admin/packages/${encodeURIComponent(id)}`, 'PATCH', input, adminPackagePatchInputSchema, packageSchema); }
+export async function updateAdminPackage(id: string, input: AdminPackagePatchInput): Promise<Package> { return sendValidated(`/admin/packages/${encodeURIComponent(id)}`, 'PATCH', input, adminPackagePatchInputSchema, packageSchema); }
+export async function getAdminPackages(): Promise<Package[]> { return getValidated('/admin/packages', packageArraySchema); }
+export async function getAdminSettings(): Promise<AdminSettings> { return getValidated('/admin/settings', adminSettingsSchema); }
+export async function updateAdminSettings(input: AdminSettingsInput): Promise<AdminSettings> { return sendValidated('/admin/settings', 'PUT', input, adminSettingsInputSchema, adminSettingsSchema); }
+export async function updateAdminAccount(input: { name: string }): Promise<User> { return sendValidated('/admin/account', 'PATCH', input, adminAccountPatchInputSchema, userSchema); }
+export async function getCustomerSettings(): Promise<{ renewalWindowDays: number }> { return getValidated('/me/settings', customerSettingsSchema); }
 export async function getAdminInquiries(): Promise<Inquiry[]> { return getValidated('/admin/inquiries', inquiryArraySchema); }
 export async function updateInquiryStatus(id: string, input: { status: 'new' | 'handled' }): Promise<Inquiry> { return sendValidated(`/admin/inquiries/${encodeURIComponent(id)}`, 'PATCH', input, inquiryStatusInputSchema, inquirySchema); }
+export async function getAdminInquiryNotes(id: string): Promise<InquiryNote[]> { return getValidated(`/admin/inquiries/${encodeURIComponent(id)}/notes`, inquiryNoteArraySchema); }
+export async function createAdminInquiryNote(id: string, input: CreateInquiryNoteInput): Promise<InquiryNote> { return sendValidated(`/admin/inquiries/${encodeURIComponent(id)}/notes`, 'POST', input, createInquiryNoteInputSchema, inquiryNoteSchema); }
 
 export async function getPackages(): Promise<PackageDTO[]> {
   const payload = await api<unknown>('/packages');

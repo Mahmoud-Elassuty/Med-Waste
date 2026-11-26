@@ -27,6 +27,9 @@ export interface AdminDashboardPages {
   pickupDetail?: ReactNode;
   pickupManifests?: ReactNode;
   pickupManifestModal?: ReactNode;
+  inquiries?: ReactNode;
+  packages?: ReactNode;
+  settings?: ReactNode;
 }
 
 /** Keep each dashboard route and its fallback behavior aligned with the role nav configuration. */
@@ -42,6 +45,9 @@ export function createDashboardChildRoutes(role: UserRole, page: ReactNode, cust
         : role === 'admin' && label === 'adminCustomers' ? adminPages.customers ?? page
         : role === 'admin' && label === 'navPickups' ? adminPages.pickups ?? page
         : role === 'admin' && label === 'navShop' ? adminPages.products ?? page
+        : role === 'admin' && label === 'navPackages' ? adminPages.packages ?? page
+        : role === 'admin' && label === 'adminInquiries' ? adminPages.inquiries ?? page
+        : role === 'admin' && label === 'navSettings' ? adminPages.settings ?? page
         : role !== 'customer' ? page
           : label === 'navSubscription' ? customerPages.subscription ?? page
           : label === 'navPickups' ? customerPages.pickups ?? page

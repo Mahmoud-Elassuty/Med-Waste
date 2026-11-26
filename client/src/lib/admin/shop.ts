@@ -1,4 +1,4 @@
-import { isLowStock, ORDER_STATUSES, WASTE_TYPES, WEEK_START, todayInCairo, type Customer, type Order, type OrderStatus, type Product, type ProductCategory, type WasteType } from '@medwaste/shared';
+import { isLowStock, LOW_STOCK_THRESHOLD, ORDER_STATUSES, WASTE_TYPES, WEEK_START, todayInCairo, type Customer, type Order, type OrderStatus, type Product, type ProductCategory, type WasteType } from '@medwaste/shared';
 import type { TranslationKey } from '../i18n';
 
 export const adminCategories = ['containers', 'bags', 'labels', 'safety'] as const;
@@ -26,13 +26,13 @@ export function adminShopParams(filters: ProductFilters | OrderFilters, state: s
   if (import.meta.env.DEV && state && ['loading', 'empty', 'error', 'no-results'].includes(state)) result.set('state', state);
   return result;
 }
-export function filterAdminProducts(products: readonly Product[], filters: ProductFilters): Product[] {
+export function filterAdminProducts(products: readonly Product[], filters: ProductFilters, lowStockThreshold = LOW_STOCK_THRESHOLD): Product[] {
   const q = filters.q.trim().toLocaleLowerCase('en');
   return products.filter((product) => (!q || `${product.name} ${product.sku}`.toLocaleLowerCase('en').includes(q))
     && (!filters.category || (filters.category === 'safety' ? ['safety', 'cleaning', 'tools'].includes(product.category) : product.category === filters.category))
     && (!filters.stream || product.wasteTypes.includes(filters.stream as WasteType))
     && (!filters.visibility || product.isActive === (filters.visibility === 'visible'))
-    && (!filters.filter || isLowStock(product)));
+    && (!filters.filter || isLowStock(product, lowStockThreshold)));
 }
 export function filterAdminOrders(orders: readonly Order[], customers: readonly Customer[], filters: OrderFilters, now = new Date()): Order[] {
   const facilities = new Map(customers.map((customer) => [customer.id, customer.facilityName]));

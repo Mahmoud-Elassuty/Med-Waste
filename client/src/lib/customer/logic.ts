@@ -1,4 +1,4 @@
-import { canRequestPickup, RENEWAL_WINDOW_DAYS, type Customer, type Manifest, type PackageDTO, type Pickup, type Subscription } from '@medwaste/shared';
+import { canRequestPickup, piastersToEgp, RENEWAL_WINDOW_DAYS, type Customer, type Manifest, type Package, type PackageDTO, type Pickup, type Subscription } from '@medwaste/shared';
 import { calculateEstimatedMonthlyCost } from '../pricing';
 import { todayInCairo } from '../date';
 
@@ -47,12 +47,20 @@ export function estimatedOverage(usedKg: number, plan: Pick<PackageDTO, 'include
 }
 
 /** Days remaining in the Cairo calendar renewal window, or null when outside it. */
-export function renewalDaysRemaining(subscription: Pick<Subscription, 'status' | 'currentPeriodEnd'> | null | undefined, now = new Date()): number | null {
+export function renewalDaysRemaining(subscription: Pick<Subscription, 'status' | 'currentPeriodEnd'> | null | undefined, now = new Date(), renewalWindowDays = RENEWAL_WINDOW_DAYS): number | null {
   if (subscription?.status !== 'active' || !subscription.currentPeriodEnd) return null;
   const endDate = todayInCairo(new Date(subscription.currentPeriodEnd));
   const todayDate = todayInCairo(now);
   const days = (Date.parse(`${endDate}T00:00:00.000Z`) - Date.parse(`${todayDate}T00:00:00.000Z`)) / 86_400_000;
-  return Number.isInteger(days) && days >= 0 && days <= RENEWAL_WINDOW_DAYS ? days : null;
+  return Number.isInteger(days) && days >= 0 && days <= renewalWindowDays ? days : null;
+}
+
+/** Converts a current hidden plan embedded in /api/me/subscription for display only. */
+export function packageToDto(plan: Package): PackageDTO {
+  return { code: plan.code, name: plan.name, pickupsPerWeek: plan.pickupsPerWeek, includedKgPerMonth: plan.includedKgPerMonth,
+    priceMonthly: piastersToEgp(plan.priceMonthlyPiasters), overagePricePerKg: piastersToEgp(plan.overagePricePerKgPiasters),
+    extraPickupPrice: piastersToEgp(plan.extraPickupPricePiasters), ...(plan.description ? { description: plan.description } : {}),
+    features: plan.features, isPopular: plan.isPopular, sortOrder: plan.sortOrder, ...(plan.audience ? { audience: plan.audience } : {}), pickupWeekdays: plan.pickupWeekdays };
 }
 
 function utcDateOnly(value: Date): string {

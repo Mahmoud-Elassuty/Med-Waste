@@ -47,6 +47,7 @@ export function buildCustomerRows(
   plans: readonly PackageDTO[],
   pickups: readonly Pickup[],
   now = new Date(),
+  renewalWindowDays = RENEWAL_WINDOW_DAYS,
 ): AdminCustomerRow[] {
   const subscriptionByCustomer = new Map(subscriptions.map((subscription) => [subscription.customerId, subscription]));
   const pickupsByCustomer = new Map<string, Pickup[]>();
@@ -73,7 +74,7 @@ export function buildCustomerRows(
       plan,
       status,
       usageKg: !subscription || subscription.status === 'pending' ? null : usageForPeriod(customerPickups, subscription),
-      renewalDays: renewalDaysRemaining(subscription, now),
+      renewalDays: renewalDaysRemaining(subscription, now, renewalWindowDays),
       nextPickup,
       lastPickup,
     };
