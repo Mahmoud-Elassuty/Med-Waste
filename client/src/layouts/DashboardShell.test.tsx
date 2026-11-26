@@ -158,6 +158,13 @@ describe('dashboard shell navigation', () => {
     expect(within(navigation).getByRole('link', { name: 'Orders' })).toHaveAttribute('aria-current', 'page');
   });
 
+  it.each(['/admin/shop/orders', '/admin/shop/orders/order-demo-1'])('keeps Shop title and active navigation at %s', (path) => {
+    renderDashboard('admin', path);
+    expect(screen.getByRole('heading', { level: 1, name: 'Shop' })).toBeInTheDocument();
+    const navigation = screen.getByRole('navigation', { name: t('navAdmin') });
+    expect(within(navigation).getByRole('link', { name: 'Shop' })).toHaveAttribute('aria-current', 'page');
+  });
+
   it('redirects the legacy customer dashboard path to /app', async () => {
     renderDashboard('customer', '/app/dashboard');
     await waitFor(() => expect(screen.getByTestId('dashboard-location')).toHaveTextContent('/app'));

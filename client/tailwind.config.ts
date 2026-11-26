@@ -21,6 +21,12 @@ export default {
         'status-cancelled': '#6B7280', // TODO: replace with doc 18.3
         'status-missed': '#C8372D', // TODO: replace with doc 18.3
         'status-rescheduled': '#7A3E12', // TODO: replace with doc 18.3
+        // Text-only AA variants; base status colors remain unchanged for dots and tinted backgrounds.
+        'status-accepted-text': '#2A7474',
+        'status-ontheway-text': '#2B6BAF',
+        'status-cancelled-text': '#646A78',
+        'status-missed-text': '#C0352B',
+        'status-stock-out-text': '#686E7C',
       },
       fontFamily: { display: ['Fraunces', 'serif'], sans: ['Manrope', 'sans-serif'], mono: ['IBM Plex Mono', 'monospace'] },
     },

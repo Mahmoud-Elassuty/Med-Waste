@@ -85,3 +85,37 @@ The Overview page uses Testing Library, MSW, and vitest-axe. Tests set the reque
 | Overview — refresh and exact-date href | — | Automated + axe | — | — | — | — |
 
 The Admin Overview tests exercise the data model and links at each width. A browser-based visual overflow and focus-order pass has not been recorded.
+
+## Admin Shop QA matrix — 26 November 2026
+
+Unlike the earlier JSDOM matrices, `Browser` below means a real Chrome measurement of document overflow, one h1 and the active Shop navigation item. There were 108 page/state/width observations and no horizontal document overflow. Browser axe ran at 360 and 1280 px. Contrast findings in the table are the measurements before the text-only fixes below; no post-fix browser sweep was run.
+
+| Screen / state | 360 px | 390 px | 768 px | 1024 px | 1280 px | 1536 px |
+| --- | --- | --- | --- | --- | --- | --- |
+| Products — ready | Browser; contrast finding | Browser | Browser | Browser | Browser; contrast finding | Browser |
+| Products — low-stock filter | Browser | Browser | Browser | Browser | Browser | Browser |
+| Products — loading | Browser + axe | Browser | Browser | Browser | Browser + axe | Browser |
+| Products — empty | Browser + axe | Browser | Browser | Browser | Browser + axe | Browser |
+| Products — error | Browser + axe | Browser | Browser | Browser | Browser + axe | Browser |
+| Products — no results | Browser + axe | Browser | Browser | Browser | Browser + axe | Browser |
+| Orders — placed list | Browser + axe | Browser | Browser | Browser | Browser + axe | Browser |
+| Orders — loading | Browser + axe | Browser | Browser | Browser | Browser + axe | Browser |
+| Orders — empty | Browser + axe | Browser | Browser | Browser | Browser + axe | Browser |
+| Orders — error | Browser + axe | Browser | Browser | Browser | Browser + axe | Browser |
+| Orders — no results | Browser + axe | Browser | Browser | Browser | Browser + axe | Browser |
+| Order detail — placed | Browser + axe | Browser | Browser | Browser | Browser + axe | Browser |
+| Order detail — confirmed | Browser; contrast finding | Browser | Browser | Browser | Browser; contrast finding | Browser |
+| Order detail — delivered | Browser + axe | Browser | Browser | Browser | Browser + axe | Browser |
+| Order detail — cancelled | Browser; contrast finding | Browser | Browser | Browser | Browser; contrast finding | Browser |
+| Order detail — loading | Browser + axe | Browser | Browser | Browser | Browser + axe | Browser |
+| Order detail — error | Browser + axe | Browser | Browser | Browser | Browser + axe | Browser |
+| Order detail — not found (DEV empty) | Browser + axe | Browser | Browser | Browser | Browser + axe | Browser |
+| Add drawer | Browser; width/focus checked; background contrast finding | — | — | — | JSDOM flow + axe | — |
+| Edit/delete and confirm/deliver/cancel dialogs | JSDOM coverage; see test suite | — | — | — | JSDOM flow + axe | — |
+
+- Escape returned browser focus to Add product after closing the drawer.
+- Products/Orders filters, pagination, action matrix, snapshots, validation, uploads, unsaved changes, deletion and cross-dashboard effects are covered by the recorded automated suite.
+- Browser screenshots were inspected for products, order detail and the mobile drawer. Intermediate table column spacing was refined during QA.
+- Initial browser contrast readings: out-of-stock 4.27:1, Confirmed 4.14:1, Cancelled 4.03:1. Darker text-only tokens were added; the pure contrast regression test passes for all status badges, stock labels, streams and visibility tags. No browser sweep was rerun after the text changes, per instruction.
+- Final validation: lint and typecheck pass; Vitest 57 files / 480 tests pass; production build passes. See docs/progress/admin-5-shop.md for exact token values and the Vite bundle advisory.
+- See `docs/progress/admin-5-shop.md` for files, contract changes, limitations and remaining work.

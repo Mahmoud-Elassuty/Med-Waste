@@ -17,6 +17,11 @@ import {
   adminOrderStatusInputSchema,
   adminPackagePatchInputSchema,
   adminProductInputSchema,
+  adminProductPatchInputSchema,
+  adminOrderActionInputSchema,
+  deleteProductResponseSchema,
+  ORDER_ACTIONS,
+  transitionOrder,
   apiErrorSchema,
   canRequestPickup,
   chooseSubscriptionInputSchema,
@@ -63,7 +68,7 @@ import {
   type ApiErrorCode,
   type Customer,
   type CustomerNote,
-  type OrderStatus,
+  type OrderAction,
   type Pickup,
   type PickupActor,
   type PickupNote,
@@ -240,10 +245,21 @@ async function transitionAndSave(pickup: Pickup, action: Parameters<typeof trans
   return transition.pickup;
 }
 
-function orderStatusAllowed(from: OrderStatus, to: OrderStatus): boolean {
-  if (from === 'placed') return to === 'confirmed' || to === 'cancelled';
-  if (from === 'confirmed') return to === 'delivered' || to === 'cancelled';
-  return false;
+function applyOrderAction(id: unknown, action: OrderAction, user: User, note?: string): Promise<Response> {
+  const order = mockDb.orders.find((entry) => entry.id === id);
+  if (!order) return fail('NOT_FOUND', 'Order was not found.', 404);
+  const timestamp = new Date().toISOString();
+  const result = transitionOrder(order, { type: action, timestamp, historyId: newId('order-history'), note }, { id: user.id, role: user.role, name: user.name });
+  if (!result.ok) return fail(result.error.code, result.error.message, 409);
+  // Validate all replacements before committing either stock or order. Deleted catalog items stay deleted.
+  const updated = orderSchema.parse(result.order);
+  const restored = new Map<string, number>();
+  if (action === 'cancel') order.items.forEach((item) => restored.set(item.productId, (restored.get(item.productId) ?? 0) + item.quantity));
+  const products = mockDb.products.map((product) => restored.has(product.id)
+    ? productSchema.parse({ ...product, stock: product.stock + restored.get(product.id)!, updatedAt: timestamp }) : product);
+  mockDb.products = products;
+  mockDb.orders[mockDb.orders.findIndex((entry) => entry.id === order.id)] = updated;
+  return ok(orderSchema, updated);
 }
 
 export const handlers = [
@@ -458,7 +474,7 @@ export const handlers = [
     const order = orderSchema.parse({
       id: orderId, number: `ORD-${year}-${String(orderCounter + 1).padStart(4, '0')}`, code: `OR-${year}-${String(orderCounter + 1).padStart(6, '0')}`,
       customerId: getOrderOwner(user), items: orderItems, totalPiasters, status: 'placed',
-      shippingAddress: input.shippingAddress, city: input.city,
+      shippingAddress: input.shippingAddress, city: input.city, ...(input.notes ? { notes: input.notes } : {}),
       statusHistory: [{ id: newId('order-history'), orderId, from: null, to: 'placed', actor: { id: user.id, role: user.role }, actorName: user.name, note: null, timestamp: now }],
       createdAt: now, updatedAt: now,
     });
@@ -746,27 +762,29 @@ export const handlers = [
     return isResponse(user) ? user : ok(orderArraySchema, mockDb.orders);
   }),
 
+  http.get('/api/admin/orders/:id', async ({ request, params }) => {
+    const user = await authorize(request, ['admin']);
+    if (isResponse(user)) return user;
+    const order = mockDb.orders.find(({ id }) => id === params.id);
+    return order ? ok(orderSchema, order) : fail('NOT_FOUND', 'Order was not found.', 404);
+  }),
+
+  ...ORDER_ACTIONS.map((action) => http.post(`/api/admin/orders/:id/${action}`, async ({ request, params }) => {
+    const user = await authorize(request, ['admin']);
+    if (isResponse(user)) return user;
+    const input = await parseBody(request, adminOrderActionInputSchema);
+    if (isResponse(input)) return input;
+    return applyOrderAction(params.id, action, user, input.note);
+  })),
+
   http.patch('/api/admin/orders/:id', async ({ request, params }) => {
     const user = await authorize(request, ['admin']);
     if (isResponse(user)) return user;
     const input = await parseBody(request, adminOrderStatusInputSchema);
     if (isResponse(input)) return input;
-    const order = mockDb.orders.find(({ id }) => id === params.id);
-    if (!order) return fail('NOT_FOUND', 'Order was not found.', 404);
-    if (!orderStatusAllowed(order.status, input.status)) return fail('INVALID_TRANSITION', `Order cannot transition from ${order.status} to ${input.status}.`, 409);
-    const now = new Date().toISOString();
-    const updated = orderSchema.parse({ ...order, status: input.status, updatedAt: now, statusHistory: [...order.statusHistory, { id: newId('order-history'), orderId: order.id, from: order.status, to: input.status, actor: { id: user.id, role: user.role }, actorName: user.name, note: input.note ?? null, timestamp: now }] });
-    if (input.status === 'cancelled') {
-      order.items.forEach((item) => {
-        const index = mockDb.products.findIndex(({ id }) => id === item.productId);
-        if (index >= 0) {
-          const product = mockDb.products[index]!;
-          mockDb.products[index] = productSchema.parse({ ...product, stock: product.stock + item.quantity, updatedAt: now });
-        }
-      });
-    }
-    mockDb.orders[mockDb.orders.findIndex(({ id }) => id === order.id)] = updated;
-    return ok(orderSchema, updated);
+    // Compatibility endpoint: all transitions use the same implementation as POST actions.
+    const action = input.status === 'confirmed' ? 'confirm' : input.status === 'delivered' ? 'deliver' : input.status === 'cancelled' ? 'cancel' : null;
+    return action ? applyOrderAction(params.id, action, user, input.note) : fail('INVALID_TRANSITION', 'An order cannot return to placed.', 409);
   }),
 
   http.get('/api/admin/products', async ({ request }) => {
@@ -779,7 +797,8 @@ export const handlers = [
     if (isResponse(user)) return user;
     const input = await parseBody(request, adminProductInputSchema);
     if (isResponse(input)) return input;
-    if (mockDb.products.some(({ sku, slug }) => sku === input.sku || slug === input.slug)) return fail('VALIDATION_ERROR', 'A product with this SKU or slug already exists.', 409);
+    if (mockDb.products.some(({ sku }) => sku === input.sku)) return fail('VALIDATION_ERROR', 'This SKU is already in use.', 409, { fieldErrors: { sku: ['This SKU is already in use.'] } });
+    if (mockDb.products.some(({ slug }) => slug === input.slug)) return fail('VALIDATION_ERROR', 'This product address is already in use.', 409, { fieldErrors: { slug: ['This product address is already in use.'] } });
     const now = new Date().toISOString();
     const product = productSchema.parse({ id: newId('product'), ...input, createdAt: now, updatedAt: now });
     mockDb.products.push(product);
@@ -789,13 +808,23 @@ export const handlers = [
   http.patch('/api/admin/products/:id', async ({ request, params }) => {
     const user = await authorize(request, ['admin']);
     if (isResponse(user)) return user;
-    const input = await parseBody(request, adminProductInputSchema.partial().strict());
+    const input = await parseBody(request, adminProductPatchInputSchema);
     if (isResponse(input)) return input;
     const product = mockDb.products.find(({ id }) => id === params.id);
     if (!product) return fail('NOT_FOUND', 'Product was not found.', 404);
+    if (input.slug && mockDb.products.some((entry) => entry.id !== product.id && entry.slug === input.slug)) return fail('VALIDATION_ERROR', 'This product address is already in use.', 409, { fieldErrors: { slug: ['This product address is already in use.'] } });
     const updated = productSchema.parse({ ...product, ...input, updatedAt: new Date().toISOString() });
     mockDb.products[mockDb.products.findIndex(({ id }) => id === product.id)] = updated;
     return ok(productSchema, updated);
+  }),
+
+  http.delete('/api/admin/products/:id', async ({ request, params }) => {
+    const user = await authorize(request, ['admin']);
+    if (isResponse(user)) return user;
+    const index = mockDb.products.findIndex(({ id }) => id === params.id);
+    if (index < 0) return fail('NOT_FOUND', 'Product was not found.', 404);
+    mockDb.products.splice(index, 1);
+    return ok(deleteProductResponseSchema, { deleted: true });
   }),
 
   http.patch('/api/admin/packages/:id', async ({ request, params }) => {

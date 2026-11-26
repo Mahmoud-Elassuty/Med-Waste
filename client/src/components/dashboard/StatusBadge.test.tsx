@@ -5,10 +5,10 @@ import { t } from '../../lib/i18n';
 import { statusBadgeMap, StatusBadge } from './StatusBadge';
 
 describe('StatusBadge', () => {
-  it('maps every subscription, pickup, and order state to a dot and a text label', () => {
+  it('maps every subscription, pickup, order, and inquiry state to a dot and a text label', () => {
     for (const [kind, statuses] of Object.entries(statusBadgeMap)) {
       for (const [status, meta] of Object.entries(statuses)) {
-        const { container, unmount } = render(<StatusBadge kind={kind as 'subscription' | 'pickup' | 'order'} status={status as never} />);
+        const { container, unmount } = render(<StatusBadge kind={kind as 'subscription' | 'pickup' | 'order' | 'inquiry'} status={status as never} />);
         expect(container.querySelector('[aria-hidden="true"]')).toHaveClass('rounded-full');
         expect(screen.getByText(t(meta.label))).toBeInTheDocument();
         unmount();

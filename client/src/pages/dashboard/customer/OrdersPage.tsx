@@ -1,18 +1,16 @@
 import { useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import type { Order, OrderStatus } from '@medwaste/shared';
+import type { Order } from '@medwaste/shared';
 import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Card, CardHeading, DashboardSkeleton, ErrorState, PageHeader, ResponsiveTable, StatCard, StatusBadge, Timeline } from '../../../components/dashboard';
 import { useOrders, useProfile } from '../../../hooks/useCustomerData';
 import { formatCustomerDate } from '../../../lib/customer/format';
 import { formatMoneyPiasters } from '@medwaste/shared';
-import { t, type TranslationKey } from '../../../lib/i18n';
+import { t } from '../../../lib/i18n';
+import { orderItemsSummary, orderStatusLabel } from '../../../lib/customer/orders';
 
 const pageSize = 8;
-const orderStatusLabel: Record<OrderStatus, TranslationKey> = {
-  placed: 'customerStatusPlaced', confirmed: 'customerStatusConfirmed', delivered: 'customerStatusDelivered', cancelled: 'statusCancelled',
-};
 
 function forcedState(search: string): 'loading' | 'empty' | 'error' | null {
   if (!import.meta.env.DEV) return null;
@@ -20,14 +18,6 @@ function forcedState(search: string): 'loading' | 'empty' | 'error' | null {
   return state === 'loading' || state === 'empty' || state === 'error' ? state : null;
 }
 
-function orderItemsSummary(order: Order) {
-  const names = order.items.slice(0, 2).map(({ name }) => name);
-  const extra = order.items.length - names.length;
-  return <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-    {names.map((name, index) => <span key={`${name}-${index}`} className="break-words">{name}</span>)}
-    {extra > 0 && <span className="font-medium text-slate-500">{t('ordersMoreItems').replace('{count}', String(extra))}</span>}
-  </span>;
-}
 
 function deliveredAt(order: Order) {
   return order.statusHistory
@@ -110,7 +100,7 @@ export function OrderDetailPage() {
   const timeline = history.map((event, index) => ({
     id: event.id,
     label: t(orderStatusLabel[event.to]),
-    description: formatCustomerDate(event.timestamp),
+    description: [formatCustomerDate(event.timestamp), event.actorName, event.note].filter(Boolean).join(' · '),
     state: event.to === 'cancelled' ? 'cancelled' as const : index === history.length - 1 ? 'current' as const : 'done' as const,
     current: index === history.length - 1,
     stateLabel: orderStatusLabel[event.to],

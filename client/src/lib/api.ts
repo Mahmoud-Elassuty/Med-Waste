@@ -10,6 +10,13 @@ import {
   adminOrderStatusInputSchema,
   adminPackagePatchInputSchema,
   adminProductInputSchema,
+  adminProductPatchInputSchema,
+  adminOrderActionInputSchema,
+  deleteProductResponseSchema,
+  type AdminProductInput,
+  type AdminProductPatchInput,
+  type AdminOrderActionInput,
+  type OrderAction,
   adminReschedulePickupInputSchema,
   adminSchedulePickupInputSchema,
   apiErrorSchema,
@@ -240,8 +247,11 @@ export async function getAdminManifests(): Promise<Manifest[]> { return getValid
 export async function getAdminOrders(): Promise<Order[]> { return getValidated('/admin/orders', orderArraySchema); }
 export async function updateAdminOrder(id: string, input: { status: OrderStatus; note?: string }): Promise<Order> { return sendValidated(`/admin/orders/${encodeURIComponent(id)}`, 'PATCH', input, adminOrderStatusInputSchema, orderSchema); }
 export async function getAdminProducts(): Promise<Product[]> { return getValidated('/admin/products', productArraySchema); }
-export async function createAdminProduct(input: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>): Promise<Product> { return sendValidated('/admin/products', 'POST', input, adminProductInputSchema, productSchema); }
-export async function updateAdminProduct(id: string, input: Partial<Omit<Product, 'id' | 'createdAt' | 'updatedAt'>>): Promise<Product> { return sendValidated(`/admin/products/${encodeURIComponent(id)}`, 'PATCH', input, adminProductInputSchema.partial().strict(), productSchema); }
+export async function createAdminProduct(input: AdminProductInput): Promise<Product> { return sendValidated('/admin/products', 'POST', input, adminProductInputSchema, productSchema); }
+export async function updateAdminProduct(id: string, input: AdminProductPatchInput): Promise<Product> { return sendValidated(`/admin/products/${encodeURIComponent(id)}`, 'PATCH', input, adminProductPatchInputSchema, productSchema); }
+export async function deleteAdminProduct(id: string): Promise<{ deleted: true }> { return deleteProductResponseSchema.parse(await api<unknown>(`/admin/products/${encodeURIComponent(id)}`, { method: 'DELETE' })); }
+export async function getAdminOrder(id: string): Promise<Order> { return getValidated(`/admin/orders/${encodeURIComponent(id)}`, orderSchema); }
+export async function actOnAdminOrder(id: string, action: OrderAction, input: AdminOrderActionInput): Promise<Order> { return sendValidated(`/admin/orders/${encodeURIComponent(id)}/${action}`, 'POST', input, adminOrderActionInputSchema, orderSchema); }
 export async function updateAdminPackage(id: string, input: Partial<Package>): Promise<Package> { return sendValidated(`/admin/packages/${encodeURIComponent(id)}`, 'PATCH', input, adminPackagePatchInputSchema, packageSchema); }
 export async function getAdminInquiries(): Promise<Inquiry[]> { return getValidated('/admin/inquiries', inquiryArraySchema); }
 export async function updateInquiryStatus(id: string, input: { status: 'new' | 'handled' }): Promise<Inquiry> { return sendValidated(`/admin/inquiries/${encodeURIComponent(id)}`, 'PATCH', input, inquiryStatusInputSchema, inquirySchema); }

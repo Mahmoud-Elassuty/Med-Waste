@@ -84,3 +84,24 @@ The admin Overview is a daily operational work queue. The design references are 
 - Existing list routes were checked before linking: customer quick views use `status=active` and `pill=pending`; pickup filters use `tab` and `date`. No new customer filter was introduced.
 - The F2 order contract keeps a distinct `code` field (`OR-YYYY-NNNNNN`) in addition to its display `number` (`ORD-YYYY-NNNN`); the overview renders the display number.
 - The quiet scenario appends admin-originated status history and subscription lifecycle events to cloned records. It does not mutate the live mock database.
+
+## Admin shop
+
+1. `/admin/shop` manages Products; `/admin/shop/orders` manages Orders; `/admin/shop/orders/:id` is the real order detail. The existing shell and public Shop UI stay unchanged. Product and order tabs are links; the Orders badge counts placed orders.
+2. Use the real catalog in `client/src/content/products.ts`, keeping IDs/SKUs and neutral copy. `Product.isActive` is the existing visibility field (the brief's `visible`); retain it rather than introducing a competing field. Public GET already filters it, while admin GET includes hidden items.
+3. Shared `isLowStock(product, threshold = LOW_STOCK_THRESHOLD)` and `isOutOfStock(product, threshold = LOW_STOCK_THRESHOLD)` apply only to visible products. Low includes zero; zero is labeled Out of stock, hidden products Hidden. Overview uses the same helpers.
+4. A pure `transitionOrder(order, action, actor)` owns confirm (placed), deliver (confirmed), and cancel (placed/confirmed). Explicit POST action endpoints and the retained compatibility PATCH use it. Cancellation restores surviving catalog items atomically; deleted items retain their immutable order snapshots and cannot reappear in the catalog.
+5. Order items already contain name, SKU and integer-piaster price snapshots. Add optional delivery `notes` (300 characters). Address/city fall back to the customer profile. Action notes are customer-visible; no notifications or payment language.
+6. Money is formatted with existing EGP helpers, dates in Cairo, weeks Saturday-first. Identifiers are monospace. Orders default to placed, date range All time; filters and pagination are URL-driven with invalid values ignored.
+7. SKU is unique and create-only, uppercase letters/digits/hyphen, 3–24 characters. Product writes validate price > 0, integer stock 0–100000, description <= 200, and at least one waste stream. Categories shown are Containers, Bags, Labels, Safety & Cleaning; legacy cleaning/tools values remain compatible with the public contract.
+8. Mock uploads accept JPEG/PNG/WebP up to 500 KB, are stored only in memory as data URLs, and warn above 120 KB or away from 4:3. Keep existing local image paths (the real catalog currently uses JPG, despite the brief's WebP example). Reuse the public illustrated fallback. No remote image imports or token changes.
+9. Add/edit drawer uses shared primitives, focused validation summary, immutable SKU on edit, unsaved-change confirmation, and explicit deletion confirmation. All pending actions disable controls. Product/order mutations invalidate admin overview, lists, public catalog and customer orders.
+10. Seeds preserve the existing customer accounts and their order fixtures; add admin-focused orders to reach 17 (6 placed, 3 confirmed, 6 delivered, 2 cancelled). Use Cairo-relative dates, one hidden product, two positive low-stock products and one out-of-stock product.
+11. Real loading/empty/no-results/error states and DEV-only state forcing replace all mockup review controls. Responsive tables become mobile cards; dialogs/drawers restore focus.
+
+### Shop reference conflicts
+
+- The user supplied `docs/design/admin/orders/`, superseding the attachment's `admin/shop/` path. Read all 20 HTML references with embedded data URIs stripped. No confirmed/cancelled detail or separate product-mobile reference exists; use the same shared layouts.
+- Reference names, color/material claims, notification promises, extra navigation groups, and Last 30 days default are sample content only and are superseded above.
+- The customer order timeline omitted history notes; expose the existing customer-visible note there to fulfill the cross-dashboard requirement, without altering its layout or ordering behavior.
+- Public cart stock reservation/checkout remains deferred. The admin work only updates the shared catalog and stock at order placement/cancellation.

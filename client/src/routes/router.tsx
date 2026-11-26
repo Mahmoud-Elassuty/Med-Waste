@@ -28,6 +28,9 @@ const CustomerOrderDetailPage = lazy(() => import('../pages/dashboard/customer/O
 const CustomerSettingsPage = lazy(() => import('../pages/dashboard/customer/SettingsPage').then(({ SettingsPage: Component }) => ({ default: Component })));
 const AdminPickupsPage = lazy(() => import('../pages/dashboard/admin/PickupsPage').then(({ AdminPickupsPage: Component }) => ({ default: Component })));
 const AdminOverviewPage = lazy(() => import('../pages/dashboard/admin/OverviewPage').then(({ OverviewPage: Component }) => ({ default: Component })));
+const AdminProductsPage = lazy(() => import('../pages/dashboard/admin/shop/ProductsPage').then(({ ProductsPage: Component }) => ({ default: Component })));
+const AdminOrdersPage = lazy(() => import('../pages/dashboard/admin/shop/OrdersPage').then(({ AdminOrdersPage: Component }) => ({ default: Component })));
+const AdminOrderDetailPage = lazy(() => import('../pages/dashboard/admin/shop/OrderDetailPage').then(({ AdminOrderDetailPage: Component }) => ({ default: Component })));
 const AdminCustomersPage = lazy(() => import('../pages/dashboard/admin/CustomersPage').then(({ AdminCustomersPage: Component }) => ({ default: Component })));
 const AdminCustomerDetailPage = lazy(() => import('../pages/dashboard/admin/CustomerDetailPage').then(({ CustomerDetailPage: Component }) => ({ default: Component })));
 const AdminPickupDetailPage = lazy(() => import('../pages/dashboard/admin/PickupDetailPage').then(({ AdminPickupDetailPage: Component }) => ({ default: Component })));
@@ -76,6 +79,9 @@ export const router = createBrowserRouter([
   }) },
   { path: '/admin', element: <RequireRole role="admin"><AdminLayout /></RequireRole>, children: createDashboardChildRoutes('admin', lazyRoute(DashboardPage), {}, {
     overview: lazyRoute(AdminOverviewPage),
+    products: lazyRoute(AdminProductsPage),
+    orders: lazyRoute(AdminOrdersPage),
+    orderDetail: lazyRoute(AdminOrderDetailPage),
     customers: lazyRoute(AdminCustomersPage),
     customerDetail: lazyRoute(AdminCustomerDetailPage),
     pickups: lazyRoute(AdminPickupsPage),

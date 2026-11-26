@@ -42,7 +42,7 @@ describe('admin daily overview', () => {
     expect(await screen.findByText(/Daily operations queue/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Pickups today: 5/ })).toHaveAttribute('href', '/admin/pickups?tab=all&date=today');
     expect(screen.getByRole('link', { name: /Awaiting confirmation: 8/ })).toHaveAttribute('href', '/admin/pickups?tab=requested');
-    expect(screen.getByRole('link', { name: /Low stock: 2/ })).toHaveAttribute('href', '/admin/shop?filter=low-stock');
+    expect(screen.getByRole('link', { name: /Low stock: 3/ })).toHaveAttribute('href', '/admin/shop?filter=low-stock');
     expect(screen.getByRole('link', { name: 'View schedule' })).toHaveAttribute('href', '/admin/pickups?tab=scheduled&date=week');
     expect(screen.getByRole('heading', { level: 2, name: 'Requested pickups' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Pending subscriptions' })).toBeInTheDocument();

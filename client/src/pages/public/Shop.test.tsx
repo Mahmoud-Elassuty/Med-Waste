@@ -55,13 +55,14 @@ describe('Shop page', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Safer handling, delivered.' })).toBeInTheDocument();
     expect(container.querySelector('img[src="/shop-banner.jpg"]')).toBeInTheDocument();
-    expect(screen.getByText('Handling supplies · 12 items')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'All (12)' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Handling supplies · 11 items')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'All (11)' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Containers (5)' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Bags (3)' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Labels (1)' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Safety & Cleaning (3)' })).toBeInTheDocument();
-    expect(screen.getAllByTestId('shop-product-card')).toHaveLength(12);
+    expect(screen.getByRole('button', { name: 'Safety & Cleaning (2)' })).toBeInTheDocument();
+    expect(screen.getAllByTestId('shop-product-card')).toHaveLength(11);
+    expect(screen.queryByRole('heading', { name: 'Surface Cleaner, 5 L' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Starter kits' })).not.toBeInTheDocument();
     expect(screen.queryByText(/Colour codes and rules vary/i)).not.toBeInTheDocument();
     expect((await axe(container)).violations).toEqual([]);
@@ -98,7 +99,7 @@ describe('Shop page', () => {
     await user.type(search, 'no product has this phrase');
     expect(screen.getByText('No supplies match your filters')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Clear filters' }));
-    expect(screen.getAllByTestId('shop-product-card')).toHaveLength(12);
+    expect(screen.getAllByTestId('shop-product-card')).toHaveLength(11);
   });
 
   it('opens full product details immediately when a product card is selected', async () => {
@@ -161,6 +162,6 @@ describe('Shop page', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('We could not load supplies.');
     await user.click(screen.getByRole('button', { name: 'Retry' }));
     await loadProducts();
-    expect(screen.getAllByTestId('shop-product-card')).toHaveLength(12);
+    expect(screen.getAllByTestId('shop-product-card')).toHaveLength(11);
   });
 });

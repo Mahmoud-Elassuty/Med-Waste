@@ -1,4 +1,5 @@
 import { LOW_STOCK_THRESHOLD, RENEWAL_WINDOW_DAYS, WEEK_START } from './constants/index.js';
+import { isLowStock, isOutOfStock } from './shop.js';
 import type { AdminOverview, Customer, Inquiry, Manifest, Order, Package, Pickup, Product, Subscription, SubscriptionEvent } from './schemas/domain.js';
 
 export interface AdminOverviewSettings {
@@ -167,9 +168,8 @@ export function buildAdminOverview(
     const endDate = todayInCairo(new Date(subscription.currentPeriodEnd));
     return withinInclusive(endDate, today, renewalEnd);
   }).length;
-  const visibleProducts = data.products.filter(({ isActive }) => isActive);
-  const outOfStock = visibleProducts.filter(({ stock }) => stock === 0).length;
-  const lowStock = visibleProducts.filter(({ stock }) => stock <= settings.lowStockThreshold).length;
+  const outOfStock = data.products.filter((product) => isOutOfStock(product, settings.lowStockThreshold)).length;
+  const lowStock = data.products.filter((product) => isLowStock(product, settings.lowStockThreshold)).length;
   const counts = {
     pickupsToday: todayPickups.length,
     collectedToday: todayPickups.filter(({ status }) => status === 'collected' || status === 'completed').length,

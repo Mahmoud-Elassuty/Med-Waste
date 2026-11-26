@@ -105,7 +105,7 @@ function actionLabel(action: CustomerSubscriptionDialogAction): TranslationKey {
 
 function OrderSummaryRow({ order }: { order: Order }) {
   return <li className="grid min-w-0 gap-2 border-b border-mist-100 py-3 last:border-0 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center">
-    <div className="grid min-w-0 gap-1"><Link to="/admin/shop?tab=orders" className="w-fit font-mono text-sm font-semibold text-teal-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">{order.number}</Link><span className="text-xs text-slate-500">{timestampInCairo(order.createdAt)}</span></div>
+    <div className="grid min-w-0 gap-1"><Link to={`/admin/shop/orders/${encodeURIComponent(order.id)}`} className="w-fit font-mono text-sm font-semibold text-teal-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">{order.number}</Link><span className="text-xs text-slate-500">{timestampInCairo(order.createdAt)}</span></div>
     <StatusBadge kind="order" status={order.status} />
     <span className="font-mono text-sm tabular-nums text-ink-900">{formatMoney(order.totalPiasters / 100)}</span>
   </li>;
@@ -210,7 +210,7 @@ export function CustomerDetailPage() {
           })}</ul> : <p className="text-sm text-slate-500">{t('adminCustomerNoPickups')}</p>}
         </Card>
 
-        <Card className="grid min-w-0 gap-3"><CardHeading level={2} title={t('adminCustomerRecentOrders')} action={<Link to="/admin/shop?tab=orders" className="inline-flex min-h-10 items-center gap-2 rounded-md text-sm font-semibold text-teal-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">{t('adminCustomerShopOrders')}<FontAwesomeIcon icon={faArrowRight} aria-hidden="true" /></Link>} />
+        <Card className="grid min-w-0 gap-3"><CardHeading level={2} title={t('adminCustomerRecentOrders')} action={<Link to="/admin/shop/orders?status=all" className="inline-flex min-h-10 items-center gap-2 rounded-md text-sm font-semibold text-teal-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">{t('adminCustomerShopOrders')}<FontAwesomeIcon icon={faArrowRight} aria-hidden="true" /></Link>} />
           {recentOrders.length ? <ul>{recentOrders.map((order) => <OrderSummaryRow key={order.id} order={order} />)}</ul> : <p className="text-sm text-slate-500">{t('adminCustomerNoOrders')}</p>}
         </Card>
 

@@ -20,6 +20,7 @@ import {
 import { packages as packageContent } from '../content/packages';
 import { products as productContent } from '../content/products';
 import { todayInCairo } from '../lib/admin/pickups';
+import { addCalendarDays } from '../lib/calendar';
 
 const now = new Date();
 const seededAt = now.toISOString();
@@ -366,10 +367,10 @@ function seedDatabase(): MockDatabase {
     category: product.category,
     wasteTypes: [...product.wasteTypes],
     pricePiasters: egpToPiasters(product.price),
-    stock: index === 0 ? 5 : index === 1 ? 9 : product.stock,
+    stock: index === 0 ? 5 : index === 1 ? 9 : index === 9 ? 0 : product.stock,
     images: [...product.images],
     ...(product.description ? { description: product.description } : {}),
-    isActive: true,
+    isActive: index !== 11,
     isFeatured: index < 3,
     createdAt: seededAt,
     updatedAt: seededAt,
@@ -504,6 +505,27 @@ function seedDatabase(): MockDatabase {
     };
   });
   orders.push(...additionalOpenOrders);
+  // Additional admin fixtures leave the core demo accounts and their existing orders intact.
+  const shopStatuses = ['placed', 'placed', 'confirmed', 'confirmed', 'delivered', 'delivered', 'delivered', 'delivered', 'delivered', 'cancelled', 'cancelled'] as const;
+  shopStatuses.forEach((status, index) => {
+    const customer = customers[10 + index]!;
+    const sequence = orders.length + 1;
+    const id = `order-demo-${sequence}`;
+    // Include an old placed order so All time remains a meaningful default.
+    const day = addCalendarDays(adminToday, -(index === 0 ? 40 : index + 2));
+    const createdAt = timestampOn(day, 9);
+    const items = [products[(index + 2) % products.length]!, products[(index + 4) % products.length]!, products[(index + 6) % products.length]!].map((product, itemIndex) => ({
+      id: `${id}-item-${itemIndex + 1}`, productId: product.id, sku: product.sku, name: product.name, unitPricePiasters: product.pricePiasters, quantity: itemIndex + 1,
+    }));
+    const history: Order['statusHistory'] = [{ id: `${id}-placed`, orderId: id, from: null, to: 'placed', actor: { id: customer.userId, role: 'customer' }, actorName: customer.contactName, note: null, timestamp: createdAt }];
+    if (status !== 'placed') history.push({ id: `${id}-confirmed`, orderId: id, from: 'placed', to: 'confirmed', actor: { id: admin.id, role: 'admin' }, actorName: admin.name, note: null, timestamp: timestampOn(day, 10) });
+    if (status === 'delivered' || status === 'cancelled') history.push({ id: `${id}-${status}`, orderId: id, from: 'confirmed', to: status, actor: { id: admin.id, role: 'admin' }, actorName: admin.name, note: status === 'cancelled' ? 'Cancelled at the facility’s request.' : null, timestamp: timestampOn(addCalendarDays(day, 1), 12) });
+    orders.push({ id, number: `ORD-${year}-${String(sequence).padStart(4, '0')}`, code: `OR-${year}-${String(sequence).padStart(6, '0')}`, customerId: customer.id, items,
+      totalPiasters: items.reduce((total, item) => total + item.unitPricePiasters * item.quantity, 0), status,
+      shippingAddress: index === 0 ? null : customer.address, city: index === 0 ? null : customer.city,
+      ...(index === 0 ? { notes: 'Please leave the supplies with reception.' } : {}), statusHistory: history, createdAt, updatedAt: history.at(-1)!.timestamp,
+    });
+  });
   const inquiries: Inquiry[] = [
     { id: 'inquiry-demo-1', name: 'Nadia Ibrahim', facility: 'Nasr City Clinic', email: 'nadia@placeholder.test', subject: 'Pickup service information', type: 'contact', message: 'Please send information about weekly pickup service.', status: 'new', handledBy: null, createdAt: seededAt, updatedAt: seededAt },
     { id: 'inquiry-demo-2', name: 'Hossam Youssef', facility: 'Giza Medical Lab', email: 'hossam@placeholder.test', subject: 'Product catalog', type: 'contact', message: 'We would like a product catalog for our laboratory.', status: 'handled', handledBy: admin.id, handledAt: seededAt, handledByName: admin.name, createdAt: seededAt, updatedAt: seededAt },

@@ -260,6 +260,7 @@ export const orderSchema = z.object({
   status: orderStatusSchema,
   shippingAddress: z.string().min(1).nullable(),
   city: z.string().min(1).nullable(),
+  notes: z.string().trim().max(300).optional(),
   statusHistory: z.array(orderStatusHistorySchema),
   createdAt: isoDateTimeSchema,
   updatedAt: isoDateTimeSchema,
@@ -383,6 +384,7 @@ export const createOrderInputSchema = z.object({
   items: z.array(z.object({ productId: idSchema, quantity: z.number().int().positive() }).strict()).min(1),
   shippingAddress: z.string().trim().min(1).max(300),
   city: z.string().trim().min(1).max(120),
+  notes: z.string().trim().max(300).optional(),
 }).strict();
 export type CreateOrderInput = z.input<typeof createOrderInputSchema>;
 export const createInquiryInputSchema = z.object({
@@ -416,7 +418,27 @@ export const adminSubscriptionCancelInputSchema = z.object({ reason: z.string().
 export type AdminSubscriptionCancelInput = z.input<typeof adminSubscriptionCancelInputSchema>;
 export const adminSubscriptionExpireInputSchema = z.object({}).strict();
 export const adminOrderStatusInputSchema = z.object({ status: orderStatusSchema, note: z.string().max(1000).optional() }).strict();
-export const adminProductInputSchema = productSchema.omit({ id: true, createdAt: true, updatedAt: true });
+export const adminOrderActionInputSchema = z.object({ note: z.string().trim().max(300).optional() }).strict();
+export type AdminOrderActionInput = z.input<typeof adminOrderActionInputSchema>;
+export const productSkuSchema = z.string().trim().regex(/^[A-Z0-9-]{3,24}$/);
+export const productImageSchema = z.string().refine((value) => {
+  if (/^\/products\/[^\r\n]+$/.test(value)) return true;
+  const match = /^data:image\/(?:png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
+  return Boolean(match && match[1]!.length % 4 === 0 && match[1]!.length * 3 / 4 - (match[1]!.endsWith('==') ? 2 : match[1]!.endsWith('=') ? 1 : 0) <= 500 * 1024);
+});
+export const adminProductInputSchema = productSchema.omit({ id: true, createdAt: true, updatedAt: true }).extend({
+  sku: productSkuSchema,
+  name: z.string().trim().min(1).max(120),
+  description: z.string().trim().max(200).optional(),
+  wasteTypes: z.array(wasteTypeSchema).min(1).max(6),
+  pricePiasters: moneyPiastersSchema.refine((value) => value > 0),
+  stock: z.number().int().min(0).max(100000),
+  images: z.array(productImageSchema).max(5),
+});
+export type AdminProductInput = z.input<typeof adminProductInputSchema>;
+export const adminProductPatchInputSchema = adminProductInputSchema.omit({ sku: true }).partial().strict().refine((value) => Object.keys(value).length > 0);
+export type AdminProductPatchInput = z.input<typeof adminProductPatchInputSchema>;
+export const deleteProductResponseSchema = z.object({ deleted: z.literal(true) }).strict();
 export const adminPackagePatchInputSchema = packageSchema.omit({ id: true }).partial().strict();
 export const inquiryStatusInputSchema = z.object({ status: z.enum(['new', 'handled']) }).strict();
 export const schedulePickupInputSchema = z.object({ scheduledDate: z.string().optional(), note: z.string().max(1000).optional() }).strict();

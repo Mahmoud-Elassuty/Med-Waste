@@ -8,7 +8,7 @@ export interface ResponsiveTableColumn<Row> {
   render: (row: Row) => ReactNode;
 }
 
-export function ResponsiveTable<Row>({ caption, columns, rows, rowKey, rowLabel, emptyState, footer, onRowClick, mobileRender, className }: {
+export function ResponsiveTable<Row>({ caption, columns, rows, rowKey, rowLabel, emptyState, footer, onRowClick, mobileRender, className, minimumTableWidth }: {
   caption: string;
   columns: readonly ResponsiveTableColumn<Row>[];
   rows: readonly Row[];
@@ -19,14 +19,16 @@ export function ResponsiveTable<Row>({ caption, columns, rows, rowKey, rowLabel,
   onRowClick?: (row: Row) => void;
   mobileRender?: (row: Row) => ReactNode;
   className?: string;
+  /** Dense admin lists may scroll inside the table region at tablet widths. Mobile still uses cards. */
+  minimumTableWidth?: number;
 }) {
   const handleRowClick = (row: Row) => (event: MouseEvent<HTMLElement>) => {
     if (event.target instanceof Element && event.target.closest('a, button, input, select, textarea')) return;
     onRowClick?.(row);
   };
   return <div className={cn('min-w-0', className)}>
-    <div className="hidden min-w-0 md:block">
-      <table className="w-full table-fixed border-collapse text-left text-sm">
+    <div className={cn('hidden min-w-0 md:block', minimumTableWidth && 'overflow-x-auto rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-signal-500')} tabIndex={minimumTableWidth ? 0 : undefined} role={minimumTableWidth ? 'region' : undefined} aria-label={minimumTableWidth ? caption : undefined}>
+      <table className="w-full table-fixed border-collapse text-left text-sm" style={minimumTableWidth ? { minWidth: minimumTableWidth } : undefined}>
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-white-50">
           <tr>{columns.map((column) => <th key={column.key} scope="col" className="break-words px-3 py-3 font-mono text-[9px] font-medium uppercase tracking-wider text-slate-500 lg:px-4">{column.label}</th>)}</tr>

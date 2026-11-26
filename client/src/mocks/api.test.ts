@@ -47,13 +47,6 @@ import { addCalendarDays } from '../lib/calendar';
 const activeCustomer = { email: 'mariam@nileclinic.medwaste.test', password: DEMO_CUSTOMER_PASSWORD };
 const adminCredentials = { email: DEMO_ADMIN_EMAIL, password: DEMO_ADMIN_PASSWORD };
 
-function allowedDateAfter(weekday: number, extraWeeks = 0): string {
-  const date = new Date();
-  const daysAhead = (weekday - date.getDay() + 7) % 7 || 7;
-  date.setDate(date.getDate() + daysAhead + extraWeeks * 7);
-  return date.toISOString().slice(0, 10);
-}
-
 function dateAfter(date: string, days: number): string {
   const value = new Date(`${date}T00:00:00.000Z`);
   value.setUTCDate(value.getUTCDate() + days);
@@ -89,8 +82,8 @@ describe('MSW contract API', () => {
     await expect(getAdminOverview()).rejects.toMatchObject({ status: 403, code: 'FORBIDDEN' });
     await login(adminCredentials);
     const busy = await getAdminOverview();
-    expect(busy.counts).toMatchObject({ awaitingConfirmation: 8, pendingActivation: 3, lowStock: 2, outOfStock: 0 });
-    expect(busy.queues).toMatchObject({ requestedPickups: { total: 8 }, pendingSubscriptions: { total: 3 }, newInquiries: { total: 4 }, openOrders: { total: 4 } });
+    expect(busy.counts).toMatchObject({ awaitingConfirmation: 8, pendingActivation: 3, lowStock: 3, outOfStock: 1 });
+    expect(busy.queues).toMatchObject({ requestedPickups: { total: 8 }, pendingSubscriptions: { total: 3 }, newInquiries: { total: 4 }, openOrders: { total: 6 } });
     expect(busy.weekDays).toHaveLength(7);
     expect(busy.recentActivity.length).toBeLessThanOrEqual(8);
     const quiet = await getAdminOverview('quiet');
@@ -265,8 +258,13 @@ describe('MSW contract API', () => {
 
   it('runs pickup lifecycle, creates a sequential manifest on collection, and exposes only public manifest data', async () => {
     await login(activeCustomer);
+    const customer = mockDb.customers.find(({ email }) => email === activeCustomer.email)!;
+    const subscription = mockDb.subscriptions.find(({ customerId }) => customerId === customer.id)!;
+    const plan = mockDb.packages.find(({ id }) => id === subscription.packageId)!;
+    const scheduledDate = Array.from({ length: 28 }, (_, offset) => addCalendarDays(todayInCairo(), offset + 15))
+      .find((date) => plan.pickupWeekdays?.includes(weekdayIndex(date)))!;
     const requested = await requestPickup({
-      scheduledDate: allowedDateAfter(1, 1), items: [{ wasteType: 'infectious', estimatedKg: 2.5 }], note: 'Back entrance',
+      scheduledDate, items: [{ wasteType: 'infectious', estimatedKg: 2.5 }], note: 'Back entrance',
     });
     expect(requested.status).toBe('requested');
     expect(requested.number).toMatch(/^PU-\d{4}-\d{4}$/);
