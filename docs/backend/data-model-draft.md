@@ -1,12 +1,12 @@
 # Backend data model draft
 
-This is a relational starting point for the backend phase, not a migration or claim about the current database. The only Prisma table in the scaffold today is `Counter(key, year, value)`; all domain records below currently live in browser MSW memory.
+The draft below is now implemented by B1 in `server/prisma/schema.prisma` and two committed migration files. Domain APIs still use browser MSW until the later phases connect them. B1 differences from the original draft: Supabase Auth owns passwords/sessions (no password column); orders support customer/admin owners and guest contact snapshots; manifests snapshot the facility name; orders/subscriptions have a `simulated` checkout marker only, with no provider, card details, charge, or payment receipt. See `b1-foundation.md` for protection and seeding rules.
 
 ## Proposed entities
 
 | Entity | Draft fields and relationships | Constraints / notes |
 | --- | --- | --- |
-| `User` | `id`, `name`, normalized `email`, `phone`, `role`, password hash, timestamps; optional one-to-one `Customer` | Unique email; role enum is only `customer` or `admin`; seed admins. Never persist raw passwords or mock tokens. |
+| `User` | Supabase Auth `id`, `name`, normalized `email`, `phone`, `role`, timestamps; optional one-to-one `Customer` | Unique email; role enum is only `customer` or `admin`. Supabase Auth owns credentials; manual real-admin provisioning comes in B2. |
 | `Customer` | `id`, `userId`, `facilityName`, `contactName`, `email`, `phone`, nullable `address`, nullable `city`, timestamps | Unique `userId`; email reflects login identity. Address/city required by pickup validation before the first request. |
 | `Package` | `id`, `code`, `name`, pickup/weight limits, `priceMonthlyPiasters`, overage/extra pickup piasters, features, active/popular flags, sort order, pickup weekdays | `code` unique; prices integer piasters; weekdays are integers `0..6`; keep catalog-compatible identifiers. |
 | `Subscription` | `id`, `customerId`, `packageId`, status, nullable current period start/end, request/cancellation fields, timestamps | One current subscription per customer in the current mock. Status is pending/active/expired/cancelled. Do not add payment status/fields to F2. |
@@ -18,7 +18,7 @@ This is a relational starting point for the backend phase, not a migration or cl
 | `Manifest` | `id`, unique manifest number, unique random verify code, `pickupId`, `customerId`, total kg, collected-by/time, created time | Created at collection from actual weights; number allocation uses a transactional per-year counter. |
 | `ManifestItem` | `id`, `manifestId`, waste type, actual kg | Snapshot of collected weights; public DTO exposes only approved fields. |
 | `Product` | `id`, unique SKU/slug, name, category, waste types, price piasters, stock, image references, optional specs/description, active/featured flags, timestamps | Price is integer piasters; stock decrement participates in the order transaction. |
-| `Order` | `id`, order number/code, `customerId`, total piasters, status, shipping address/city snapshot, notes, timestamps | Authenticated customer owner; no payment columns. |
+| `Order` | `id`, order number/code, nullable `customerId`/`userId`, nullable guest contact snapshot, total piasters, status, delivery snapshot, notes, timestamps | Authenticated owner or guest contact; simulated checkout marker only, no actual payment data. |
 | `OrderItem` | `id`, `orderId`, `productId`, SKU/name/unit-price snapshot, quantity | Snapshot keeps historic item label and price stable after catalog edits. |
 | `OrderStatusHistory` | `id`, `orderId`, nullable from state, to state, actor, note, timestamp | Append-only transition history. |
 | `Inquiry` | `id`, name, nullable facility, email, subject/message, type, status, handling actor/time, timestamps | Public submission creates `new`; no account required. Rate-limit public creation. |

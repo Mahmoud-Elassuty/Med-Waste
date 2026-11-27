@@ -2,7 +2,7 @@
 
 ## Status and route prefix
 
-The typed client and browser MSW handlers currently define the domain contract under `/api`. The Express application is only a health-check scaffold: it registers `GET /api/v1/health`, has a Prisma `Counter` model, and returns the shared `{ data }` success envelope. The client proxy currently forwards `/api` to the server without adding `/v1`. Before the first real domain endpoint ships, choose one canonical versioned base (recommended: `/api/v1`) and update the API client, proxy, deployment rewrites, and contract tests together. Until then, the paths below describe the existing F2 client/MSW contract, not implemented Express routes.
+B1 chooses `/api` as the canonical prefix to preserve the existing typed client and MSW contract. Express serves `GET /api/health` with the legacy `/api/v1/health` alias. Business tables and migrations now exist in PostgreSQL; domain endpoints below still describe the F2 client/MSW contract until B2–B7 implement them. Success responses use `{ data }`; errors use the shared top-level `{ code, message, details? }` shape. B1 adds `INTERNAL_SERVER_ERROR` and `SERVICE_UNAVAILABLE` to the error-code union; health reports 503 with a minimal health payload when unavailable.
 
 ## Authentication and common response shape
 
@@ -46,6 +46,6 @@ The typed client and browser MSW handlers currently define the domain contract u
 5. Use database-backed sessions, password hashing, rate limits, and audit records in the backend phase; none are provided by browser MSW.
 6. Keep subscription activation behind one domain handler such as `activateSubscription(subscriptionId, source: 'admin' | 'payment')`. Only `admin` is implemented in F2; add a payment source only with a separately approved payment integration and server-side verification.
 
-## Version disagreement to resolve
+## B1 prefix decision
 
-The v1.2 mock specification says domain routes live under `/api`, while the current Express scaffold mounts only `/api/v1/health`. The typed client currently uses `/api`. This is intentional documentation of the current mismatch, not a claim that the mock paths are already served by Express.
+Keep `/api` throughout the client, proxy, and eventual Vercel rewrite. Preserve `/api/v1/health` only as the scaffold's compatibility alias; no domain route renaming is required.

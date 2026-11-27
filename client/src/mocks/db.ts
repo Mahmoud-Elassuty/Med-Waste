@@ -331,7 +331,10 @@ function seedDatabase(): MockDatabase {
     credentials.set(email, { userId, password: demoPassword });
     customerPlanCodes.push(seed.packageCode);
     if (seed.status) {
-      const currentPeriodStart = seed.status === 'active' ? (seed.overLimit ? monthStart(now, -1) : monthStart(now)) : monthStart(now, -1);
+      // Expired fixtures ending at last month's start need an earlier start date.
+      const currentPeriodStart = seed.status === 'active'
+        ? (seed.overLimit ? monthStart(now, -1) : monthStart(now))
+        : seed.status === 'expired' && !seed.expiredYesterday ? monthStart(now, -2) : monthStart(now, -1);
       const endDate = seed.status === 'active'
         ? seed.renewalOffset === undefined ? monthStart(now, 2) : offsetCairoDate(adminToday, seed.renewalOffset)
         : seed.expiredYesterday ? offsetCairoDate(adminToday, -1) : seed.status === 'expired' ? monthStart(now, -1) : monthStart(now);

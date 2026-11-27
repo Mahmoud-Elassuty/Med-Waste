@@ -1,17 +1,20 @@
 import { Router } from 'express';
-import { PrismaClient } from '@prisma/client';
 
-export function createHealthRouter(prisma?: PrismaClient) {
+export interface HealthOptions {
+  checkDatabase?: () => Promise<void>;
+  requireDatabase: boolean;
+}
+
+export function createHealthRouter(options: HealthOptions) {
   const router = Router();
   router.get('/health', async (_req, res) => {
     let db: 'up' | 'down' | 'unconfigured' = 'unconfigured';
-    if (process.env.DATABASE_URL) {
-      db = 'down';
-      if (prisma) {
-        try { await prisma.$queryRaw`SELECT 1`; db = 'up'; } catch { db = 'down'; }
-      }
+    if (options.checkDatabase) {
+      try { await options.checkDatabase(); db = 'up'; } catch { db = 'down'; }
     }
-    res.json({ data: { status: 'ok', db, time: new Date().toISOString() } });
+    const healthy = db === 'up' || (db === 'unconfigured' && !options.requireDatabase);
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(healthy ? 200 : 503).json({ data: { status: healthy ? 'ok' : 'unavailable', db, time: new Date().toISOString() } });
   });
   return router;
 }

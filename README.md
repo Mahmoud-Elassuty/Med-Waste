@@ -16,13 +16,13 @@ cp server/.env.example server/.env
 npm run dev
 ```
 
-On Windows PowerShell, copy the env template with `Copy-Item server/.env.example server/.env`. The client runs at <http://localhost:5173>, and the API runs at <http://localhost:4000>. Visit `/` for the public landing page and `/styleguide` for the component library; customer and admin dashboard previews are available at `/app` and `/admin`. Check <http://localhost:4000/api/v1/health> for API status.
+On Windows PowerShell, copy the env template with `Copy-Item server/.env.example server/.env` on first setup only (do not overwrite configured credentials). The client runs at <http://localhost:5173>, and the API runs at <http://localhost:4000>. Visit `/` for the public landing page and `/styleguide` for the component library; customer and admin dashboard previews are available at `/app` and `/admin`. Check <http://localhost:4000/api/health> for API status; `/api/v1/health` remains an alias.
 
-For Supabase, set `DATABASE_URL` to the Supabase transaction pooler connection string (usually port 6543, with `pgbouncer=true&connection_limit=1`) and `DIRECT_URL` to the direct connection string (usually port 5432). Find both in Supabase Project Settings → Database → Connection string. The API checks the database with Prisma when `DATABASE_URL` is set.
+For Supabase, use the project's **Connect** panel: `DATABASE_URL` uses the transaction pooler on port 6543 (`sslmode=require&pgbouncer=true&connection_limit=2&pool_timeout=10&connect_timeout=10`); `DIRECT_URL` uses the session pooler on port 5432 (`sslmode=require&connect_timeout=10`) for migrations/seed. Replace the entire `[YOUR-PASSWORD]` placeholder and URI-encode password characters. The API checks the real database; unavailable or unconfigured production databases return HTTP 503. See [B1 setup](docs/backend/b1-foundation.md).
 
 ## Environment variables
 
-Copy `server/.env.example` to `server/.env`. `NODE_ENV`, `PORT`, and `CLIENT_ORIGIN` control the server runtime; `DATABASE_URL` and `DIRECT_URL` come from Supabase. Generate distinct random values for `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` before deployment. The values in `server/.env.example` are placeholders. `client/.env.example` documents `VITE_API_URL`, the optional origin for a separately deployed API; leave it blank for the local Vite `/api` proxy. `VITE_API_ORIGIN` remains a deprecated alias during migration. Keep `VITE_USE_MOCK=false` in production; enabling it intentionally includes the in-memory MSW demo API. For Vercel, replace the example server deployment URL in `client/vercel.json` with the deployed server project URL so `/api/v1/*` reaches the server. Never commit real `.env` files, credentials, or deployment secrets; commit only the example templates.
+`NODE_ENV`, `PORT`, and `CLIENT_ORIGIN` control the server runtime. `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` configure the Supabase project; keep the secret key and database URLs server-side. B2 will use Supabase Auth, so custom JWT signing secrets are not needed. `client/.env.example` documents `VITE_API_URL`, the optional origin for a separately deployed API; leave it blank for the local proxy or same-origin Vercel `/api` rewrite. `VITE_API_ORIGIN` remains a deprecated alias during migration. Keep `VITE_USE_MOCK=false` for the eventual live production deployment; B1 implements health only, so domain screens still need their mock until their backend phases ship. The example server URL in `client/vercel.json` must be replaced with the actual deployed server URL when connecting the two projects. Never commit real `.env` files or credentials.
 
 ## Scripts
 
@@ -35,7 +35,12 @@ Copy `server/.env.example` to `server/.env`. `NODE_ENV`, `PORT`, and `CLIENT_ORI
 - `npm run optimize:media` — regenerate the optimized hero WebP from its retained source image.
 - `npm run check:bundle` — enforce client entry/chunk size budgets and check that mock-only markers are absent from production JavaScript.
 - `npm run format` / `npm run format:check` — format files / check formatting.
-- `npm run seed` — phase 0 server-side database seed placeholder; the browser MSW demo data is separate and in-memory.
+- `npm run db:validate --workspace server` — validate the Prisma schema.
+- `npm run db:migrate --workspace server` — apply committed migrations through the session pooler; never runs on API startup.
+- `npm run db:check --workspace server` — check both connections, RLS/privileges, and catalog counts without printing credentials.
+- `npm run seed --workspace server -- --catalog` — insert missing catalog/settings/counter records without resetting existing edits or stock.
+- `npm run seed --workspace server -- --demo` — seed existing mock fixtures only into an empty localhost `medwaste_test` or `medwaste_demo` database. Hosted/production targets are rejected.
+- `npm run test:db` — migration, seed, constraints, RLS and counter integration tests against an explicit disposable `TEST_DATABASE_URL`.
 
 Run CI checks with `npm run lint && npm run typecheck && npm run test && npm run build`.
 

@@ -15,3 +15,409 @@ model Counter {
 
   @@id([key, year])
 }
+
+enum Role {
+  customer
+  admin
+}
+
+enum PackageCode {
+  basic
+  standard
+  premium
+  custom
+}
+
+enum SubscriptionStatus {
+  pending
+  active
+  expired
+  cancelled
+}
+
+enum SubscriptionEventType {
+  activated
+  extended
+  package_changed
+  cancelled
+  expired
+  reactivated
+}
+
+enum PickupStatus {
+  requested
+  scheduled
+  collected
+  completed
+  cancelled
+  missed
+  rescheduled
+}
+
+enum WasteType {
+  infectious
+  sharps
+  pathological
+  pharmaceutical
+  chemical
+  general
+}
+
+enum ProductCategory {
+  containers
+  bags
+  safety
+  labels
+  cleaning
+  tools
+}
+
+enum OrderStatus {
+  placed
+  confirmed
+  delivered
+  cancelled
+}
+
+enum InquiryType {
+  contact
+  plan_change
+  renewal
+}
+
+enum InquiryStatus {
+  new
+  handled
+}
+
+// This marker is not a payment receipt. No payment provider or card data is stored.
+enum CheckoutMode {
+  simulated
+}
+
+// B2 assigns the Supabase Auth user ID here. Passwords and refresh tokens belong
+// to Supabase Auth, not this schema. Local fixtures may keep their mock IDs.
+model User {
+  id            String         @id @default(uuid())
+  name          String
+  email         String         @unique
+  phone         String
+  role          Role           @default(customer)
+  lastSignInAt  DateTime?      @db.Timestamptz(3)
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(3)
+  customer      Customer?
+  orders        Order[]
+  customerNotes CustomerNote[]
+  pickupNotes   PickupNote[]
+  inquiryNotes  InquiryNote[]
+}
+
+model Customer {
+  id                 String              @id @default(uuid())
+  userId             String              @unique
+  user               User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  facilityName       String
+  contactName        String
+  email              String
+  phone              String
+  address            String?
+  city               String?
+  lastSignInAt       DateTime?           @db.Timestamptz(3)
+  createdAt          DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime            @updatedAt @db.Timestamptz(3)
+  subscription       Subscription?
+  pickups            Pickup[]
+  manifests          Manifest[]
+  orders             Order[]
+  notes              CustomerNote[]
+  subscriptionEvents SubscriptionEvent[]
+
+  @@index([createdAt])
+}
+
+model Package {
+  id                        String              @id
+  code                      PackageCode         @unique
+  name                      String
+  pickupsPerWeek            Int
+  includedKgPerMonth        Decimal             @db.Decimal(18, 6)
+  priceMonthlyPiasters      BigInt
+  overagePricePerKgPiasters BigInt
+  extraPickupPricePiasters  BigInt
+  description               String?
+  features                  String[]
+  isPopular                 Boolean             @default(false)
+  isActive                  Boolean             @default(true)
+  sortOrder                 Int
+  audience                  String?
+  pickupWeekdays            Int[]
+  subscriptions             Subscription[]
+  pickups                   Pickup[]
+  subscriptionEvents        SubscriptionEvent[]
+
+  @@index([isActive, sortOrder])
+}
+
+model Subscription {
+  id                 String              @id @default(uuid())
+  customerId         String              @unique
+  customer           Customer            @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  packageId          String
+  package            Package             @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  status             SubscriptionStatus  @default(pending)
+  currentPeriodStart DateTime?           @db.Timestamptz(3)
+  currentPeriodEnd   DateTime?           @db.Timestamptz(3)
+  requestedAt        DateTime?           @db.Timestamptz(3)
+  cancelReason       String?
+  checkoutMode       CheckoutMode        @default(simulated)
+  createdAt          DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime            @updatedAt @db.Timestamptz(3)
+  events             SubscriptionEvent[]
+  pickups            Pickup[]
+
+  @@index([status, currentPeriodEnd])
+}
+
+model SubscriptionEvent {
+  id             String                @id @default(uuid())
+  subscriptionId String
+  subscription   Subscription          @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  customerId     String
+  customer       Customer              @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  type           SubscriptionEventType
+  packageId      String
+  package        Package               @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  actorId        String
+  actorName      String
+  createdAt      DateTime              @default(now()) @db.Timestamptz(3)
+
+  @@index([subscriptionId, createdAt])
+  @@index([createdAt])
+}
+
+model Pickup {
+  id             String                @id @default(uuid())
+  number         String                @unique
+  customerId     String
+  customer       Customer              @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  packageId      String
+  package        Package               @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  subscriptionId String?
+  subscription   Subscription?         @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  status         PickupStatus          @default(requested)
+  scheduledDate  DateTime              @db.Date
+  address        String?
+  city           String?
+  note           String?
+  createdAt      DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime              @updatedAt @db.Timestamptz(3)
+  items          PickupItem[]
+  statusHistory  PickupStatusHistory[]
+  notes          PickupNote[]
+  manifest       Manifest?
+
+  @@index([customerId, scheduledDate, status])
+  @@index([status, scheduledDate])
+}
+
+model PickupItem {
+  id          String    @id @default(uuid())
+  pickupId    String
+  pickup      Pickup    @relation(fields: [pickupId], references: [id], onDelete: Restrict)
+  wasteType   WasteType
+  estimatedKg Decimal   @db.Decimal(18, 6)
+  actualKg    Decimal?  @db.Decimal(18, 6)
+
+  @@unique([pickupId, wasteType])
+}
+
+// Actors are immutable snapshots, including historical display names.
+model PickupStatusHistory {
+  id        String        @id @default(uuid())
+  pickupId  String
+  pickup    Pickup        @relation(fields: [pickupId], references: [id], onDelete: Restrict)
+  from      PickupStatus?
+  to        PickupStatus
+  actorId   String
+  actorRole Role
+  actorName String
+  reason    String?
+  note      String?
+  timestamp DateTime      @default(now()) @db.Timestamptz(3)
+
+  @@index([pickupId, timestamp])
+  @@index([timestamp])
+}
+
+model PickupNote {
+  id         String   @id @default(uuid())
+  pickupId   String
+  pickup     Pickup   @relation(fields: [pickupId], references: [id], onDelete: Restrict)
+  text       String
+  authorId   String
+  author     User     @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  authorName String
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([pickupId, createdAt])
+}
+
+model CustomerNote {
+  id         String   @id @default(uuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  text       String
+  authorId   String
+  author     User     @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  authorName String
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([customerId, createdAt])
+}
+
+model Manifest {
+  id             String         @id @default(uuid())
+  manifestNumber String         @unique
+  verifyCode     String         @unique
+  pickupId       String         @unique
+  pickup         Pickup         @relation(fields: [pickupId], references: [id], onDelete: Restrict)
+  customerId     String
+  customer       Customer       @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  facilityName   String
+  totalKg        Decimal        @db.Decimal(18, 6)
+  collectedBy    String?
+  collectedAt    DateTime       @db.Timestamptz(3)
+  createdAt      DateTime       @default(now()) @db.Timestamptz(3)
+  items          ManifestItem[]
+
+  @@index([customerId, collectedAt])
+}
+
+model ManifestItem {
+  id         String    @id @default(uuid())
+  manifestId String
+  manifest   Manifest  @relation(fields: [manifestId], references: [id], onDelete: Restrict)
+  wasteType  WasteType
+  actualKg   Decimal   @db.Decimal(18, 6)
+
+  @@unique([manifestId, wasteType])
+}
+
+model Product {
+  id            String          @id @default(uuid())
+  sku           String          @unique
+  name          String
+  slug          String          @unique
+  category      ProductCategory
+  wasteTypes    WasteType[]
+  pricePiasters BigInt
+  stock         Int
+  images        String[]
+  description   String?
+  specs         Json?
+  isActive      Boolean         @default(true)
+  isFeatured    Boolean         @default(false)
+  createdAt     DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime        @updatedAt @db.Timestamptz(3)
+  orderItems    OrderItem[]
+
+  @@index([isActive, isFeatured])
+}
+
+model Order {
+  id              String               @id @default(uuid())
+  number          String               @unique
+  code            String               @unique
+  customerId      String?
+  customer        Customer?            @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  // An authenticated admin may also order supplies. Guests have neither owner.
+  userId          String?
+  user            User?                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  guestContact    Json?
+  totalPiasters   BigInt
+  status          OrderStatus          @default(placed)
+  shippingAddress String?
+  city            String?
+  notes           String?
+  checkoutMode    CheckoutMode         @default(simulated)
+  createdAt       DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime             @updatedAt @db.Timestamptz(3)
+  items           OrderItem[]
+  statusHistory   OrderStatusHistory[]
+
+  @@index([customerId, createdAt])
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model OrderItem {
+  id                String  @id @default(uuid())
+  orderId           String
+  order             Order   @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  productId         String
+  product           Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  sku               String
+  name              String
+  unitPricePiasters BigInt
+  quantity          Int
+
+  @@unique([orderId, productId])
+  @@index([productId])
+}
+
+model OrderStatusHistory {
+  id        String       @id @default(uuid())
+  orderId   String
+  order     Order        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  from      OrderStatus?
+  to        OrderStatus
+  // Guest checkout uses a synthetic actor ID, so this is a snapshot, not a FK.
+  actorId   String
+  actorRole Role
+  actorName String
+  note      String?
+  timestamp DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@index([orderId, timestamp])
+  @@index([timestamp])
+}
+
+model Inquiry {
+  id            String        @id @default(uuid())
+  name          String
+  facility      String?
+  email         String
+  phone         String?
+  subject       String?
+  type          InquiryType   @default(contact)
+  message       String
+  status        InquiryStatus @default(new)
+  handledBy     String?
+  handledAt     DateTime?     @db.Timestamptz(3)
+  handledByName String?
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
+  notes         InquiryNote[]
+
+  @@index([status, createdAt])
+}
+
+model InquiryNote {
+  id         String   @id @default(uuid())
+  inquiryId  String
+  inquiry    Inquiry  @relation(fields: [inquiryId], references: [id], onDelete: Restrict)
+  text       String
+  authorId   String
+  author     User     @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  authorName String
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([inquiryId, createdAt])
+}
+
+model AdminSettings {
+  id                String @id
+  lowStockThreshold Int    @default(10)
+  renewalWindowDays Int    @default(7)
+}
