@@ -27,7 +27,7 @@ function renderShopWithLayout() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity, gcTime: Infinity } } });
   const router = createMemoryRouter([{
     element: <><LocationProbe /><PublicLayout /></>,
-    children: [{ path: '/shop', element: <ShopPage /> }],
+    children: [{ path: '/shop', element: <ShopPage /> }, { path: '/checkout', element: <h1>Checkout opened</h1> }],
   }], { initialEntries: ['/shop'] });
   return render(<QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>);
 }
@@ -63,13 +63,20 @@ describe('product detail and shared cart', () => {
     await screen.findAllByTestId('shop-product-card');
     await user.click(screen.getByRole('button', { name: 'Add to cart: Sharps Box, 2 L' }));
 
-    await user.click(screen.getByRole('link', { name: 'Cart, 1' }));
-    const drawer = await screen.findByRole('dialog', { name: /Your supplies/ });
+    let drawer = await screen.findByRole('dialog', { name: /Your supplies/ });
+    await user.click(within(drawer).getByRole('button', { name: 'Close cart' }));
+    expect(screen.queryByRole('dialog', { name: /Your supplies/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cart, 1' }));
+    drawer = await screen.findByRole('dialog', { name: /Your supplies/ });
     const quantity = within(drawer).getByRole('group', { name: 'Sharps Box, 2 L quantity' });
     expect(quantity).toBeInTheDocument();
     expect(quantity.querySelector('output')).toHaveTextContent('1');
     expect(within(drawer).getByTestId('shop-cart-subtotal')).toHaveTextContent('120.00 EGP');
     expect(screen.getByTestId('location-path')).toHaveTextContent('/shop');
+    await user.click(within(drawer).getByRole('button', { name: 'Increase quantity of Sharps Box, 2 L' }));
+    expect(within(drawer).getByRole('group', { name: 'Sharps Box, 2 L quantity' }).querySelector('output')).toHaveTextContent('2');
+    await user.click(within(drawer).getByRole('button', { name: 'Decrease quantity of Sharps Box, 2 L' }));
+    expect(within(drawer).getByRole('link', { name: 'Checkout' })).toHaveAttribute('href', '/checkout');
   });
 
   it('shows a recoverable not-found state for an unknown slug', async () => {

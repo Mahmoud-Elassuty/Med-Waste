@@ -55,7 +55,7 @@ export function HomeSeo() {
     const created: Element[] = [];
     const previousValues = new Map<Element, string | null>();
     const canonicalUrl = new URL('/', window.location.origin).href;
-    const imageUrl = new URL('/logo-mark.svg', window.location.origin).href;
+    const imageUrl = new URL('/media/hero-poster.webp', window.location.origin).href;
     const title = t('homeSeoTitle');
     const description = t('homeSeoDescription');
 
@@ -69,6 +69,9 @@ export function HomeSeo() {
       ['meta[property="og:url"]', 'property', 'og:url', canonicalUrl],
       ['meta[property="og:site_name"]', 'property', 'og:site_name', t('appName')],
       ['meta[property="og:image"]', 'property', 'og:image', imageUrl],
+      ['meta[property="og:image:type"]', 'property', 'og:image:type', 'image/webp'],
+      ['meta[property="og:image:width"]', 'property', 'og:image:width', '1600'],
+      ['meta[property="og:image:height"]', 'property', 'og:image:height', '873'],
       ['meta[property="og:image:alt"]', 'property', 'og:image:alt', t('homeSeoImageAlt')],
       ['meta[name="twitter:card"]', 'name', 'twitter:card', 'summary_large_image'],
       ['meta[name="twitter:title"]', 'name', 'twitter:title', title],

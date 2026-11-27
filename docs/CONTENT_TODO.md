@@ -36,5 +36,6 @@ Items below need confirmation or approved replacements before launch. Paths name
 
 - Confirm the supplied MP4 is approved for use: `client/public/media/hero.mp4` (4,566,658 bytes, about 4.57 MB; below the 6 MB target). It is used by `client/src/pages/public/HeroSection.tsx`.
 - Complete the source URL, license, author, and attribution fields for `client/public/shop-banner.jpg`; it is copied from the supplied `docs/design/shop banner.jpg` and used as the Shop banner background.
-- The hero no longer displays a poster before the video. Social metadata points to `client/public/logo-mark.svg`.
+- The hero uses `client/public/media/hero-poster.webp` as its video poster, reduced-motion fallback, About image, and social preview. The original JPEG is retained under `scripts/assets/` as the reproducible source and is not copied into the public build.
+- Create an approved WebM encode for `client/public/media/hero.mp4` in the media pipeline. The current MP4 remains the only hero video source; no ffmpeg encode was made during this pass.
 - Provide approved partner names, logo files, and optional destination URLs in `client/src/content/partners.ts`. The list is empty, so the Partners section is omitted until approved data is available.

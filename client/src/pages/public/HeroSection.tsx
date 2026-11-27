@@ -7,6 +7,7 @@ import { Container } from '../../components/ui/Container';
 import { t } from '../../lib/i18n';
 
 const heroMp4 = '/media/hero.mp4';
+const heroPoster = '/media/hero-poster.webp';
 
 type NavigatorWithConnection = Navigator & {
   connection?: EventTarget & { saveData?: boolean };
@@ -98,7 +99,7 @@ export function HeroBackground() {
   }, [videoAllowed, videoFailed]);
 
   return <div className="absolute inset-0 overflow-hidden bg-ink-900" aria-hidden="true">
-    <div data-testid="hero-gradient-fallback" className="pointer-events-none absolute inset-0 bg-gradient-to-br from-ink-900 via-ink-900 to-teal-700" />
+    <div data-testid="hero-gradient-fallback" className="pointer-events-none absolute inset-0 bg-gradient-to-br from-ink-900 via-ink-900 to-teal-700 bg-cover bg-center" style={{ backgroundImage: `linear-gradient(135deg, rgb(10 31 38 / 0.86), rgb(10 31 38 / 0.74)), url('${heroPoster}')` }} />
     {videoAllowed && !videoFailed && <video
       ref={videoRef}
       data-testid="hero-video"
@@ -106,7 +107,8 @@ export function HeroBackground() {
       muted
       loop
       playsInline
-      preload="auto"
+      poster={heroPoster}
+      preload="metadata"
       onError={() => setVideoFailed(true)}
       className={`absolute inset-0 h-full w-full bg-transparent object-cover transition-opacity duration-500 motion-reduce:transition-none ${videoReady ? 'opacity-100' : 'opacity-0'}`}
     >

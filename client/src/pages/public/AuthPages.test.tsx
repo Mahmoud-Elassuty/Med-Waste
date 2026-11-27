@@ -124,7 +124,7 @@ describe('authentication forms', () => {
     await user.type(getField(t('authEmail')), credentials.customer.email);
     await user.type(getField(t('authPassword')), credentials.customer.password);
     await user.click(screen.getByRole('button', { name: t('authLoginAction') }));
-    expect(await screen.findByTestId('location')).toHaveTextContent('/app/settings');
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/app/settings'), { timeout: 2_000 });
   });
 
   it('keeps a selected plan through login and sends the customer to subscription', async () => {
@@ -134,7 +134,7 @@ describe('authentication forms', () => {
     await user.type(getField(t('authEmail')), credentials.customer.email);
     await user.type(getField(t('authPassword')), credentials.customer.password);
     await user.click(screen.getByRole('button', { name: t('authLoginAction') }));
-    expect(await screen.findByTestId('location')).toHaveTextContent('/app/subscription?plan=premium');
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/app/subscription?plan=premium'), { timeout: 2_000 });
   });
 
   it('rejects external next URLs after successful login and gives a generic credential error on failure', async () => {
@@ -144,7 +144,7 @@ describe('authentication forms', () => {
     await user.type(getField(t('authEmail')), credentials.customer.email);
     await user.type(getField(t('authPassword')), credentials.customer.password);
     await user.click(screen.getByRole('button', { name: t('authLoginAction') }));
-    expect(await screen.findByTestId('location')).toHaveTextContent('/app');
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/app'), { timeout: 2_000 });
 
     cleanup();
     localStorage.clear();

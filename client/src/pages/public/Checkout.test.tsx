@@ -8,7 +8,7 @@ import { AuthProvider } from '../../lib/auth/AuthProvider';
 import { RequireRole } from '../../routes/AuthGuards';
 import { login, setAuthToken } from '../../lib/api';
 import { cartStore } from '../../lib/cart';
-import { mockDb } from '../../mocks/db';
+import { mockDb, resetMockDb } from '../../mocks/db';
 import { CheckoutPage } from './Checkout';
 
 afterEach(() => {
@@ -20,6 +20,7 @@ afterEach(() => {
 beforeEach(() => {
   setAuthToken(null);
   cartStore.clear();
+  resetMockDb();
 });
 
 describe('demo checkout', () => {
@@ -32,7 +33,8 @@ describe('demo checkout', () => {
     const user = userEvent.setup();
     const { container } = render(<QueryClientProvider client={queryClient}><MemoryRouter initialEntries={['/checkout']}>
       <AuthProvider><Routes>
-        <Route path="/checkout" element={<RequireRole role="customer"><CheckoutPage /></RequireRole>} />
+        <Route path="/checkout" element={<CheckoutPage />} />
+        <Route path="/checkout/plan" element={<RequireRole role="customer"><CheckoutPage /></RequireRole>} />
         <Route path="/app/orders/:id" element={<h1>Order created</h1>} />
       </Routes></AuthProvider>
     </MemoryRouter></QueryClientProvider>);
@@ -49,5 +51,29 @@ describe('demo checkout', () => {
     expect(mockDb.orders).toHaveLength(orderCount + 1);
     expect(mockDb.orders.at(-1)).toMatchObject({ status: 'placed', shippingAddress: '12 Tahrir Street, Dokki', city: 'Cairo' });
     expect(cartStore.getSnapshot()).toEqual([]);
+  });
+
+  it('lets a guest submit a product order with contact and delivery details without signing in', async () => {
+    const product = mockDb.products.find(({ isActive, stock }) => isActive && stock > 0)!;
+    cartStore.add(product.sku);
+    const orderCount = mockDb.orders.length;
+    const user = userEvent.setup();
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } } })}><MemoryRouter initialEntries={['/checkout']}>
+      <AuthProvider><Routes><Route path="/checkout" element={<CheckoutPage />} /></Routes></AuthProvider>
+    </MemoryRouter></QueryClientProvider>);
+
+    expect(await screen.findByRole('heading', { name: 'Review your order' })).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: 'Contact name' }), 'Mahmoud Hassan');
+    await user.type(screen.getByRole('textbox', { name: 'Facility name' }), 'Cairo Medical Center');
+    await user.type(screen.getByRole('textbox', { name: 'Email' }), 'mahmoud@clinic.test');
+    await user.type(screen.getByRole('textbox', { name: 'Phone' }), '+201000000099');
+    await user.type(screen.getByRole('textbox', { name: 'Delivery address' }), '15 Nile Street');
+    await user.type(screen.getByRole('textbox', { name: 'City' }), 'Cairo');
+    await user.click(screen.getByRole('button', { name: 'Place demo order' }));
+
+    expect(await screen.findByRole('heading', { name: 'Your order has been placed' })).toBeInTheDocument();
+    expect(mockDb.orders).toHaveLength(orderCount + 1);
+    expect(mockDb.orders.at(-1)).toMatchObject({ customerId: null, guestContact: { name: 'Mahmoud Hassan', facility: 'Cairo Medical Center', email: 'mahmoud@clinic.test', phone: '+201000000099' }, shippingAddress: '15 Nile Street', city: 'Cairo' });
+    expect(screen.queryByLabelText(/card|payment details|card number/i)).not.toBeInTheDocument();
   });
 });

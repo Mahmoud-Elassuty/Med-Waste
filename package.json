@@ -16,6 +16,9 @@
     "lint": "eslint .",
     "typecheck": "npm run typecheck --workspace shared && npm run typecheck --workspace server && npm run typecheck --workspace client",
     "test": "vitest run",
+    "test:dates": "node scripts/test-dates.mjs",
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "optimize:media": "node scripts/optimize-media.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "seed": "npm --workspace server run seed"
@@ -27,6 +30,7 @@
     "eslint-config-prettier": "^10.1.8",
     "globals": "^16.5.0",
     "prettier": "^3.6.2",
+    "sharp": "^0.35.5",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.46.4",
     "vitest": "^3.2.4"

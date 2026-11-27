@@ -43,7 +43,7 @@ export function filterAdminOrders(orders: readonly Order[], customers: readonly 
   if (filters.range === 'week') { start.setUTCDate(start.getUTCDate() - (start.getUTCDay() - WEEK_START + 7) % 7); end.setTime(start.getTime() + 6 * 86400000); }
   if (filters.range === '30days') start.setUTCDate(start.getUTCDate() - 29);
   return orders.filter((order) => (filters.status === 'all' || order.status === filters.status)
-    && (!q || `${order.number} ${facilities.get(order.customerId) ?? ''}`.toLocaleLowerCase('en').includes(q))
+    && (!q || `${order.number} ${order.customerId ? facilities.get(order.customerId) ?? '' : ''} ${order.guestContact?.facility ?? ''} ${order.guestContact?.name ?? ''} ${order.guestContact?.email ?? ''}`.toLocaleLowerCase('en').includes(q))
     && (filters.range === 'all' || (todayInCairo(new Date(order.createdAt)) >= start.toISOString().slice(0, 10) && todayInCairo(new Date(order.createdAt)) <= end.toISOString().slice(0, 10))))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.number.localeCompare(a.number));
 }

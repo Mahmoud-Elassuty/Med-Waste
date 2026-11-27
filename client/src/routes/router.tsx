@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from 'react';
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, useLocation } from 'react-router-dom';
 import { Skeleton } from '../components/ui/Skeleton';
+import { RouteChunkBoundary } from './RouteChunkBoundary';
 import { createDashboardChildRoutes } from './dashboardRoutes';
 import { AuthProviderRoute } from './AuthProviderRoute';
 import { RequireRole } from './AuthGuards';
@@ -50,7 +51,12 @@ function RouteFallback() {
   return <div role="status" aria-label="Loading page" className="min-h-[60vh] bg-white-50 px-5 py-12"><div className="mx-auto grid max-w-6xl gap-5"><Skeleton shape="text" className="w-1/4" /><Skeleton shape="text" className="h-12 w-2/3" /><Skeleton className="h-64 w-full" /></div></div>;
 }
 
-const lazyRoute = (Component: LazyExoticComponent<ComponentType>) => <Suspense fallback={<RouteFallback />}><Component /></Suspense>;
+function LazyRoute({ Component }: { Component: LazyExoticComponent<ComponentType> }) {
+  const location = useLocation();
+  return <RouteChunkBoundary key={location.pathname}><Suspense fallback={<RouteFallback />}><Component /></Suspense></RouteChunkBoundary>;
+}
+
+const lazyRoute = (Component: LazyExoticComponent<ComponentType>) => <LazyRoute Component={Component} />;
 
 export const router = createBrowserRouter([
   { element: <AuthProviderRoute />, children: [
@@ -60,7 +66,7 @@ export const router = createBrowserRouter([
     { path: '/packages', element: lazyRoute(PackagesPage), handle: { titleKey: 'navPackages' } },
     { path: '/shop', element: lazyRoute(ShopPage), handle: { titleKey: 'navShop' } },
     { path: '/shop/:slug', element: lazyRoute(ProductDetailPage) },
-    { path: '/checkout', element: <RequireRole role="customer">{lazyRoute(CheckoutPage)}</RequireRole>, handle: { titleKey: 'shopCheckoutTitle' } },
+    { path: '/checkout', element: lazyRoute(CheckoutPage), handle: { titleKey: 'shopCheckoutTitle' } },
     { path: '/waste-guide', element: lazyRoute(WasteGuidePage), handle: { titleKey: 'navWasteGuide' } },
     { path: '/waste-guide/:key', element: lazyRoute(WasteTypePage) },
     { path: '/about', element: lazyRoute(AboutPage), handle: { titleKey: 'navAbout' } },

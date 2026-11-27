@@ -25,13 +25,14 @@ function renderHomePage() {
 }
 
 describe('Home hero', () => {
-  it('omits video and poster when reduced motion is preferred', () => {
+  it('uses the static poster without video when reduced motion is preferred', () => {
     mockMotionPreference(true);
     const { container, getByTestId } = render(<HeroSection />);
 
     expect(container.querySelector('video')).not.toBeInTheDocument();
     expect(container.querySelector('[data-testid="hero-poster"]')).not.toBeInTheDocument();
     expect(getByTestId('hero-gradient-fallback')).toBeInTheDocument();
+    expect(getByTestId('hero-gradient-fallback').getAttribute('style')).toContain('/media/hero-poster.webp');
   });
 
   it('falls back to the ink gradient when hero media fails', () => {
@@ -46,8 +47,8 @@ describe('Home hero', () => {
     expect(video).toHaveAttribute('loop');
     expect(video).toHaveProperty('muted', true);
     expect(video).toHaveAttribute('playsinline');
-    expect(video).toHaveAttribute('preload', 'auto');
-    expect(video).not.toHaveAttribute('poster');
+    expect(video).toHaveAttribute('preload', 'metadata');
+    expect(video).toHaveAttribute('poster', '/media/hero-poster.webp');
     expect(queryByTestId('hero-poster')).not.toBeInTheDocument();
     fireEvent.error(video);
 

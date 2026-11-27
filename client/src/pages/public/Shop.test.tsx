@@ -14,7 +14,7 @@ function createQueryClient() {
 
 function LocationProbe() {
   const location = useLocation();
-  return <span data-testid="location-search">{location.search}</span>;
+  return <span data-testid="location-search">{`${location.pathname}${location.search}`}</span>;
 }
 
 function renderShop(path = '/shop') {
@@ -31,6 +31,7 @@ function renderShopWithClient(path: string, queryClient: QueryClient) {
     <Routes>
       <Route path="/shop" element={<ShopPage />} />
       <Route path="/shop/:slug" element={<ProductDetailPage />} />
+      <Route path="/checkout" element={<h1>Checkout page</h1>} />
     </Routes>
   </MemoryRouter></QueryClientProvider>);
 }
@@ -124,12 +125,14 @@ describe('Shop page', () => {
     await user.click(screen.getByRole('button', { name: 'Add to cart: Sharps Box, 2 L' }));
     expect(screen.getByText('Added to cart: Sharps Box, 2 L.')).toBeInTheDocument();
     expect(cartStore.getSnapshot()).toEqual([{ productId: 'MW-SHP-02', qty: 1 }]);
-    await user.click(screen.getByRole('button', { name: 'Increase quantity of Sharps Box, 2 L' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Your supplies (1)' });
+    await user.click(within(dialog).getByRole('button', { name: 'Increase quantity of Sharps Box, 2 L' }));
     expect(cartStore.getSnapshot()[0]?.qty).toBe(2);
-    await user.click(screen.getByRole('button', { name: 'Decrease quantity of Sharps Box, 2 L' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Decrease quantity of Sharps Box, 2 L' }));
     expect(cartStore.getSnapshot()[0]?.qty).toBe(1);
-    await user.click(screen.getByRole('button', { name: 'Decrease quantity of Sharps Box, 2 L' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Decrease quantity of Sharps Box, 2 L' }));
     expect(cartStore.getSnapshot()).toEqual([]);
+    await user.click(within(dialog).getByRole('button', { name: 'Close cart' }));
     expect(screen.getByRole('button', { name: 'Add to cart: Sharps Box, 2 L' })).toBeInTheDocument();
   });
 
@@ -138,7 +141,6 @@ describe('Shop page', () => {
     const { container } = renderShop();
     await loadProducts();
     await user.click(screen.getByRole('button', { name: 'Add to cart: Sharps Box, 2 L' }));
-    await user.click(screen.getByRole('button', { name: 'Review cart (1)' }));
     const dialog = await screen.findByRole('dialog', { name: 'Your supplies (1)' });
     expect(within(dialog).getAllByText('120.00 EGP').length).toBeGreaterThan(0);
     expect(within(dialog).getByRole('heading', { name: 'Complete your set' })).toBeInTheDocument();
@@ -146,6 +148,12 @@ describe('Shop page', () => {
     expect((await axe(container)).violations).toEqual([]);
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole('button', { name: 'Review cart (1)' }));
+    const checkoutDialog = await screen.findByRole('dialog', { name: 'Your supplies (1)' });
+    await user.click(within(checkoutDialog).getByRole('link', { name: 'Checkout' }));
+    expect(await screen.findByRole('heading', { name: 'Checkout page' })).toBeInTheDocument();
+    expect(screen.getByTestId('location-search')).toHaveTextContent('/checkout');
   });
 
   it('renders loading, empty, and error states only from development query overrides', async () => {

@@ -41,6 +41,7 @@ import {
   createPickupNoteInputSchema,
   createCustomerNoteInputSchema,
   createInquiryInputSchema,
+  createGuestOrderInputSchema,
   createOrderInputSchema,
   customerArraySchema,
   customerNoteArraySchema,
@@ -506,6 +507,38 @@ export const handlers = [
       customerId: getOrderOwner(user), items: orderItems, totalPiasters, status: 'placed',
       shippingAddress: input.shippingAddress, city: input.city, ...(input.notes ? { notes: input.notes } : {}),
       statusHistory: [{ id: newId('order-history'), orderId, from: null, to: 'placed', actor: { id: user.id, role: user.role }, actorName: user.name, note: null, timestamp: now }],
+      createdAt: now, updatedAt: now,
+    });
+    mockDb.orders.push(order);
+    return ok(orderSchema, order, 201);
+  }),
+
+  // Mock-only guest product checkout. A production API must add its own abuse controls and persistence rules.
+  http.post('/api/guest/orders', async ({ request }) => {
+    const input = await parseBody(request, createGuestOrderInputSchema);
+    if (isResponse(input)) return input;
+    const aggregated = new Map<string, number>();
+    input.items.forEach(({ productId, quantity }) => aggregated.set(productId, (aggregated.get(productId) ?? 0) + quantity));
+    const products = [...aggregated.entries()].map(([productId, quantity]) => ({ product: mockDb.products.find(({ id, isActive }) => id === productId && isActive), quantity }));
+    if (products.some(({ product }) => !product)) return fail('NOT_FOUND', 'One or more products were not found.', 404);
+    if (products.some(({ product, quantity }) => product!.stock < quantity)) return fail('VALIDATION_ERROR', 'There is not enough stock for one or more products.', 409, { code: 'INSUFFICIENT_STOCK' });
+    const orderItems = products.map(({ product, quantity }) => ({ id: newId('order-item'), productId: product!.id, sku: product!.sku, name: product!.name, unitPricePiasters: product!.pricePiasters, quantity }));
+    const totalPiasters = orderItems.reduce((total, item) => total + item.unitPricePiasters * item.quantity, 0);
+    if (!Number.isSafeInteger(totalPiasters)) return fail('VALIDATION_ERROR', 'The order total exceeds the supported range.', 400);
+    products.forEach(({ product, quantity }) => {
+      const index = mockDb.products.findIndex(({ id }) => id === product!.id);
+      mockDb.products[index] = productSchema.parse({ ...product, stock: product!.stock - quantity, updatedAt: new Date().toISOString() });
+    });
+    const year = new Date().getUTCFullYear();
+    const orderCounter = mockDb.counters.order[year] ?? 0;
+    mockDb.counters.order[year] = orderCounter + 1;
+    const now = new Date().toISOString();
+    const orderId = newId('order');
+    const order = orderSchema.parse({
+      id: orderId, number: `ORD-${year}-${String(orderCounter + 1).padStart(4, '0')}`, code: `OR-${year}-${String(orderCounter + 1).padStart(6, '0')}`,
+      customerId: null, guestContact: input.guestContact, items: orderItems, totalPiasters, status: 'placed',
+      shippingAddress: input.shippingAddress, city: input.city, ...(input.notes ? { notes: input.notes } : {}),
+      statusHistory: [{ id: newId('order-history'), orderId, from: null, to: 'placed', actor: { id: 'guest-checkout', role: 'customer' }, actorName: input.guestContact.name, note: null, timestamp: now }],
       createdAt: now, updatedAt: now,
     });
     mockDb.orders.push(order);

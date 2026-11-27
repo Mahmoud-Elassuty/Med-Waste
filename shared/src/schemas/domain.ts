@@ -270,7 +270,8 @@ export const orderSchema = z.object({
   id: idSchema,
   number: z.string().regex(/^ORD-\d{4}-\d{4}$/),
   code: z.string().regex(/^OR-\d{4}-\d{6}$/),
-  customerId: idSchema,
+  customerId: idSchema.nullable(),
+  guestContact: z.object({ name: z.string().trim().min(2).max(80), facility: z.string().trim().min(2).max(120), email: emailSchema, phone: phoneSchema }).strict().nullable().optional(),
   items: z.array(orderItemSchema).min(1),
   totalPiasters: moneyPiastersSchema,
   status: orderStatusSchema,
@@ -404,6 +405,14 @@ export const createOrderInputSchema = z.object({
   notes: z.string().trim().max(300).optional(),
 }).strict();
 export type CreateOrderInput = z.input<typeof createOrderInputSchema>;
+export const guestOrderContactSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  facility: z.string().trim().min(2).max(120),
+  email: emailSchema,
+  phone: phoneSchema,
+}).strict();
+export const createGuestOrderInputSchema = createOrderInputSchema.extend({ guestContact: guestOrderContactSchema }).strict();
+export type CreateGuestOrderInput = z.input<typeof createGuestOrderInputSchema>;
 export const createInquiryInputSchema = z.object({
   name: z.string().trim().min(2).max(80),
   facility: z.string().trim().min(2).max(120).optional(),
@@ -516,7 +525,7 @@ export const adminOverviewSchema = z.object({
     requestedPickups: adminOverviewQueueSchema(z.object({ pickupId: idSchema, number: z.string().regex(/^PU-\d{4}-\d{4}$/), customerId: idSchema, facilityName: z.string(), date: dateOnlySchema, estimatedKg: z.number().finite().nonnegative(), packageId: idSchema, pickup: pickupSchema }).strict()),
     pendingSubscriptions: adminOverviewQueueSchema(z.object({ subscriptionId: idSchema, customerId: idSchema, facilityName: z.string(), packageId: idSchema, packageName: z.string(), requestedAt: isoDateTimeSchema, subscription: subscriptionSchema, customer: customerSchema }).strict()),
     newInquiries: adminOverviewQueueSchema(z.object({ inquiryId: idSchema, type: z.enum(INQUIRY_TYPES).optional(), senderName: z.string(), facilityName: z.string().nullable(), customerId: idSchema.nullable(), message: z.string().max(140), createdAt: isoDateTimeSchema }).strict()),
-    openOrders: adminOverviewQueueSchema(z.object({ orderId: idSchema, number: z.string().regex(/^ORD-\d{4}-\d{4}$/), customerId: idSchema, facilityName: z.string(), totalPiasters: moneyPiastersSchema, createdAt: isoDateTimeSchema }).strict()),
+    openOrders: adminOverviewQueueSchema(z.object({ orderId: idSchema, number: z.string().regex(/^ORD-\d{4}-\d{4}$/), customerId: idSchema.nullable(), facilityName: z.string(), totalPiasters: moneyPiastersSchema, createdAt: isoDateTimeSchema }).strict()),
   }).strict(),
   quietDay: z.boolean(),
   recentActivity: z.array(z.object({

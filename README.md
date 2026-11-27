@@ -1,6 +1,6 @@
 # MedWaste
 
-Phase 1 frontend foundation for the MedWaste medical waste management platform. This npm-workspaces monorepo includes a React/Vite client, an Express API, shared TypeScript constants and Zod schemas, reusable brand and UI components, and public, customer, and admin layouts. Business workflows are not implemented yet.
+MedWaste is a medical waste management platform with public pages, a customer dashboard, and an admin dashboard. This npm-workspaces monorepo contains a React/Vite client, an Express API scaffold, shared TypeScript constants and Zod schemas, reusable brand and UI components, and browser-only mock workflows for development.
 
 ## Prerequisites
 
@@ -22,7 +22,7 @@ For Supabase, set `DATABASE_URL` to the Supabase transaction pooler connection s
 
 ## Environment variables
 
-Copy `server/.env.example` to `server/.env`. `NODE_ENV`, `PORT`, and `CLIENT_ORIGIN` control the server runtime; `DATABASE_URL` and `DIRECT_URL` come from Supabase. Generate distinct random values for `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, and `CRON_SECRET` (for example, with a password manager). The JWT and cron secrets are included now for validated configuration and must be replaced before deployment. `client/.env.example` documents `VITE_API_ORIGIN`, an optional API origin for split-domain deployments; the local Vite proxy uses localhost and leaves it blank. For Vercel, replace the example server deployment URL in `client/vercel.json` with the deployed server project URL so `/api/v1/*` reaches the server.
+Copy `server/.env.example` to `server/.env`. `NODE_ENV`, `PORT`, and `CLIENT_ORIGIN` control the server runtime; `DATABASE_URL` and `DIRECT_URL` come from Supabase. Generate distinct random values for `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` before deployment. The values in `server/.env.example` are placeholders. `client/.env.example` documents `VITE_API_URL`, the optional origin for a separately deployed API; leave it blank for the local Vite `/api` proxy. `VITE_API_ORIGIN` remains a deprecated alias during migration. Keep `VITE_USE_MOCK=false` in production; enabling it intentionally includes the in-memory MSW demo API. For Vercel, replace the example server deployment URL in `client/vercel.json` with the deployed server project URL so `/api/v1/*` reaches the server. Never commit real `.env` files, credentials, or deployment secrets; commit only the example templates.
 
 ## Scripts
 
@@ -31,8 +31,11 @@ Copy `server/.env.example` to `server/.env`. `NODE_ENV`, `PORT`, and `CLIENT_ORI
 - `npm run lint` — lint the repository.
 - `npm run typecheck` — typecheck all packages.
 - `npm run test` — run Vitest tests.
+- `npm run test:dates` — run the timezone/date-boundary regression matrix.
+- `npm run optimize:media` — regenerate the optimized hero WebP from its retained source image.
+- `npm run check:bundle` — enforce client entry/chunk size budgets and check that mock-only markers are absent from production JavaScript.
 - `npm run format` / `npm run format:check` — format files / check formatting.
-- `npm run seed` — phase 0 placeholder; no demo/business records are seeded.
+- `npm run seed` — phase 0 server-side database seed placeholder; the browser MSW demo data is separate and in-memory.
 
 Run CI checks with `npm run lint && npm run typecheck && npm run test && npm run build`.
 
@@ -42,6 +45,14 @@ Run CI checks with `npm run lint && npm run typecheck && npm run test && npm run
 - `server/` — Express app, Vercel entrypoint, environment config, and Prisma schema.
 - `shared/` — shared constants and Zod schemas.
 - `docs/medwaste-spec-v1.1.md` — supplied technical spec (source of truth).
+- `docs/spec/medwaste-spec-v1_2.md` — current v1.2 decisions and open questions.
+- `docs/backend/` — proposed real API contract, domain rules, data model, and mock-only behavior notes.
+- `docs/progress/` — phase implementation notes and command results.
+- `scripts/` — media optimization, timezone matrix, and production bundle guard scripts.
 - `docs/design/` — primary MedWaste visual references. The supplementary customer design is used only for compatible account navigation details.
+
+## Branch convention
+
+Create one phase branch from the current `main` using `<area>-<phase>-<scope>` (for example, `admin-5-shop` or `hardening-1-performance-docs`). Merge a finished phase to `main` after its required checks pass; continue work on the explicitly selected phase branch until then.
 
 Tailwind includes only supplied brand shades plus temporary status colors pending spec section 18.3. If a hover shade is needed in later phases, derive it from the listed base color and document the choice here.

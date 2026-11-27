@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Link, MemoryRouter, useRoutes } from 'react-router-dom';
+import { Link, MemoryRouter, useLocation, useRoutes } from 'react-router-dom';
 import { axe } from 'vitest-axe';
 import { ToastProvider } from '../../../components/ui/Toast';
 import { CustomerLayout } from '../../../layouts/CustomerLayout';
@@ -11,6 +11,7 @@ import { RequireRole } from '../../../routes/AuthGuards';
 import { createDashboardChildRoutes } from '../../../routes/dashboardRoutes';
 import { DashboardPage } from '../DashboardPage';
 import { LoginPage } from '../../public/AuthPages';
+import { CheckoutPage } from '../../public/Checkout';
 import { OverviewPage } from './OverviewPage';
 import { SubscriptionPage } from './SubscriptionPage';
 import { PickupsPage } from './PickupsPage';
@@ -30,9 +31,10 @@ function TestHome() {
 }
 
 function IntegrationRoutes() {
-  return useRoutes([
+  const route = useRoutes([
       { path: '/', element: <TestHome /> },
       { path: '/login', element: <LoginPage /> },
+      { path: '/checkout', element: <CheckoutPage /> },
       {
         path: '/app',
         element: <RequireRole role="customer"><CustomerLayout /></RequireRole>,
@@ -45,6 +47,8 @@ function IntegrationRoutes() {
         }),
       },
   ]);
+  const location = useLocation();
+  return <><output data-testid="integration-location">{`${location.pathname}${location.search}`}</output>{route}</>;
 }
 
 function firstAvailableDateButton(): HTMLButtonElement {
@@ -57,6 +61,7 @@ async function login(email: string, password: string, user: ReturnType<typeof us
   await user.type(await screen.findByRole('textbox', { name: 'Email address' }), email);
   await user.type(document.querySelector('input[name="password"]')!, password);
   await user.click(screen.getByRole('button', { name: 'Log in' }));
+  await waitFor(() => expect(screen.getByTestId('integration-location')).not.toHaveTextContent('/login'), { timeout: 5_000 });
 }
 
 describe('customer dashboard journey', () => {
@@ -66,15 +71,17 @@ describe('customer dashboard journey', () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity, gcTime: Infinity } } });
     const { container } = render(<MemoryRouter initialEntries={['/login?next=%2Fapp%2Fsubscription']}><QueryClientProvider client={queryClient}><ToastProvider><AuthProvider><IntegrationRoutes /></AuthProvider></ToastProvider></QueryClientProvider></MemoryRouter>);
 
-    // The account has no subscription, so selecting a plan creates a pending request only.
+    // Demo checkout records a pending plan request; manual activation remains an admin step.
     await login('salma@gizalab.medwaste.test', 'DemoCustomer123!', user);
     expect(await screen.findByRole('heading', { level: 2, name: 'Choose a plan for your facility' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Request Standard' }));
-    const planDialog = screen.getByRole('dialog');
-    await user.click(within(planDialog).getByRole('button', { name: 'Confirm request' }));
-    expect(await screen.findByText('Plan request sent. Our team will review and activate your plan.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Confirm your subscription' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Simulate payment and request activation' }));
+    expect(await screen.findByText('Demo payment confirmed. Your plan is pending manual activation within 24 hours.')).toBeInTheDocument();
     await waitFor(() => expect(mockDb.subscriptions.find(({ customerId }) => customerId === 'customer-demo-3')?.status).toBe('pending'));
 
+    await user.click(await screen.findByRole('link', { name: 'View subscription' }));
+    await screen.findByRole('button', { name: 'Sign out' });
     await user.click(screen.getByRole('button', { name: 'Sign out' }));
     await user.click(await screen.findByRole('link', { name: 'Continue to login' }));
 

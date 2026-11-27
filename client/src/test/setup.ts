@@ -1,14 +1,21 @@
 import '@testing-library/jest-dom/vitest';
-import { afterAll, afterEach, beforeAll } from 'vitest';
+import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 import { server } from '../mocks/server';
 import { resetMockApi } from '../mocks/handlers';
 import { setAuthToken } from '../lib/api';
+
+const testNow = process.env.TEST_NOW ? new Date(process.env.TEST_NOW) : null;
+if (testNow && !Number.isNaN(testNow.valueOf())) {
+  vi.useFakeTimers();
+  vi.setSystemTime(testNow);
+}
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'bypass' }));
 afterEach(() => {
   server.resetHandlers();
   resetMockApi();
   setAuthToken(null);
+  if (testNow && !Number.isNaN(testNow.valueOf())) vi.useRealTimers();
 });
 afterAll(() => server.close());
 

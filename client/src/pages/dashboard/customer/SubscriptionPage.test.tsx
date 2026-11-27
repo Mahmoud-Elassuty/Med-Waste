@@ -2,13 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { axe } from 'vitest-axe';
 import { ToastProvider } from '../../../components/ui/Toast';
 import { AuthProvider } from '../../../lib/auth/AuthProvider';
 import { login } from '../../../lib/api';
 import { DEMO_CUSTOMER_PASSWORD, mockDb } from '../../../mocks/db';
 import { SubscriptionPage } from './SubscriptionPage';
+import { CheckoutPage } from '../../public/Checkout';
 
 afterEach(() => {
   cleanup();
@@ -24,7 +25,10 @@ async function renderSubscription({ email = 'mariam@nileclinic.medwaste.test', q
   await login({ email, password: DEMO_CUSTOMER_PASSWORD });
   const client = createQueryClient();
   const result = render(<MemoryRouter initialEntries={[`/app/subscription${query}`]}><QueryClientProvider client={client}><ToastProvider><AuthProvider>
-    <header><h1 className="sr-only">Subscription</h1></header><main><SubscriptionPage /></main>
+    <Routes>
+      <Route path="/app/subscription" element={<><header><h1 className="sr-only">Subscription</h1></header><main><SubscriptionPage /></main></>} />
+      <Route path="/checkout" element={<CheckoutPage />} />
+    </Routes>
   </AuthProvider></ToastProvider></QueryClientProvider></MemoryRouter>);
   return { ...result, client };
 }
@@ -43,14 +47,14 @@ describe('customer Subscription', () => {
     expect(screen.queryByText(/invoice|billing cycle|total paid/i)).not.toBeInTheDocument();
   });
 
-  it('requires confirmation for a new plan request and then shows the pending state', async () => {
+  it('routes a new plan through demo checkout, then shows the pending activation state', async () => {
     const user = userEvent.setup();
     await renderSubscription({ email: 'salma@gizalab.medwaste.test' });
     await user.click(await screen.findByRole('button', { name: 'Request Standard' }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('Review this plan request before sending it to our team.');
+    expect(await screen.findByRole('heading', { name: 'Confirm your subscription' })).toBeInTheDocument();
     expect(mockDb.subscriptions.find(({ customerId }) => customerId === 'customer-demo-3')).toBeUndefined();
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirm request' }));
-    expect(await screen.findByText('Plan request sent. Our team will review and activate your plan.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Simulate payment and request activation' }));
+    expect(await screen.findByText('Demo payment confirmed. Your plan is pending manual activation within 24 hours.')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText('Pending')).toBeInTheDocument());
     expect(mockDb.subscriptions.find(({ customerId }) => customerId === 'customer-demo-3')).toMatchObject({ status: 'pending', packageId: 'standard' });
     expect(screen.getByRole('button', { name: 'Change requested plan' })).toBeDisabled();

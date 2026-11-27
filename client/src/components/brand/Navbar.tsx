@@ -7,6 +7,7 @@ import { Button } from '../ui/Button';
 import { Container } from '../ui/Container';
 import { Drawer } from '../ui/Modal';
 import { getDashboardPath, type UserRole } from '../../lib/routes';
+import { openCartDrawer } from '../../lib/cart';
 import { t, type TranslationKey } from '../../lib/i18n';
 
 type NavItem = { to: string; label: TranslationKey };
@@ -66,7 +67,7 @@ export function Navbar({ isAuthenticated, role, cartCount, accountName, accountE
         <Link to="/" aria-label={t('logoHome')} className="group/brand min-w-0 justify-self-start rounded transition-transform duration-300 hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:scale-100"><Logo tone={solid ? 'onLight' : 'onDark'} size={compact ? 'sm' : 'responsive'} className="transition-[gap] duration-300 motion-reduce:transition-none" /></Link>
         <nav aria-label={t('navPrimary')} className="hidden items-center gap-2 lg:flex xl:gap-3">{renderLinks()}</nav>
         <div className="flex min-w-0 items-center justify-self-end gap-1.5 sm:gap-2 lg:gap-3">
-          <IconLink to="/app/cart" label={t('navCart')} count={cartCount} dark={!solid} />
+          <CartButton label={t('navCart')} count={cartCount} dark={!solid} />
           {isAuthenticated
             ? <AccountMenu className="hidden lg:block" role={role} name={accountName} email={accountEmail} onSignOut={onSignOut} />
             : <div className="hidden items-center gap-3 lg:flex">
@@ -120,9 +121,9 @@ function AccountMenu({ role, name, email, onSignOut, compact = false, className 
   </details>;
 }
 
-function IconLink({ to, label, count, dark }: { to: string; label: string; count: number; dark: boolean }) {
-  return <Link to={to} aria-label={count > 0 ? `${label}, ${count}` : label} className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-full ${dark ? 'text-white hover:bg-white/10' : 'text-teal-700 hover:bg-mist-100'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500`}>
+function CartButton({ label, count, dark }: { label: string; count: number; dark: boolean }) {
+  return <button type="button" onClick={openCartDrawer} aria-label={count > 0 ? `${label}, ${count}` : label} className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-full ${dark ? 'text-white hover:bg-white/10' : 'text-teal-700 hover:bg-mist-100'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500`}>
     <FontAwesomeIcon icon={faCartShopping} aria-hidden="true" />
     {count > 0 && <span aria-hidden="true" className="absolute right-0 top-0 grid min-h-5 min-w-5 place-items-center rounded-full bg-signal-500 px-1 text-[10px] font-bold text-ink-900">{count > 99 ? t('navCountMany') : count}</span>}
-  </Link>;
+  </button>;
 }

@@ -39,6 +39,7 @@ import {
   createCustomerNoteInputSchema,
   createPickupNoteInputSchema,
   createInquiryInputSchema,
+  createGuestOrderInputSchema,
   createOrderInputSchema,
   customerArraySchema,
   customerNoteArraySchema,
@@ -84,6 +85,7 @@ import {
   type CreateAdminPickupInput,
   type CreateInquiryInput,
   type CreateOrderInput,
+  type CreateGuestOrderInput,
   type Customer,
   type AdminSubscriptionActivateInput,
   type AdminSubscriptionCancelInput,
@@ -113,7 +115,7 @@ import {
   type WasteTypeDTO,
 } from '@medwaste/shared';
 
-const configuredOrigin = import.meta.env.VITE_API_ORIGIN?.replace(/\/$/, '');
+const configuredOrigin = (import.meta.env.VITE_API_URL ?? import.meta.env.VITE_API_ORIGIN)?.replace(/\/$/, '');
 const testOrigin = import.meta.env.MODE === 'test' && typeof window !== 'undefined' ? window.location.origin : '';
 const API_BASE = `${configuredOrigin ?? testOrigin}/api`;
 let memoryToken: string | null = null;
@@ -223,6 +225,7 @@ export async function cancelPickup(id: string, note?: string): Promise<Pickup> {
 export async function getCustomerManifests(): Promise<Manifest[]> { return getValidated('/me/manifests', manifestArraySchema); }
 export async function getCustomerOrders(): Promise<Order[]> { return getValidated('/me/orders', orderArraySchema); }
 export async function createOrder(input: CreateOrderInput): Promise<Order> { return sendValidated('/me/orders', 'POST', input, createOrderInputSchema, orderSchema); }
+export async function createGuestOrder(input: CreateGuestOrderInput): Promise<Order> { return sendValidated('/guest/orders', 'POST', input, createGuestOrderInputSchema, orderSchema); }
 export async function createInquiry(input: CreateInquiryInput): Promise<Inquiry> { return sendValidated('/inquiries', 'POST', input, createInquiryInputSchema, inquirySchema); }
 export async function verifyManifest(code: string): Promise<PublicManifest> { return getValidated(`/manifests/verify/${encodeURIComponent(code)}`, publicManifestSchema); }
 

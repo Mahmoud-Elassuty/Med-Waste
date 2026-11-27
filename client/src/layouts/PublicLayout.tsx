@@ -17,17 +17,9 @@ export function PublicLayout() {
   const [cartOpen, setCartOpen] = useState(false);
 
   useEffect(() => {
-    const openNavbarCart = (event: MouseEvent) => {
-      if (!(event.target instanceof Element)) return;
-      if (!event.target.closest('header[data-nav-state] a[href="/app/cart"]')) return;
-      event.preventDefault();
-      setCartOpen(true);
-    };
-    document.addEventListener('click', openNavbarCart, true);
     const openSharedCart = () => setCartOpen(true);
     window.addEventListener(OPEN_CART_EVENT, openSharedCart);
     return () => {
-      document.removeEventListener('click', openNavbarCart, true);
       window.removeEventListener(OPEN_CART_EVENT, openSharedCart);
     };
   }, []);

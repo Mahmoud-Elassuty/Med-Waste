@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { cancelPickup, changePassword, chooseSubscription, createInquiry, createOrder, getCustomerManifests, getCustomerOrders, getCustomerPickups, getCurrentSubscription, getPickup, getProfile, getCustomerSettings, patchProfile, requestPickup } from '../lib/api';
-import type { CreateOrderInput, RequestPickupInput } from '@medwaste/shared';
+import { cancelPickup, changePassword, chooseSubscription, createInquiry, createOrder, createGuestOrder, getCustomerManifests, getCustomerOrders, getCustomerPickups, getCurrentSubscription, getPickup, getProfile, getCustomerSettings, patchProfile, requestPickup } from '../lib/api';
+import type { CreateGuestOrderInput, CreateOrderInput, RequestPickupInput } from '@medwaste/shared';
 import { queryKeys } from '../lib/queryKeys';
 import { usePackages } from './usePackages';
 
@@ -57,6 +57,20 @@ export function useCreateOrder() {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.me.orders }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.public.products.catalog() }),
+      ]);
+    },
+  });
+}
+
+export function useCreateGuestOrder() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateGuestOrderInput) => createGuestOrder(input),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.admin.orders }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.admin.overview }),
         queryClient.invalidateQueries({ queryKey: queryKeys.public.products.catalog() }),
       ]);
     },

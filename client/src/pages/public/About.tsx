@@ -43,7 +43,7 @@ export function AboutPage() {
 
         <div className="mt-10 grid gap-4 sm:mt-14 lg:grid-cols-[1.8fr_0.8fr]">
           <figure className="relative aspect-[16/9] w-full overflow-hidden rounded-3xl bg-mist-100">
-            <img src="/media/hero-poster.jpg" alt={t('aboutPhotoAlt')} width="2048" height="1152" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain object-center" />
+            <img src="/media/hero-poster.webp" alt={t('aboutPhotoAlt')} width="1600" height="873" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain object-center" />
           </figure>
           <aside aria-labelledby="about-milestones-title" className="rounded-3xl border border-mist-100 bg-white-50 p-5 sm:p-6">
             <h2 id="about-milestones-title" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-teal-700">{t('aboutMilestonesTitle')}</h2>

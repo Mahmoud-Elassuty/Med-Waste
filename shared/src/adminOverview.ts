@@ -105,7 +105,7 @@ export function buildAdminOverview(
   });
   const orderRows = placedOrders.map((order) => ({
     orderId: order.id, number: order.number, customerId: order.customerId,
-    facilityName: customerById.get(order.customerId)?.facilityName ?? 'Unknown facility',
+    facilityName: (order.customerId ? customerById.get(order.customerId)?.facilityName : null) ?? order.guestContact?.facility ?? 'Unknown facility',
     totalPiasters: order.totalPiasters, createdAt: order.createdAt,
   }));
   const queues = {
@@ -131,13 +131,13 @@ export function buildAdminOverview(
     }
   }
   for (const order of data.orders) {
-    const customer = customerById.get(order.customerId);
+    const customer = order.customerId ? customerById.get(order.customerId) : undefined;
     for (const entry of order.statusHistory) {
       if (entry.actor.role !== 'admin' || !['confirmed', 'delivered', 'cancelled'].includes(entry.to)) continue;
       activity.push({
         id: entry.id,
         type: entry.to === 'confirmed' ? 'order_confirmed' : entry.to === 'delivered' ? 'order_delivered' : 'order_cancelled',
-        customerId: order.customerId, facilityName: customer?.facilityName ?? null, actorName: entry.actorName,
+        customerId: order.customerId, facilityName: customer?.facilityName ?? order.guestContact?.facility ?? null, actorName: entry.actorName,
         createdAt: entry.timestamp, orderId: order.id, orderNumber: order.number,
       });
     }

@@ -35,7 +35,10 @@ describe('Contact page', () => {
   it('prefills the inquiry topic from a valid query value and ignores invalid values', () => {
     renderContact('/contact?topic=shop');
     expect(screen.getByRole('radio', { name: 'Shop order' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Shop order' }).nextElementSibling).toHaveClass('!text-ink-900');
+    const selectedTopic = screen.getByRole('radio', { name: 'Shop order' }).nextElementSibling;
+    expect(selectedTopic).toHaveClass('bg-signal-500');
+    expect(selectedTopic?.querySelector('span')).toHaveClass('text-ink-900');
+    expect(selectedTopic).toHaveTextContent('Shop order');
     expect(screen.getByRole('region', { name: 'Other ways in' })).toHaveClass('bg-white');
     cleanup();
     renderContact('/contact?topic=unknown');

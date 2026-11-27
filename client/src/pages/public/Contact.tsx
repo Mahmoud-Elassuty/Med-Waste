@@ -177,8 +177,8 @@ export function ContactPage() {
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-describedby={fieldErrors.topic ? 'contact-topic-error' : undefined} aria-invalid={Boolean(fieldErrors.topic) || undefined}>
               {topicValues.map((topic) => <label key={topic} className="cursor-pointer">
                 <input type="radio" value={topic} className="peer sr-only" {...register('topic')} />
-                <span className={'inline-flex min-h-11 items-center rounded-full border px-4 text-sm transition-colors peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-white ' + (selectedTopic === topic ? 'border-signal-500 bg-signal-500 !text-ink-900' : 'border-white/20 text-slate-300')}>
-                  {t(topicLabels[topic])}
+                <span className={'inline-flex min-h-11 items-center rounded-full border px-4 text-sm transition-colors peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-white ' + (selectedTopic === topic ? 'border-signal-500 bg-signal-500' : 'border-white/20')}>
+                  <span className={selectedTopic === topic ? 'font-semibold text-ink-900' : 'text-white/90'}>{t(topicLabels[topic])}</span>
                 </span>
               </label>)}
             </div>

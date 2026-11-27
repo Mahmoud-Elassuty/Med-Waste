@@ -1,28 +1,31 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { createOrderInputSchema } from '@medwaste/shared';
+import { createGuestOrderInputSchema, createOrderInputSchema, type Order } from '@medwaste/shared';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Container } from '../../components/ui/Container';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Input } from '../../components/ui/Input';
 import { Textarea } from '../../components/ui/Textarea';
-import { useChooseSubscription, useCreateOrder, usePlans, useProfile, useProducts, useSubscription } from '../../hooks';
+import { useChooseSubscription, useCreateGuestOrder, useCreateOrder, usePlans, useProfile, useProducts, useSubscription } from '../../hooks';
 import { useCart } from '../../lib/cart';
 import { ProductImage } from '../../components/shop/ShopProductCard';
 import { formatShopMoney, calculateCartSubtotal } from '../../lib/shop/logic';
 import { t } from '../../lib/i18n';
 import { formatMoney } from '../../lib/format';
 import { useToast } from '../../components/ui/Toast';
+import { useAuth } from '../../lib/auth/AuthProvider';
+import { RequireRole } from '../../routes/AuthGuards';
 
-type CheckoutFormValues = { shippingAddress: string; city: string; notes: string };
+type CheckoutFormValues = { shippingAddress: string; city: string; notes: string; name: string; facility: string; email: string; phone: string };
 const checkoutFieldsSchema = createOrderInputSchema.pick({ shippingAddress: true, city: true, notes: true });
+const guestContactSchema = createGuestOrderInputSchema.shape.guestContact;
 
 export function CheckoutPage() {
   const [searchParams] = useSearchParams();
   const planCode = searchParams.get('plan');
-  return planCode ? <SubscriptionCheckout planCode={planCode} /> : <ProductCheckout />;
+  return planCode ? <RequireRole role="customer"><SubscriptionCheckout planCode={planCode} /></RequireRole> : <ProductCheckout />;
 }
 
 function SubscriptionCheckout({ planCode }: { planCode: string }) {
@@ -87,12 +90,16 @@ function SubscriptionCheckout({ planCode }: { planCode: string }) {
 
 function ProductCheckout() {
   const navigate = useNavigate();
+  const { user, status } = useAuth();
+  const isCustomer = status === 'authenticated' && user?.role === 'customer';
   const cart = useCart();
   const productsQuery = useProducts();
-  const profileQuery = useProfile();
+  const profileQuery = useProfile(isCustomer);
   const createOrder = useCreateOrder();
+  const createGuestOrder = useCreateGuestOrder();
+  const [guestOrderPlaced, setGuestOrderPlaced] = useState<Order | null>(null);
   const { register, handleSubmit, reset, setError, formState } = useForm<CheckoutFormValues>({
-    defaultValues: { shippingAddress: '', city: '', notes: '' },
+    defaultValues: { shippingAddress: '', city: '', notes: '', name: '', facility: '', email: '', phone: '' },
   });
   const products = productsQuery.data ?? [];
   const rows = useMemo(() => cart.items.map((item) => ({
@@ -109,12 +116,23 @@ function ProductCheckout() {
   }, [formState.isDirty, profileQuery.data, reset]);
 
   const onSubmit = handleSubmit(async (values) => {
-    const parsed = checkoutFieldsSchema.safeParse(values);
+    const parsed = checkoutFieldsSchema.safeParse({ shippingAddress: values.shippingAddress, city: values.city, notes: values.notes });
     if (!parsed.success) {
       for (const issue of parsed.error.issues) {
         const field = issue.path[0];
         if (field === 'shippingAddress' || field === 'city' || field === 'notes') {
           setError(field, { type: 'schema', message: field === 'city' ? t('checkoutCityInvalid') : field === 'shippingAddress' ? t('checkoutAddressInvalid') : t('checkoutNotesInvalid') });
+        }
+      }
+      return;
+    }
+    const guestContact = isCustomer ? null : guestContactSchema.safeParse({ name: values.name, facility: values.facility, email: values.email, phone: values.phone });
+    if (guestContact && !guestContact.success) {
+      for (const issue of guestContact.error.issues) {
+        const field = issue.path[0];
+        if (field === 'name' || field === 'facility' || field === 'email' || field === 'phone') {
+          const message = field === 'name' ? t('checkoutNameInvalid') : field === 'facility' ? t('checkoutFacilityInvalid') : field === 'email' ? t('checkoutEmailInvalid') : t('checkoutPhoneInvalid');
+          setError(field, { type: 'schema', message });
         }
       }
       return;
@@ -125,22 +143,26 @@ function ProductCheckout() {
       return;
     }
     try {
-      const order = await createOrder.mutateAsync({ items, ...parsed.data });
+      const order = isCustomer
+        ? await createOrder.mutateAsync({ items, ...parsed.data })
+        : await createGuestOrder.mutateAsync({ items, ...parsed.data, guestContact: guestContact!.data });
       cart.clear();
-      navigate(`/app/orders/${encodeURIComponent(order.id)}`, { replace: true });
+      if (isCustomer) navigate(`/app/orders/${encodeURIComponent(order.id)}`, { replace: true });
+      else setGuestOrderPlaced(order);
     } catch {
       setError('root.server', { type: 'server', message: t('checkoutCreateFailed') });
     }
   });
 
-  if (productsQuery.isLoading || profileQuery.isLoading) {
+  if (guestOrderPlaced) return <section className="min-h-[60vh] bg-white-50 py-12"><Container><Card className="mx-auto grid max-w-3xl gap-4 p-6 sm:p-8"><p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-teal-700">{t('checkoutEyebrow')}</p><h1 className="font-display text-3xl font-semibold text-ink-900">{t('checkoutGuestSuccessTitle')}</h1><p className="text-sm leading-6 text-slate-500">{t('checkoutGuestSuccessDescription').replace('{number}', guestOrderPlaced.number)}</p><Button to="/shop" className="justify-self-start">{t('checkoutBrowseShop')}</Button></Card></Container></section>;
+  if (productsQuery.isLoading || (isCustomer && profileQuery.isLoading)) {
     return <div role="status" aria-label={t('checkoutLoading')} className="min-h-[60vh] bg-white-50 px-5 py-12"><div className="mx-auto max-w-5xl animate-pulse rounded-3xl bg-mist-100 p-10 motion-reduce:animate-none" /></div>;
   }
   if (productsQuery.isError) {
     return <section className="min-h-[60vh] bg-white-50 py-12"><Container><div role="alert" className="mx-auto max-w-3xl rounded-3xl border border-mist-100 bg-white p-6"><h1 className="font-display text-3xl font-semibold text-ink-900">{t('checkoutErrorTitle')}</h1><p className="mt-2 text-sm text-slate-500">{t('checkoutErrorDescription')}</p><Button type="button" variant="outline" onClick={() => { void productsQuery.refetch(); }}>{t('checkoutRetry')}</Button></div></Container></section>;
   }
   if (cart.items.length === 0) {
-    return <section className="min-h-[60vh] bg-white-50 py-12"><Container><Card className="mx-auto max-w-3xl"><EmptyState title={t('checkoutEmptyTitle')} description={t('checkoutEmptyDescription')} action={<Button to="/shop">{t('checkoutBrowseShop')}</Button>} /></Card></Container></section>;
+    return <section className="min-h-[60vh] bg-white-50 py-12"><Container><h1 className="sr-only">{t('checkoutTitle')}</h1><Card className="mx-auto max-w-3xl"><EmptyState title={t('checkoutEmptyTitle')} description={t('checkoutEmptyDescription')} action={<Button to="/shop">{t('checkoutBrowseShop')}</Button>} /></Card></Container></section>;
   }
 
   return <section className="bg-white-50 py-8 sm:py-12">
@@ -153,6 +175,12 @@ function ProductCheckout() {
         <form noValidate onSubmit={onSubmit} className="mt-6 grid min-w-0 gap-5 lg:grid-cols-[1fr_0.9fr]">
           <Card className="grid content-start gap-4 p-5 sm:p-6">
             <h2 className="font-display text-xl font-semibold text-ink-900">{t('checkoutDeliveryHeading')}</h2>
+            {!isCustomer && <>
+              <Input label={t('checkoutContactName')} autoComplete="name" required error={formState.errors.name?.message} {...register('name')} />
+              <Input label={t('checkoutFacility')} autoComplete="organization" required error={formState.errors.facility?.message} {...register('facility')} />
+              <Input label={t('checkoutEmail')} type="email" autoComplete="email" required error={formState.errors.email?.message} {...register('email')} />
+              <Input label={t('checkoutPhone')} type="tel" autoComplete="tel" required error={formState.errors.phone?.message} {...register('phone')} />
+            </>}
             <Input label={t('checkoutAddress')} autoComplete="street-address" required error={formState.errors.shippingAddress ? t('checkoutAddressInvalid') : undefined} {...register('shippingAddress')} />
             <Input label={t('checkoutCity')} autoComplete="address-level2" required error={formState.errors.city ? t('checkoutCityInvalid') : undefined} {...register('city')} />
             <Textarea label={t('checkoutNotes')} rows={3} error={formState.errors.notes ? t('checkoutNotesInvalid') : undefined} {...register('notes')} />
@@ -175,7 +203,7 @@ function ProductCheckout() {
               <strong className="font-display text-xl tabular-nums text-ink-900">{formatShopMoney(subtotal)}</strong>
             </div>
             {formState.errors.root?.server && <p role="alert" className="rounded-xl border border-waste-infectious/30 bg-waste-infectious/5 p-3 text-sm text-ink-900">{formState.errors.root.server.message}</p>}
-            <Button type="submit" size="lg" className="w-full" disabled={missingProducts || createOrder.isPending} loading={createOrder.isPending}>{t('checkoutPlaceDemoOrder')}</Button>
+            <Button type="submit" size="lg" className="w-full" disabled={missingProducts || createOrder.isPending || createGuestOrder.isPending} loading={createOrder.isPending || createGuestOrder.isPending}>{t('checkoutPlaceDemoOrder')}</Button>
           </Card>
         </form>
       </div>

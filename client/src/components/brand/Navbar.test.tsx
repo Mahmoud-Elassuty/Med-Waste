@@ -73,17 +73,17 @@ describe('unified navbar', () => {
 
   it('shows the cart count to guests and authenticated users', () => {
     renderNavbar({ cartCount: 4 });
-    expect(screen.getByRole('link', { name: 'Cart, 4' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cart, 4' })).toBeInTheDocument();
     expect(screen.getByText('4')).toBeInTheDocument();
     cleanup();
     renderNavbar({ authenticated: true, role: 'customer', cartCount: 4 });
-    expect(screen.getByRole('link', { name: 'Cart, 4' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cart, 4' })).toBeInTheDocument();
   });
 
   it('opens a mobile drawer with the shared links in the same order', async () => {
     const user = userEvent.setup();
     renderNavbar();
-    expect(screen.getByRole('link', { name: 'Cart' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cart' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Open menu' }));
     const drawer = within(screen.getByRole('dialog'));
     const drawerNav = within(drawer.getByRole('navigation', { name: 'Mobile navigation' }));
