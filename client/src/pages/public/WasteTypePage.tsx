@@ -6,7 +6,7 @@ import type { ProductCategory, WasteType, ProductPublicDTO } from '@medwaste/sha
 import { WASTE_TYPES } from '@medwaste/shared';
 import { getProductsForWasteType } from '../../content/products';
 import { useProducts, useWasteTypes } from '../../hooks';
-import { cartStore } from '../../lib/cart';
+import { cartStore, openCartDrawer } from '../../lib/cart';
 import { formatMoney } from '../../lib/format';
 import { t, type TranslationKey } from '../../lib/i18n';
 import { Button } from '../../components/ui/Button';
@@ -198,6 +198,7 @@ function RelatedProductCard({ product }: { product: ProductPublicDTO }) {
 
   function addToCart() {
     cartStore.add(product.sku);
+    openCartDrawer();
     setAdded(true);
     setStatus(t('wasteGuideDetailProductAdded'));
     if (timer.current) clearTimeout(timer.current);

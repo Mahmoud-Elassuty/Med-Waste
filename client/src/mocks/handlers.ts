@@ -107,6 +107,9 @@ async function fail(code: ApiErrorCode, message: string, status: number, details
   return HttpResponse.json(apiErrorSchema.parse({ code, message, ...(details === undefined ? {} : { details }) }), { status });
 }
 
+// Mock-only abuse guard. A production backend must enforce this limit by client identity/IP.
+const inquiryTimesByClient = new Map<string, number[]>();
+
 async function parseBody<T>(request: Request, schema: z.ZodType<T>): Promise<T | Response> {
   const payload: unknown = await request.json().catch(() => undefined);
   const parsed = schema.safeParse(payload);
@@ -344,6 +347,15 @@ export const handlers = [
   http.post('/api/inquiries', async ({ request }) => {
     const input = await parseBody(request, createInquiryInputSchema);
     if (isResponse(input)) return input;
+    const nowMs = Date.now();
+    const clientKey = request.headers.get('x-forwarded-for')
+      ?? request.headers.get('authorization')
+      ?? request.headers.get('user-agent')
+      ?? 'mock-client';
+    const recent = (inquiryTimesByClient.get(clientKey) ?? []).filter((time) => nowMs - time < 10 * 60 * 1000);
+    if (recent.length >= 5) return fail('RATE_LIMITED', 'Too many messages. Please try again in a few minutes.', 429);
+    recent.push(nowMs);
+    inquiryTimesByClient.set(clientKey, recent);
     const now = new Date().toISOString();
     const subject = input.subject ?? input.message.split(/\r?\n/)[0]?.slice(0, 200) ?? 'General inquiry';
     const inquiry = inquirySchema.parse({ id: newId('inquiry'), ...input, facility: input.facility ?? null, subject, type: input.type ?? 'contact', status: 'new', handledBy: null, createdAt: now, updatedAt: now });
@@ -352,9 +364,18 @@ export const handlers = [
   }),
 
   http.get('/api/manifests/verify/:code', async ({ params }) => {
-    const manifest = mockDb.manifests.find(({ verifyCode }) => verifyCode === params.code);
+    const normalize = (code: string) => code.trim().replace(/\s+/g, '').toUpperCase();
+    const manifest = mockDb.manifests.find(({ verifyCode }) => normalize(verifyCode) === normalize(String(params.code ?? '')));
     if (!manifest) return fail('NOT_FOUND', 'Manifest verification code was not found.', 404);
-    return ok(publicManifestSchema, { manifestNumber: manifest.manifestNumber, collectedAt: manifest.collectedAt, items: manifest.items, totalKg: manifest.totalKg });
+    const customer = mockDb.customers.find(({ id }) => id === manifest.customerId);
+    return ok(publicManifestSchema, {
+      manifestNumber: manifest.manifestNumber,
+      issuedAt: manifest.createdAt,
+      facilityName: customer?.facilityName ?? 'Facility',
+      items: manifest.items.map(({ wasteType, actualKg }) => ({ wasteType, recordedKg: actualKg })),
+      totalKg: manifest.totalKg,
+      issuedBy: 'MedWaste',
+    });
   }),
 
   // Customer profile and subscription.
@@ -931,5 +952,6 @@ export const handlers = [
 ];
 
 export function resetMockApi(): void {
+  inquiryTimesByClient.clear();
   resetMockDb();
 }

@@ -16,8 +16,8 @@ function renderNavbar({ authenticated = false, role, cartCount = 0, path = '/' }
   path?: string;
 } = {}) {
   const router = createMemoryRouter([
-    { path: '/', element: <Navbar isAuthenticated={authenticated} role={role} cartCount={cartCount} />, handle: { hero: true } },
-    { path: '*', element: <Navbar isAuthenticated={authenticated} role={role} cartCount={cartCount} /> },
+    { path: '/', element: <Navbar isAuthenticated={authenticated} role={role} cartCount={cartCount} accountName="Nile Family Clinic" accountEmail="mariam@example.test" onSignOut={() => undefined} />, handle: { hero: true } },
+    { path: '*', element: <Navbar isAuthenticated={authenticated} role={role} cartCount={cartCount} accountName="Nile Family Clinic" accountEmail="mariam@example.test" onSignOut={() => undefined} /> },
   ], { initialEntries: [path] });
   return render(<RouterProvider router={router} />);
 }
@@ -60,10 +60,15 @@ describe('unified navbar', () => {
     expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/login?next=/app');
   });
 
-  it('keeps account controls and notification icons out of the Navbar', () => {
-    const { container } = renderNavbar({ authenticated: true, role: 'admin' });
-    expect(screen.queryByRole('link', { name: /notifications|settings|sign out|account/i })).not.toBeInTheDocument();
-    expect(container.querySelector('[data-icon="bell"], [data-icon="user"], [data-icon="gear"], [data-icon="right-from-bracket"]')).toBeNull();
+  it('shows the signed-in facility account menu with settings and sign out', async () => {
+    const user = userEvent.setup();
+    const { container } = renderNavbar({ authenticated: true, role: 'customer' });
+    expect(screen.getAllByText('Nile Family Clinic')).toHaveLength(1);
+    await user.click(container.querySelector('summary[aria-label="Account menu"]')!);
+    expect(screen.getAllByText('mariam@example.test')).toHaveLength(2);
+    expect(screen.getAllByRole('link', { name: 'Settings' })[0]).toHaveAttribute('href', '/app/settings');
+    expect(screen.getAllByRole('button', { name: 'Sign out' })[0]).toBeInTheDocument();
+    expect(document.querySelector('[data-icon="bell"]')).toBeNull();
   });
 
   it('shows the cart count to guests and authenticated users', () => {

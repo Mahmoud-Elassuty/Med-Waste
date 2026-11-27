@@ -12,6 +12,8 @@ Items below need confirmation or approved replacements before launch. Paths name
 - Verify before launch: `claim_homePartnersEyebrow` (“Trusted by healthcare facilities”) — use only after partner names/logos and the endorsement are approved. Key: `client/src/lib/i18n/en.ts`; rendered by `client/src/pages/public/HomeSections.tsx` when approved partner data exists.
 - Verify before launch: `claim_packagesManifestSubline` (“Every collection ends with a signed digital manifest”) — confirm that every collection produces a signed digital manifest. Key: `client/src/lib/i18n/en.ts`; rendered by `client/src/pages/public/Packages.tsx`.
 - The customer dashboard deliberately uses “Issued” and “verifiable” language, but the public Packages page still says “signed digital manifest” in `claim_packagesManifestSubline`; keep this public copy pending the same verification above.
+- Verify the public About story, milestones, principles, team-introduction copy, and “Built in Egypt” statement before launch. Their `claim_` keys are in `client/src/content/about.ts` and `client/src/lib/i18n/en.ts`; rendered by `client/src/pages/public/About.tsx`.
+- Confirm that “Replies on working days” is an approved response-time statement. Key: `claim_contactReplyDays` in `client/src/lib/i18n/en.ts`; rendered by `client/src/pages/public/Contact.tsx`.
 
 ## Placeholders and demo content
 
@@ -26,7 +28,8 @@ Items below need confirmation or approved replacements before launch. Paths name
 - Define a facility-specific policy for pharmaceutical and cytotoxic waste handling before launch.
 - Verify before launch that the address, phone, email, and hours in `client/src/content/site.ts` are approved public details. Contact values remain synthetic placeholders. Social destinations remain `#` placeholders and need approved URLs.
 - Add the approved operator license text to `site.license` in `client/src/content/site.ts`, or leave it undefined. The footer renders no license line while it is undefined.
-- Legal and manifest verification routes are still placeholder pages (“Coming in a later phase”): route registrations are in `client/src/routes/router.tsx`; placeholder content is in `client/src/pages/public/RoutePlaceholder.tsx`.
+- Terms, Privacy, and Medical Waste Policy remain placeholder pages (“Coming in a later phase”): route registrations are in `client/src/routes/router.tsx`; placeholder content is in `client/src/pages/public/RoutePlaceholder.tsx`. Public manifest verification is implemented as a mock API lookup and must be connected to the real manifest service in the backend phase.
+- Replace the five remaining placeholder team names and add approved portraits and professional titles when the team provides them. Source: `client/src/content/team.ts`; only the lead portrait currently has a supplied image.
 - The optional AI launcher has no action yet; implementation and feature flag are in `client/src/pages/public/HeroSection.tsx`.
 
 ## Assets needed or awaiting approval

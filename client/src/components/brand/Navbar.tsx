@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBars, faCartShopping } from '@fortawesome/free-solid-svg-icons';
+import { faBars, faCartShopping, faChevronDown, faGear, faRightFromBracket } from '@fortawesome/free-solid-svg-icons';
 import { Logo } from './Logo';
 import { Button } from '../ui/Button';
 import { Container } from '../ui/Container';
@@ -21,17 +21,27 @@ const sharedItems: NavItem[] = [
 ];
 
 /** Shared navigation for every account state; account-specific actions stay in dashboards. */
-export function Navbar({ isAuthenticated, role, cartCount }: {
+export function Navbar({ isAuthenticated, role, cartCount, accountName, accountEmail, onSignOut }: {
   isAuthenticated: boolean;
   role?: UserRole;
   cartCount: number;
+  accountName?: string;
+  accountEmail?: string;
+  onSignOut?: () => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [compact, setCompact] = useState(() => typeof window !== 'undefined' && window.scrollY > 24);
   const solid = true;
   const dashboardPath = isAuthenticated ? getDashboardPath(role) : '/login?next=/app';
   const items = sharedItems.map((item) => item.label === 'navDashboard' ? { ...item, to: dashboardPath } : item);
   const foreground = solid ? 'text-teal-700' : 'text-white';
   const linkClasses = `rounded px-1 py-2 text-[10px] font-semibold uppercase tracking-[0.1em] transition-colors hover:text-signal-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 ${foreground}`;
+
+  useEffect(() => {
+    const updateCompactState = () => setCompact(window.scrollY > 24);
+    window.addEventListener('scroll', updateCompactState, { passive: true });
+    return () => window.removeEventListener('scroll', updateCompactState);
+  }, []);
 
   const renderLinks = (mobile = false) => items.map((item) => <NavLink
     key={item.label}
@@ -51,16 +61,19 @@ export function Navbar({ isAuthenticated, role, cartCount }: {
       mainContent.scrollIntoView?.({ behavior: 'instant', block: 'start' });
       window.history.replaceState(null, '', '#main-content');
     }} className="sr-only z-[60] rounded-full bg-signal-500 px-4 py-2 font-semibold text-ink-900 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">{t('navSkip')}</a>
-    <header className={`min-h-20 border-b border-transparent transition-colors duration-200 motion-reduce:transition-none ${solid ? 'border-mist-100 bg-white shadow-sm' : 'bg-ink-900/25 backdrop-blur-sm'}`} data-nav-state={solid ? 'solid' : 'transparent'}>
-      <Container className="flex min-h-20 items-center justify-between gap-3">
-        <Link to="/" aria-label={t('logoHome')} className="shrink-0"><Logo tone={solid ? 'onLight' : 'onDark'} size="responsive" /></Link>
-        <nav aria-label={t('navPrimary')} className="hidden items-center gap-3 lg:flex">{renderLinks()}</nav>
-        <div className="flex items-center gap-2 lg:gap-3">
+    <header className={`border-b border-transparent transition-[min-height,box-shadow] duration-300 motion-reduce:transition-none ${compact ? 'min-h-16' : 'min-h-20'} ${solid ? 'border-mist-100 bg-white shadow-sm' : 'bg-ink-900/25 backdrop-blur-sm'}`} data-nav-state={solid ? 'solid' : 'transparent'} data-nav-compact={compact}>
+      <Container className={`grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 transition-[min-height] duration-300 motion-reduce:transition-none xl:gap-4 ${compact ? 'min-h-16' : 'min-h-20'}`}>
+        <Link to="/" aria-label={t('logoHome')} className="group/brand min-w-0 justify-self-start rounded transition-transform duration-300 hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:scale-100"><Logo tone={solid ? 'onLight' : 'onDark'} size={compact ? 'sm' : 'responsive'} className="transition-[gap] duration-300 motion-reduce:transition-none" /></Link>
+        <nav aria-label={t('navPrimary')} className="hidden items-center gap-2 lg:flex xl:gap-3">{renderLinks()}</nav>
+        <div className="flex min-w-0 items-center justify-self-end gap-1.5 sm:gap-2 lg:gap-3">
           <IconLink to="/app/cart" label={t('navCart')} count={cartCount} dark={!solid} />
-          <div className="hidden h-11 w-48 items-center justify-end gap-3 lg:flex" aria-hidden={isAuthenticated || undefined}>
-            <Link tabIndex={isAuthenticated ? -1 : undefined} className={`${linkClasses} ${isAuthenticated ? 'invisible pointer-events-none' : ''}`} to="/login">{t('navLogin')}</Link>
-            <Button tabIndex={isAuthenticated ? -1 : undefined} className={isAuthenticated ? 'invisible pointer-events-none' : ''} size="sm" to="/register">{t('navGetStarted')}</Button>
-          </div>
+          {isAuthenticated
+            ? <AccountMenu className="hidden lg:block" role={role} name={accountName} email={accountEmail} onSignOut={onSignOut} />
+            : <div className="hidden items-center gap-3 lg:flex">
+              <Link className={linkClasses} to="/login">{t('navLogin')}</Link>
+              <Button size="sm" to="/register">{t('navGetStarted')}</Button>
+            </div>}
+          {isAuthenticated && <AccountMenu className="lg:hidden" compact role={role} name={accountName} email={accountEmail} onSignOut={onSignOut} />}
           <button type="button" onClick={() => setMenuOpen(true)} aria-label={t('navOpenMenu')} className={`grid h-11 w-11 place-items-center rounded-full lg:hidden ${foreground} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500`}><FontAwesomeIcon icon={faBars} aria-hidden="true" /></button>
         </div>
       </Container>
@@ -68,13 +81,43 @@ export function Navbar({ isAuthenticated, role, cartCount }: {
     <Drawer open={menuOpen} onOpenChange={setMenuOpen} title={t('navMenu')} side="right">
       <div className="flex h-[calc(100vh-7rem)] flex-col">
         <nav aria-label={t('navMobile')} className="grid gap-2">{renderLinks(true)}</nav>
-        <div className="mt-auto grid gap-2 border-t border-mist-100 pt-4" aria-hidden={isAuthenticated || undefined}>
-          <Link tabIndex={isAuthenticated ? -1 : undefined} onClick={() => setMenuOpen(false)} to="/login" className={`rounded-xl px-4 py-3 text-sm font-semibold text-ink-900 ${isAuthenticated ? 'invisible pointer-events-none' : ''}`}>{t('navLogin')}</Link>
-          <Button tabIndex={isAuthenticated ? -1 : undefined} className={isAuthenticated ? 'invisible pointer-events-none' : ''} to="/register" onClick={() => setMenuOpen(false)}>{t('navGetStarted')}</Button>
-        </div>
+        {isAuthenticated
+          ? <div className="mt-auto border-t border-mist-100 pt-4"><AccountMenu className="w-full" role={role} name={accountName} email={accountEmail} onSignOut={() => { setMenuOpen(false); onSignOut?.(); }} /></div>
+          : <div className="mt-auto grid gap-2 border-t border-mist-100 pt-4">
+            <Link onClick={() => setMenuOpen(false)} to="/login" className="rounded-xl px-4 py-3 text-sm font-semibold text-ink-900">{t('navLogin')}</Link>
+            <Button to="/register" onClick={() => setMenuOpen(false)}>{t('navGetStarted')}</Button>
+          </div>}
       </div>
     </Drawer>
   </div>;
+}
+
+function AccountMenu({ role, name, email, onSignOut, compact = false, className = '' }: {
+  role?: UserRole;
+  name?: string;
+  email?: string;
+  onSignOut?: () => void;
+  compact?: boolean;
+  className?: string;
+}) {
+  const displayName = name?.trim() || t('navAccount');
+  const settingsPath = role === 'admin' ? '/admin/settings' : '/app/settings';
+  return <details className={`group relative ${className}`}>
+    <summary aria-label={t('navAccountMenu')} className="flex min-h-11 max-w-64 cursor-pointer list-none items-center gap-2 rounded-full border border-mist-100 bg-white px-2 py-1.5 text-ink-900 transition-colors hover:border-teal-700 hover:bg-white-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 [&::-webkit-details-marker]:hidden">
+      <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-teal-900 font-semibold text-white">{displayName.charAt(0).toUpperCase()}</span>
+      {!compact && <span className="min-w-0 truncate text-sm font-semibold">{displayName}</span>}
+      <FontAwesomeIcon aria-hidden="true" icon={faChevronDown} className="shrink-0 text-xs text-slate-500 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+    </summary>
+    <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-2xl border border-mist-100 bg-white p-2 text-left shadow-lg">
+      <p className="truncate px-3 py-2 text-xs text-slate-500">{email ?? displayName}</p>
+      <Link to={settingsPath} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-ink-900 transition-colors hover:bg-white-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">
+        <FontAwesomeIcon aria-hidden="true" icon={faGear} className="text-teal-700" />{t('navProfileSettings')}
+      </Link>
+      <button type="button" onClick={onSignOut} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-ink-900 transition-colors hover:bg-white-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">
+        <FontAwesomeIcon aria-hidden="true" icon={faRightFromBracket} className="text-teal-700" />{t('navSignOut')}
+      </button>
+    </div>
+  </details>;
 }
 
 function IconLink({ to, label, count, dark }: { to: string; label: string; count: number; dark: boolean }) {

@@ -6,7 +6,7 @@ import { faArrowRight, faBagShopping, faBoxOpen, faCheck, faPlus, faRotateRight,
 import type { ProductCategory, WasteType, ProductPublicDTO } from '@medwaste/shared';
 import { partners as partnerData, type Partner } from '../../content/partners';
 import { useFeaturedProducts, usePackages } from '../../hooks';
-import { cartStore } from '../../lib/cart';
+import { cartStore, openCartDrawer } from '../../lib/cart';
 import { formatMoney } from '../../lib/format';
 import { t, type TranslationKey } from '../../lib/i18n';
 import { Button } from '../../components/ui/Button';
@@ -126,6 +126,7 @@ function ProductCard({ product }: { product: ProductPublicDTO }) {
 
   const addToCart = () => {
     cartStore.add(product.sku);
+    openCartDrawer();
     setAdded(true);
     setStatusMessage(t('homeShopAdded'));
     if (timerId.current) clearTimeout(timerId.current);
@@ -229,7 +230,7 @@ function RetryPanel({ message, onRetry }: { message: string; onRetry: () => void
 }
 
 function FeatureTile({ icon, tone }: { icon: IconProp; tone: 'teal' | 'signal' }) {
-  return <div aria-hidden="true" className={`grid h-16 w-16 place-items-center rounded-2xl shadow-sm ${tone === 'signal' ? 'bg-signal-500 text-ink-900' : 'bg-teal-700 text-white'}`}>
+  return <div aria-hidden="true" className={`public-icon-tile grid h-16 w-16 place-items-center rounded-2xl shadow-sm ${tone === 'signal' ? 'bg-signal-500 text-ink-900' : 'bg-teal-700 text-white'}`}>
     <FontAwesomeIcon icon={icon} className="text-xl" />
   </div>;
 }

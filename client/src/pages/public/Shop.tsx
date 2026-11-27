@@ -67,6 +67,7 @@ export function ShopPage() {
 
   const addProduct = (product: ProductPublicDTO) => {
     cart.add(product.sku);
+    setCartOpen(true);
     announce(t('shopCartChangedAdded'), product);
   };
 

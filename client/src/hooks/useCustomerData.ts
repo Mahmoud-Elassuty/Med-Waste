@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { cancelPickup, changePassword, chooseSubscription, createInquiry, getCustomerManifests, getCustomerOrders, getCustomerPickups, getCurrentSubscription, getPickup, getProfile, getCustomerSettings, patchProfile, requestPickup } from '../lib/api';
-import type { RequestPickupInput } from '@medwaste/shared';
+import { cancelPickup, changePassword, chooseSubscription, createInquiry, createOrder, getCustomerManifests, getCustomerOrders, getCustomerPickups, getCurrentSubscription, getPickup, getProfile, getCustomerSettings, patchProfile, requestPickup } from '../lib/api';
+import type { CreateOrderInput, RequestPickupInput } from '@medwaste/shared';
 import { queryKeys } from '../lib/queryKeys';
 import { usePackages } from './usePackages';
 
@@ -48,6 +48,19 @@ export function useChooseSubscription() {
 
 export function useCreateInquiry() {
   return useMutation({ mutationFn: createInquiry });
+}
+
+export function useCreateOrder() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateOrderInput) => createOrder(input),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.me.orders }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.public.products.catalog() }),
+      ]);
+    },
+  });
 }
 
 export function useRequestPickup() {

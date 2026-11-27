@@ -284,7 +284,14 @@ describe('MSW contract API', () => {
     expect(manifest?.manifestNumber).toMatch(/^MW-\d{4}-\d{6}$/);
     expect(manifest?.items[0]?.actualKg).toBe(2.2);
     const publicRecord = await verifyManifest(manifest!.verifyCode);
-    expect(publicRecord).toMatchObject({ manifestNumber: manifest!.manifestNumber, totalKg: 2.2 });
+    expect(publicRecord).toMatchObject({
+      manifestNumber: manifest!.manifestNumber,
+      totalKg: 2.2,
+      facilityName: mockDb.customers.find(({ id }) => id === manifest!.customerId)!.facilityName,
+      issuedBy: 'MedWaste',
+      items: [{ wasteType: 'sharps', recordedKg: 2.2 }],
+    });
+    expect(Object.keys(publicRecord).sort()).toEqual(['facilityName', 'issuedAt', 'issuedBy', 'items', 'manifestNumber', 'totalKg']);
     expect(publicRecord).not.toHaveProperty('customerId');
     expect(publicRecord).not.toHaveProperty('verifyCode');
     await login(activeCustomer);
@@ -402,8 +409,19 @@ describe('MSW contract API', () => {
   });
 
   it('accepts public inquiries without turning them into payment records', async () => {
-    const inquiry = await createInquiry({ name: 'Leila Hassan', email: 'leila@clinic.test', message: 'Please share pickup details.' });
+    const inquiry = await createInquiry({ name: 'Leila Hassan', email: 'leila@clinic.test', phone: '+201001234567', message: 'Please share pickup details.' });
     expect(inquiry.status).toBe('new');
     expect(inquiry.facility).toBeNull();
+    expect(inquiry.phone).toBe('+201001234567');
+    expect(inquiry.type).toBe('contact');
+    expect(inquiry.subject).toBe('Please share pickup details.');
+  });
+
+  it('limits the mock public inquiry endpoint to five messages per client in ten minutes', async () => {
+    for (let index = 0; index < 5; index += 1) {
+      await createInquiry({ name: 'Leila Hassan', email: 'leila@clinic.test', message: 'Message number ' + index + ' about pickup options.' });
+    }
+    await expect(createInquiry({ name: 'Leila Hassan', email: 'leila@clinic.test', message: 'A sixth message about pickup options.' }))
+      .rejects.toMatchObject({ status: 429, code: 'RATE_LIMITED' });
   });
 });

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { RENEWAL_WINDOW_DAYS, type PackageDTO, type Subscription } from '@medwaste/shared';
 import { faArrowRight, faRotate } from '@fortawesome/free-solid-svg-icons';
 import { Button } from '../../../components/ui/Button';
@@ -7,14 +7,14 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { Modal } from '../../../components/ui/Modal';
 import { useToast } from '../../../components/ui/Toast';
 import { Card, CardHeading, DashboardSkeleton, ErrorState, PickupDayDots, StatusBadge } from '../../../components/dashboard';
-import { useChooseSubscription, usePlans, useProfile, useSubscription, useCreateInquiry, useCustomerSettings } from '../../../hooks/useCustomerData';
+import { usePlans, useProfile, useSubscription, useCreateInquiry, useCustomerSettings } from '../../../hooks/useCustomerData';
 import { formatCustomerDate, formatKg } from '../../../lib/customer/format';
 import { formatMoney } from '../../../lib/format';
 import { t } from '../../../lib/i18n';
 import { useAuth } from '../../../lib/auth/AuthProvider';
 import { packageToDto, renewalDaysRemaining } from '../../../lib/customer/logic';
 
-type RequestIntent = 'choose' | 'change' | 'renewal' | 'current';
+type RequestIntent = 'change' | 'renewal' | 'current';
 interface RequestDialog { plan: PackageDTO; intent: RequestIntent; }
 const validStatuses = ['none', 'pending', 'active', 'expired', 'cancelled'] as const;
 type ForcedStatus = (typeof validStatuses)[number];
@@ -107,12 +107,12 @@ function TierCard({ plan, selected, current, pending, highlighted, onRequest, bu
 }
 
 export function SubscriptionPage() {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const profileQuery = useProfile();
   const subscriptionQuery = useSubscription();
   const customerSettingsQuery = useCustomerSettings();
   const plansQuery = usePlans();
-  const chooseSubscription = useChooseSubscription();
   const createInquiry = useCreateInquiry();
   const { user } = useAuth();
   const toast = useToast();
@@ -127,7 +127,7 @@ export function SubscriptionPage() {
   const profile = profileQuery.data;
   const subscription = forceStatus(subscriptionQuery.data, stateOverride === 'empty' ? 'none' : subscriptionOverride, profile?.id, plans[0]?.code);
   const currentPlan = plans.find(({ code }) => code === subscription?.packageId) ?? (subscription?.currentPackage ? packageToDto(subscription.currentPackage) : undefined);
-  const busy = chooseSubscription.isPending || createInquiry.isPending;
+  const busy = createInquiry.isPending;
   const loading = profileQuery.isLoading || subscriptionQuery.isLoading || plansQuery.isLoading || customerSettingsQuery.isLoading;
   const hasError = profileQuery.isError || subscriptionQuery.isError || plansQuery.isError || customerSettingsQuery.isError;
   const handoffPlan = useMemo(() => plans.find(({ code }) => code === planParam), [plans, planParam]);
@@ -136,23 +136,27 @@ export function SubscriptionPage() {
     if (loading || hasError || !handoffPlan || !planParam || handoffOpened.current === planParam) return;
     handoffOpened.current = planParam;
     setHighlightedPlan(handoffPlan.code);
-    const intent: RequestIntent = subscription?.status === 'active'
-      ? subscription.packageId === handoffPlan.code ? 'current' : 'change'
-      : 'choose';
+    if (subscription?.status !== 'active') {
+      navigate(`/checkout?plan=${encodeURIComponent(handoffPlan.code)}`, { replace: true });
+      return;
+    }
+    const intent: RequestIntent = subscription.packageId === handoffPlan.code ? 'current' : 'change';
     setDialog({ plan: handoffPlan, intent });
     const card = planCardRefs.current.get(handoffPlan.code);
     if (card) {
       const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       card.scrollIntoView?.({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
     }
-  }, [handoffPlan, hasError, loading, planParam, subscription?.packageId, subscription?.status]);
+  }, [handoffPlan, hasError, loading, navigate, planParam, subscription?.packageId, subscription?.status]);
 
   const renewalWindowDays = customerSettingsQuery.data?.renewalWindowDays ?? RENEWAL_WINDOW_DAYS;
   const canRenew = renewalDaysRemaining(subscription, new Date(), renewalWindowDays) !== null;
   const openPlanRequest = (plan: PackageDTO) => {
-    const intent: RequestIntent = subscription?.status === 'active'
-      ? subscription.packageId === plan.code ? 'current' : 'change'
-      : 'choose';
+    if (subscription?.status !== 'active') {
+      navigate(`/checkout?plan=${encodeURIComponent(plan.code)}`);
+      return;
+    }
+    const intent: RequestIntent = subscription.packageId === plan.code ? 'current' : 'change';
     setDialog({ plan, intent });
   };
   const retry = () => { void Promise.all([profileQuery.refetch(), subscriptionQuery.refetch(), plansQuery.refetch(), customerSettingsQuery.refetch()]); };
@@ -160,21 +164,16 @@ export function SubscriptionPage() {
   const submitRequest = async () => {
     if (!dialog || dialog.intent === 'current') return;
     try {
-      if (dialog.intent === 'choose') {
-        await chooseSubscription.mutateAsync({ packageId: dialog.plan.code });
-        toast.success(t('customerPlanRequestSent'));
-      } else {
-        const contact = profile ?? (user ? { contactName: user.name, email: user.email, facilityName: '' } : null);
-        if (!contact?.email || !contact.contactName) throw new Error('Customer contact details are unavailable.');
-        const subject = dialog.intent === 'renewal'
-          ? t('customerRenewalInquirySubject').replace('{plan}', dialog.plan.name)
-          : t('customerPlanInquirySubject').replace('{plan}', dialog.plan.name);
-        const message = dialog.intent === 'renewal'
-          ? `${subject}\n\n${t('customerRenewalInquiryMessage')}`
-          : `${subject}\n\n${t('customerPlanInquiryMessage').replace('{plan}', dialog.plan.name)}`;
-        await createInquiry.mutateAsync({ name: contact.contactName, email: contact.email, ...(contact.facilityName ? { facility: contact.facilityName } : {}), message });
-        toast.success(t(dialog.intent === 'renewal' ? 'customerRenewalRequestSent' : 'customerPlanChangeRequestSent'));
-      }
+      const contact = profile ?? (user ? { contactName: user.name, email: user.email, facilityName: '' } : null);
+      if (!contact?.email || !contact.contactName) throw new Error('Customer contact details are unavailable.');
+      const subject = dialog.intent === 'renewal'
+        ? t('customerRenewalInquirySubject').replace('{plan}', dialog.plan.name)
+        : t('customerPlanInquirySubject').replace('{plan}', dialog.plan.name);
+      const message = dialog.intent === 'renewal'
+        ? `${subject}\n\n${t('customerRenewalInquiryMessage')}`
+        : `${subject}\n\n${t('customerPlanInquiryMessage').replace('{plan}', dialog.plan.name)}`;
+      await createInquiry.mutateAsync({ name: contact.contactName, email: contact.email, ...(contact.facilityName ? { facility: contact.facilityName } : {}), message });
+      toast.success(t(dialog.intent === 'renewal' ? 'customerRenewalRequestSent' : 'customerPlanChangeRequestSent'));
       setDialog(null);
     } catch {
       toast.error(t('customerPlanRequestFailed'));
@@ -185,14 +184,12 @@ export function SubscriptionPage() {
     ? t('customerRenewalDialogTitle')
     : dialog?.intent === 'change'
       ? t('customerPlanChangeDialogTitle').replace('{plan}', dialog.plan.name)
-      : t('customerPlanRequestDialogTitle').replace('{plan}', dialog?.plan.name ?? '');
+      : t('customerCurrentSubscription');
   const dialogDescription = dialog?.intent === 'renewal'
     ? t('customerRenewalDialogDescription')
     : dialog?.intent === 'change'
       ? t('customerPlanChangeDialogDescription').replace('{plan}', dialog.plan.name)
-      : dialog?.intent === 'current'
-        ? t('customerCurrentPlanNoAction')
-        : t('customerPlanRequestDialogDescription');
+      : t('customerCurrentPlanNoAction');
 
   return <div className="grid min-w-0 gap-6 sm:gap-7">
     {stateOverride === 'loading' || loading
@@ -227,7 +224,7 @@ export function SubscriptionPage() {
       {dialog && <div className="grid gap-3 rounded-xl border border-mist-100 bg-white-50 p-4 text-sm">
         <div className="flex flex-wrap justify-between gap-3"><span className="text-slate-500">{t('customerPlan')}</span><span className="font-semibold text-ink-900">{dialog.plan.name}</span></div>
         <div className="flex flex-wrap justify-between gap-3"><span className="text-slate-500">{t('customerMonthlyPrice')}</span><span className="font-semibold text-ink-900">{formatMoney(dialog.plan.priceMonthly)} / {t('customerMonth')}</span></div>
-        {dialog.intent === 'choose' && <p className="border-t border-mist-100 pt-3 text-slate-500">{t('customerActivationReview')}</p>}
+        {dialog.intent === 'change' && <p className="border-t border-mist-100 pt-3 text-slate-500">{t('customerActivationReview')}</p>}
       </div>}
     </Modal>
   </div>;

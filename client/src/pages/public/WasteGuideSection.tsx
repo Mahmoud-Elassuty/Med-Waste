@@ -85,9 +85,9 @@ export default function WasteGuideSection() {
     return <PinnedWasteGuide wasteTypes={wasteTypes} isLoading={isLoading} />;
   }
 
-  return <section id="waste-guide" aria-labelledby="home-waste-guide-heading" className="scroll-mt-20 bg-white py-16 sm:py-20 lg:py-28">
+  return <section id="waste-guide" aria-labelledby="home-waste-guide-heading" className="scroll-mt-20 bg-white py-9 sm:py-12 lg:py-16">
     <Container>
-      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:gap-12 xl:gap-16">
+      <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:gap-9 xl:gap-12">
         <WasteGuideIntro />
         <div className="min-w-0">
           {isLoading && <WasteGuideSkeleton />}
@@ -155,13 +155,13 @@ function matchesPinnedMode(): boolean {
 
 function WasteGuideIntro() {
   return <div className="max-w-xl">
-    <div aria-hidden="true" className="grid h-16 w-16 place-items-center rounded-2xl bg-waste-infectious text-white shadow-sm">
+    <div aria-hidden="true" className="public-icon-tile grid h-12 w-12 place-items-center rounded-2xl bg-waste-infectious text-white shadow-sm">
       <FontAwesomeIcon icon={faFlask} className="text-xl" />
     </div>
-    <Eyebrow className="mt-5">{t('homeWasteGuideEyebrow')}</Eyebrow>
-    <h2 id="home-waste-guide-heading" className="mt-3 max-w-lg font-display text-[clamp(2rem,3.2vw,3rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-ink-900">{t('homeWasteGuideTitle')}</h2>
-    <p className="mt-5 max-w-lg text-sm leading-6 text-slate-500 sm:text-base sm:leading-7">{t('homeWasteGuideDescription')}</p>
-    <Button to="/waste-guide" variant="secondary" trailingIcon={faArrowRight} className="mt-7">{t('homeWasteGuideExplore')}</Button>
+    <Eyebrow className="mt-4">{t('homeWasteGuideEyebrow')}</Eyebrow>
+    <h2 id="home-waste-guide-heading" className="mt-2 max-w-lg font-display text-[clamp(1.85rem,2.8vw,2.6rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-ink-900">{t('homeWasteGuideTitle')}</h2>
+    <p className="mt-3 max-w-lg text-sm leading-6 text-slate-500 sm:text-base sm:leading-7">{t('homeWasteGuideDescription')}</p>
+    <Button to="/waste-guide" variant="secondary" trailingIcon={faArrowRight} className="mt-4">{t('homeWasteGuideExplore')}</Button>
   </div>;
 }
 

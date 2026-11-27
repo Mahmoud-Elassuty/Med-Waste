@@ -108,7 +108,7 @@ export function CartDrawer({ open, onOpenChange, items, products, onAdd, onSetQu
             <span className="text-sm font-medium text-slate-500">{t('shopSubtotal')}</span>
             <strong data-testid="shop-cart-subtotal" className="font-display text-xl tabular-nums text-ink-900">{formatShopMoney(calculateCartSubtotal(items, products))}</strong>
           </div>
-          <Button to="/checkout" disabled={rows.length === 0} variant="primary" className="min-h-12 w-full rounded-xl text-ink-900">{t('shopCheckout')}</Button>
+          <Button to="/checkout" onClick={() => onOpenChange(false)} disabled={rows.length === 0} variant="primary" className="min-h-12 w-full rounded-xl text-ink-900">{t('shopCheckout')}</Button>
         </footer>}
       </Dialog.Content>
     </Dialog.Portal>

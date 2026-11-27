@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm, type FieldPath, type UseFormRegisterReturn } from 'react-hook-form';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
+import { motion, useReducedMotion } from 'motion/react';
 import { ApiError } from '../../lib/api';
 import { GuestOnly } from '../../routes/AuthGuards';
 import { Button } from '../../components/ui/Button';
@@ -12,6 +13,7 @@ import { useAuth } from '../../lib/auth/AuthProvider';
 import { getPostAuthPath, getPreservedAuthSearch } from '../../lib/auth/authRedirect';
 import { loginInputSchema, registerFormSchema, type LoginInput, type RegisterFormInput, type RegisterInput } from '@medwaste/shared';
 import { t } from '../../lib/i18n';
+import { LogoMark } from '../../components/brand/LogoMark';
 
 function issueMessage(field: string, code: string, message: string, value: unknown): string {
   if (typeof value === 'string' && !value.trim()) return t('authErrorRequired');
@@ -29,14 +31,21 @@ function isDuplicateEmail(error: unknown): boolean {
 }
 
 function AuthFrame({ title, description, children, footer }: { title: string; description: string; children: ReactNode; footer: ReactNode }) {
-  return <section className="bg-white-50 py-14 sm:py-20">
+  const reducedMotion = useReducedMotion();
+  return <section className="grid min-h-[calc(100svh-5rem)] content-center bg-mist-100 px-0 py-5 sm:py-7">
     <Container>
-      <div className="mx-auto max-w-xl">
-        <p className="font-mono text-xs uppercase tracking-[0.16em] text-teal-700">{t('authEyebrow')}</p>
-        <h1 className="mt-3 font-display text-4xl text-ink-900 sm:text-5xl">{title}</h1>
-        <p className="mt-3 text-base leading-7 text-slate-500">{description}</p>
-        <div className="mt-8 rounded-3xl border border-mist-100 bg-white p-5 shadow-sm sm:p-8">{children}</div>
-        <p className="mt-6 text-center text-sm text-slate-500">{footer}</p>
+      <div className="mx-auto max-w-lg">
+        <motion.div initial={reducedMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}>
+          <motion.div initial={reducedMotion ? false : { opacity: 0, scale: 0.6, rotate: -16 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} transition={{ duration: 0.42, ease: 'backOut' }} className="relative z-10 mx-auto -mb-5 grid h-12 w-12 place-items-center rounded-2xl border-4 border-mist-100 bg-teal-900 text-signal-500 shadow-md">
+            <LogoMark className="h-7 w-7" />
+          </motion.div>
+          <div className="rounded-3xl border border-teal-700/20 border-t-4 border-t-signal-500 bg-white p-5 pt-8 shadow-sm transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-7 sm:pt-9">
+            <h1 className="font-display text-3xl font-semibold tracking-tight text-ink-900 sm:text-4xl">{title}</h1>
+            <p className="mt-1 text-sm leading-6 text-slate-500">{description}</p>
+            <div className="mt-5">{children}</div>
+          </div>
+        </motion.div>
+        <p className="mt-3 text-center text-sm text-slate-500">{footer}</p>
       </div>
     </Container>
   </section>;
@@ -65,6 +74,22 @@ function PasswordField({ label, autoComplete, error, registerProps }: {
   </div>;
 }
 
+function LoginSuccessOverlay() {
+  const reducedMotion = useReducedMotion();
+  return <motion.div initial={reducedMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reducedMotion ? 0 : 0.22 }} role="status" aria-live="polite" className="fixed inset-0 z-[100] grid place-items-center bg-ink-900/95 px-6 text-center text-white backdrop-blur-md">
+    <div className="grid justify-items-center">
+      <div className="relative grid h-32 w-32 place-items-center">
+        <motion.span aria-hidden="true" className="absolute inset-0 rounded-full border border-teal-300/60" animate={reducedMotion ? undefined : { scale: [0.65, 1.35], opacity: [0.6, 0] }} transition={reducedMotion ? undefined : { duration: 1, repeat: 1, ease: 'easeOut' }} />
+        <motion.div initial={reducedMotion ? false : { scale: 0.35, rotate: -120, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ duration: reducedMotion ? 0 : 0.65, type: 'spring', stiffness: 170, damping: 13 }} className="grid h-24 w-24 place-items-center rounded-[2rem] border border-white/15 bg-teal-700 text-signal-500 shadow-[0_0_70px_rgba(45,131,130,0.35)]">
+          <LogoMark className="h-14 w-14" />
+        </motion.div>
+      </div>
+      <motion.h2 initial={reducedMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reducedMotion ? 0 : 0.35, delay: reducedMotion ? 0 : 0.12 }} className="mt-3 font-display text-3xl font-semibold">{t('authWelcomeBack')}</motion.h2>
+      <p className="mt-2 text-sm text-teal-100">{t('authLoginSuccessDescription')}</p>
+    </div>
+  </motion.div>;
+}
+
 export function LoginPage() {
   return <GuestOnly><LoginForm /></GuestOnly>;
 }
@@ -73,13 +98,24 @@ function LoginForm() {
   const { login } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const reducedMotion = useReducedMotion();
   const summaryRef = useRef<HTMLDivElement>(null);
+  const completionTimer = useRef<number | null>(null);
   const [showSummary, setShowSummary] = useState(false);
+  const [loginComplete, setLoginComplete] = useState(false);
   const { register, handleSubmit, setError, clearErrors, formState, setValue } = useForm<LoginInput>({ defaultValues: { email: '', password: '' } });
 
   const fieldErrors = useMemo(() => [formState.errors.email?.message, formState.errors.password?.message].filter((value): value is string => Boolean(value)), [formState.errors]);
   const summaryErrors = [...fieldErrors, formState.errors.root?.server?.message].filter((value): value is string => Boolean(value));
   useEffect(() => { if (showSummary) summaryRef.current?.focus(); }, [showSummary, formState.submitCount]);
+  useEffect(() => () => { if (completionTimer.current !== null) window.clearTimeout(completionTimer.current); }, []);
+
+  const finishLogin = (role: 'customer' | 'admin') => {
+    setLoginComplete(true);
+    completionTimer.current = window.setTimeout(() => {
+      navigate(getPostAuthPath(role, location.search), { replace: true });
+    }, reducedMotion ? 0 : 900);
+  };
 
   const onSubmit = handleSubmit(async (values) => {
     clearErrors();
@@ -95,7 +131,7 @@ function LoginForm() {
     }
     try {
       const user = await login(parsed.data, location.search);
-      navigate(getPostAuthPath(user.role, location.search), { replace: true });
+      finishLogin(user.role);
     } catch {
       // Keep login failures indistinguishable so the form does not reveal account existence.
       setError('root.server', { type: 'server', message: t('authIncorrectCredentials') });
@@ -112,7 +148,7 @@ function LoginForm() {
       setShowSummary(false);
       try {
         const user = await login({ email, password }, location.search);
-        navigate(getPostAuthPath(user.role, location.search), { replace: true });
+        finishLogin(user.role);
       } catch {
         setError('root.server', { type: 'server', message: t('authIncorrectCredentials') });
         setShowSummary(true);
@@ -120,8 +156,9 @@ function LoginForm() {
     })();
   };
 
-  return <AuthFrame title={t('authLoginTitle')} description={t('authLoginDescription')} footer={<Link className="font-semibold text-teal-700 underline decoration-signal-500 underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500" to={`/register${getPreservedAuthSearch(location.search)}`}>{t('authNeedAccount')}</Link>}>
-    <form noValidate onSubmit={onSubmit} className="grid gap-5">
+  return <>
+  <AuthFrame title={t('authLoginTitle')} description={t('authLoginDescription')} footer={<Link className="font-semibold text-teal-700 underline decoration-signal-500 underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500" to={`/register${getPreservedAuthSearch(location.search)}`}>{t('authNeedAccount')}</Link>}>
+    <form noValidate onSubmit={onSubmit} className="grid gap-3 [&_input]:transition-colors [&_input]:hover:border-teal-700/60">
       <FormErrorSummary errors={showSummary ? summaryErrors : []} summaryRef={summaryRef} />
       <Input {...register('email')} label={t('authEmail')} type="email" autoComplete="email" required error={formState.errors.email?.message} />
       <PasswordField label={t('authPassword')} autoComplete="current-password" error={formState.errors.password?.message} registerProps={register('password')} />
@@ -135,7 +172,9 @@ function LoginForm() {
         <Button type="button" size="sm" variant="outline" disabled={formState.isSubmitting} onClick={() => quickLogin('omar@gardencity.medwaste.test')}>{t('authDemoPendingCustomer')}</Button>
       </div>
     </div>}
-  </AuthFrame>;
+  </AuthFrame>
+  {loginComplete && <LoginSuccessOverlay />}
+  </>;
 }
 
 export function RegisterPage() {
@@ -189,7 +228,7 @@ function RegisterForm() {
   });
 
   return <AuthFrame title={t('authRegisterTitle')} description={t('authRegisterDescription')} footer={<Link className="font-semibold text-teal-700 underline decoration-signal-500 underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500" to={`/login${getPreservedAuthSearch(location.search)}`}>{t('authAlreadyAccount')}</Link>}>
-    <form noValidate onSubmit={onSubmit} className="grid gap-5">
+    <form noValidate onSubmit={onSubmit} className="grid gap-3 [&_input]:transition-colors [&_input]:hover:border-teal-700/60">
       <FormErrorSummary errors={showSummary ? summaryErrors : []} summaryRef={summaryRef} />
       <Input {...register('facilityName')} label={t('authFacilityName')} autoComplete="organization" required error={formState.errors.facilityName?.message} />
       <Input {...register('contactName')} label={t('authContactName')} autoComplete="name" required error={formState.errors.contactName?.message} />

@@ -9,7 +9,7 @@ import { Container } from '../../components/ui/Container';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useProducts } from '../../hooks';
-import { useCart } from '../../lib/cart';
+import { openCartDrawer, useCart } from '../../lib/cart';
 import { t } from '../../lib/i18n';
 import { formatShopMoney, getRelatedProducts } from '../../lib/shop/logic';
 
@@ -48,7 +48,13 @@ export function ProductDetailPage() {
   const quantityInCart = cart.items.find((item) => item.productId === product.sku)?.qty ?? 0;
   const addSelectedQuantity = () => {
     cart.add(product.sku, quantityToAdd);
+    openCartDrawer();
     setAnnouncement(`${t('shopCartChangedAdded')} ${quantityToAdd} × ${product.name}.`);
+  };
+
+  const addRelatedProduct = (sku: string) => {
+    cart.add(sku);
+    openCartDrawer();
   };
 
   return <>
@@ -129,7 +135,7 @@ export function ProductDetailPage() {
             <Link to="/shop" className="inline-flex min-h-10 items-center gap-2 rounded px-2 text-xs font-semibold text-teal-700 hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">{t('shopDetailBackToShop')}<FontAwesomeIcon icon={faArrowRight} aria-hidden="true" /></Link>
           </div>
           {related.length ? <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {related.map((item) => <RelatedProduct key={item.sku} product={item} onAdd={() => cart.add(item.sku)} />)}
+            {related.map((item) => <RelatedProduct key={item.sku} product={item} onAdd={() => addRelatedProduct(item.sku)} />)}
           </ul> : <EmptyState title={t('shopRelatedEmptyTitle')} description={t('shopRelatedSuppliesEmpty')} />}
         </Container>
       </section>

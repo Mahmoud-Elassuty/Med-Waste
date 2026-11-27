@@ -219,9 +219,11 @@ export type Manifest = z.infer<typeof manifestSchema>;
 export const manifestArraySchema = z.array(manifestSchema);
 export const publicManifestSchema = z.object({
   manifestNumber: z.string().regex(/^MW-\d{4}-\d{6}$/),
-  collectedAt: isoDateTimeSchema,
-  items: z.array(manifestItemSchema),
+  issuedAt: isoDateTimeSchema,
+  facilityName: z.string().trim().min(1).max(200),
+  items: z.array(z.object({ wasteType: wasteTypeSchema, recordedKg: kgSchema }).strict()).min(1),
   totalKg: kgSchema,
+  issuedBy: z.literal('MedWaste'),
 }).strict();
 export type PublicManifest = z.infer<typeof publicManifestSchema>;
 
@@ -287,6 +289,7 @@ export const inquirySchema = z.object({
   name: z.string().trim().min(1),
   facility: z.string().trim().nullable(),
   email: z.string().email(),
+  phone: phoneSchema.nullable().optional(),
   subject: z.string().trim().min(1).max(200).optional(),
   type: z.enum(INQUIRY_TYPES).optional(),
   message: z.string().trim().min(1).max(5000),
@@ -402,9 +405,10 @@ export const createOrderInputSchema = z.object({
 }).strict();
 export type CreateOrderInput = z.input<typeof createOrderInputSchema>;
 export const createInquiryInputSchema = z.object({
-  name: z.string().trim().min(1),
-  facility: z.string().trim().max(200).optional(),
+  name: z.string().trim().min(2).max(80),
+  facility: z.string().trim().min(2).max(120).optional(),
   email: emailSchema,
+  phone: phoneSchema.optional(),
   subject: z.string().trim().min(1).max(200).optional(),
   type: z.enum(INQUIRY_TYPES).optional(),
   message: z.string().trim().min(1).max(5000),

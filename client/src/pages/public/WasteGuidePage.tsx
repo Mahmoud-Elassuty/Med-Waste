@@ -70,15 +70,15 @@ export function WasteGuidePage() {
   const wasteTypes = orderWasteTypes(data ?? []);
 
   return <div className="bg-white text-ink-900">
-    <section aria-labelledby="waste-guide-page-title" className="mx-auto flex min-h-[320px] w-full max-w-[1152px] items-center px-4 py-12 sm:min-h-[357px] sm:px-6 sm:py-16 lg:py-20">
-      <div className="grid w-full items-center gap-7 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-16">
+    <section aria-labelledby="waste-guide-page-title" className="mx-auto flex min-h-[250px] w-full max-w-[1152px] items-center px-4 py-8 sm:min-h-[280px] sm:px-6 sm:py-10 lg:py-12">
+      <div className="grid w-full items-center gap-5 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-12">
         <div>
           <Eyebrow>{t('homeWasteGuideClassification')}</Eyebrow>
-          <h1 id="waste-guide-page-title" className="mt-5 max-w-[800px] font-display text-[clamp(2.5rem,5vw,4.5rem)] font-semibold leading-[1.02] tracking-[-0.05em] text-ink-900">
+          <h1 id="waste-guide-page-title" className="mt-3 max-w-[720px] font-display text-[clamp(2.25rem,4.4vw,3.6rem)] font-semibold leading-[1.02] tracking-[-0.05em] text-ink-900">
             {t('homeWasteGuideTitle')}
           </h1>
         </div>
-        <p className="max-w-[300px] text-sm leading-6 text-slate-500 sm:text-base sm:leading-7 lg:mt-8">
+        <p className="max-w-[300px] text-sm leading-6 text-slate-500 sm:text-base sm:leading-7 lg:mt-4">
           {t('wasteGuidePageDescription')}
         </p>
       </div>
@@ -106,10 +106,6 @@ function WasteGuidePanels({ wasteTypes }: { wasteTypes: WasteTypeDTO[] }) {
     <section aria-label={t('wasteGuideStreamsLabel')} className="flex w-full flex-col overflow-hidden lg:h-[640px] lg:flex-row">
       {wasteTypes.map((wasteType, index) => <WasteGuidePanel key={wasteType.key} wasteType={wasteType} index={index} />)}
     </section>
-    <div className="mx-auto flex w-full max-w-[1152px] flex-col gap-4 px-4 py-10 sm:px-6 md:flex-row md:items-center md:justify-between md:py-10">
-      <p className="font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-slate-500">{t('wasteGuideInteractionHint')}</p>
-      <p className="font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-slate-500">{t('wasteGuideInformationNote')}</p>
-    </div>
   </>;
 }
 

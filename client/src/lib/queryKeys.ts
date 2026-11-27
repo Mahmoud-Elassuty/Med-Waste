@@ -2,6 +2,7 @@ export const queryKeys = {
   auth: { currentUser: ['auth', 'me'] as const },
   public: {
     packages: ['public', 'packages'] as const,
+    manifest: (code: string) => ['public', 'manifest', code] as const,
     products: {
       catalog: (limit = 100) => ['public', 'products', 'catalog', limit] as const,
       featured: (limit = 3) => ['public', 'products', 'featured', limit] as const,

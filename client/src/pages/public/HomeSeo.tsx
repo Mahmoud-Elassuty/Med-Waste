@@ -102,3 +102,27 @@ export function HomeSeo() {
 
   return null;
 }
+
+/** Search engines should not index verification lookups or their private lookup codes. */
+export function NoIndexSeo() {
+  useEffect(() => {
+    const selector = 'meta[name="robots"]';
+    let element = document.head.querySelector<HTMLMetaElement>(selector);
+    const created = !element;
+    if (!element) {
+      element = document.createElement('meta');
+      element.name = 'robots';
+      document.head.append(element);
+    }
+    const previous = created ? null : element.content;
+    element.content = 'noindex, nofollow';
+    return () => {
+      if (created) element?.remove();
+      else if (element) {
+        if (previous === null) element.removeAttribute('content');
+        else element.content = previous;
+      }
+    };
+  }, []);
+  return null;
+}

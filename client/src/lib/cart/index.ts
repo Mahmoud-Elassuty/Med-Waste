@@ -2,7 +2,13 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 
 export interface CartItem { productId: string; qty: number }
 const STORAGE_KEY = 'medwaste-cart';
+export const OPEN_CART_EVENT = 'medwaste:open-cart';
 const listeners = new Set<() => void>();
+
+/** Opens the shared cart drawer from any public product surface. */
+export function openCartDrawer(): void {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(OPEN_CART_EVENT));
+}
 
 function readItems(): CartItem[] {
   try {

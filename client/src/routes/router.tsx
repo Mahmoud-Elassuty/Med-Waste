@@ -14,6 +14,9 @@ const ShopPage = lazy(() => import('../pages/public/Shop').then(({ ShopPage: Com
 const ProductDetailPage = lazy(() => import('../pages/public/ProductDetail').then(({ ProductDetailPage: Component }) => ({ default: Component })));
 const WasteGuidePage = lazy(() => import('../pages/public/WasteGuidePage').then(({ WasteGuidePage: Component }) => ({ default: Component })));
 const WasteTypePage = lazy(() => import('../pages/public/WasteTypePage').then(({ WasteTypePage: Component }) => ({ default: Component })));
+const ContactPage = lazy(() => import('../pages/public/Contact').then(({ ContactPage: Component }) => ({ default: Component })));
+const AboutPage = lazy(() => import('../pages/public/About').then(({ AboutPage: Component }) => ({ default: Component })));
+const VerifyManifestPage = lazy(() => import('../pages/public/VerifyManifest').then(({ VerifyManifestPage: Component }) => ({ default: Component })));
 const RoutePlaceholder = lazy(() => import('../pages/public/RoutePlaceholder').then(({ RoutePlaceholder: Component }) => ({ default: Component })));
 const NotFoundPage = lazy(() => import('../pages/public/RoutePlaceholder').then(({ NotFoundPage: Component }) => ({ default: Component })));
 const Styleguide = lazy(() => import('../pages/public/Styleguide').then(({ Styleguide: Component }) => ({ default: Component })));
@@ -41,6 +44,7 @@ const AdminPackagesPage = lazy(() => import('../pages/dashboard/admin/PackagesPa
 const AdminSettingsPage = lazy(() => import('../pages/dashboard/admin/SettingsPage').then(({ AdminSettingsPage: Component }) => ({ default: Component })));
 const LoginPage = lazy(() => import('../pages/public/AuthPages').then(({ LoginPage: Component }) => ({ default: Component })));
 const RegisterPage = lazy(() => import('../pages/public/AuthPages').then(({ RegisterPage: Component }) => ({ default: Component })));
+const CheckoutPage = lazy(() => import('../pages/public/Checkout').then(({ CheckoutPage: Component }) => ({ default: Component })));
 
 function RouteFallback() {
   return <div role="status" aria-label="Loading page" className="min-h-[60vh] bg-white-50 px-5 py-12"><div className="mx-auto grid max-w-6xl gap-5"><Skeleton shape="text" className="w-1/4" /><Skeleton shape="text" className="h-12 w-2/3" /><Skeleton className="h-64 w-full" /></div></div>;
@@ -56,18 +60,18 @@ export const router = createBrowserRouter([
     { path: '/packages', element: lazyRoute(PackagesPage), handle: { titleKey: 'navPackages' } },
     { path: '/shop', element: lazyRoute(ShopPage), handle: { titleKey: 'navShop' } },
     { path: '/shop/:slug', element: lazyRoute(ProductDetailPage) },
-    { path: '/checkout', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'shopCheckoutTitle' } },
+    { path: '/checkout', element: <RequireRole role="customer">{lazyRoute(CheckoutPage)}</RequireRole>, handle: { titleKey: 'shopCheckoutTitle' } },
     { path: '/waste-guide', element: lazyRoute(WasteGuidePage), handle: { titleKey: 'navWasteGuide' } },
     { path: '/waste-guide/:key', element: lazyRoute(WasteTypePage) },
-    { path: '/about', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'navAbout' } },
-    { path: '/contact', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'navContact' } },
+    { path: '/about', element: lazyRoute(AboutPage), handle: { titleKey: 'navAbout' } },
+    { path: '/contact', element: lazyRoute(ContactPage), handle: { titleKey: 'navContact' } },
     { path: '/login', element: lazyRoute(LoginPage), handle: { titleKey: 'navLogin' } },
     { path: '/register', element: lazyRoute(RegisterPage), handle: { titleKey: 'navGetStarted' } },
     { path: '/terms', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'footerTerms' } },
     { path: '/privacy', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'footerPrivacy' } },
     { path: '/medical-waste-policy', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'footerPolicy' } },
-    { path: '/verify', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'footerVerify' } },
-    { path: '/verify/:code', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'footerVerify' } },
+    { path: '/verify', element: lazyRoute(VerifyManifestPage), handle: { titleKey: 'footerVerify' } },
+    { path: '/verify/:code', element: lazyRoute(VerifyManifestPage), handle: { titleKey: 'footerVerify' } },
     { path: '*', element: lazyRoute(NotFoundPage) },
   ] },
   { path: '/app', element: <RequireRole role="customer"><CustomerLayout /></RequireRole>, children: createDashboardChildRoutes('customer', lazyRoute(DashboardPage), {

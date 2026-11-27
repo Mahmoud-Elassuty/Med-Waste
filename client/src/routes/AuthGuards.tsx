@@ -23,7 +23,8 @@ export function RequireRole({ role, children }: { role: UserRole; children?: Rea
 
 export function GuestOnly({ children }: { children: ReactNode }) {
   const { status, user, postAuthRedirect } = useAuth();
+  const location = useLocation();
   if (status === 'loading') return <AuthLoading />;
-  if (user) return <Navigate to={postAuthRedirect ?? getDashboardPath(user.role)} replace />;
+  if (user && !(location.pathname === '/login' && postAuthRedirect)) return <Navigate to={postAuthRedirect ?? getDashboardPath(user.role)} replace />;
   return children;
 }
