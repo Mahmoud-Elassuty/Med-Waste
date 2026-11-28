@@ -13,7 +13,7 @@
 
 ## 2026-11-27–28 — B1 foundation
 
-Branch: `codex/b1-supabase-foundation`. Database/backend preparation is implemented and checked; the Vercel preview remains pending.
+Started on `codex/b1-supabase-foundation`, now on `main`. **B1 complete as of 2026-11-28:** database/backend preparation and the live Vercel health check are verified. Deployment troubleshooting below is retained as history.
 
 ### Completed
 
@@ -44,9 +44,9 @@ Branch: `codex/b1-supabase-foundation`. Database/backend preparation is implemen
 - `npm run check:bundle`: passed, no mock-only markers in production browser JavaScript.
 - `git diff --check`: passed.
 
-### Remaining B1 acceptance item
+### Initial deployment handoff (completed below)
 
-The Vercel preview has **not** been deployed or verified. Vercel MCP capabilities `get_git_deployment_context` and `create_git_project` are not available in this session. The `deploy-with-vercel` skill requires stopping the deployment step when a required tool is unavailable; no deployment URL was invented. Complete account/project connection with the user, using the free tier/generated domain, then verify the actual remote `/api/health` response before closing B1.
+At the initial handoff, Vercel had not been deployed or verified. Vercel MCP capabilities `get_git_deployment_context` and `create_git_project` were unavailable, so project creation proceeded with the user through the dashboard on the free tier. The hosted acceptance check is now recorded in the closeout below.
 
 The website's business workflows remain on MSW until their respective B2–B7 implementations. B2 will use Supabase Auth; payment simulation and pending/manual activation remain the agreed behavior. Earlier unrelated untracked documents under `docs/New folder/` were left untouched.
 
@@ -71,3 +71,11 @@ The website's business workflows remain on MSW until their respective B2–B7 im
 - GitHub reported the corrected TypeScript deployment `b7c8b83` successful. The production alias is `https://med-waste-rho.vercel.app`.
 - Direct HTTP checks found application JSON at `/` and `/api`, but a platform-level `X-Vercel-Error: NOT_FOUND` at `/api/health`. The legacy `server/api/index.ts` function coexisted with the native Express entrypoint and reserved `/api` routing.
 - Removed the legacy function adapter and its TypeScript include so all application routes use the native Express entrypoint. Domain routes and responses are unchanged. Remote health acceptance will be recorded after the new deployment is verified.
+
+### B1 closeout — 2026-11-28
+
+- Project: `mahmoud-hassan1/med-waste`, deployed from `main`, using the generated free domain. Successful application commit: `5f0abe1`.
+- Deployment: https://vercel.com/mahmoud-hassan1/med-waste/GoHAxX8P1LMxgTePQnpUaWL4NTC2 — Vercel reported success through the GitHub commit status.
+- Verified the actual production URL https://med-waste-rho.vercel.app/api/health directly: **HTTP 200**, `Cache-Control: no-store`, response `{"data":{"status":"ok","db":"up","time":"2026-11-28T10:53:24.194Z"}}`.
+- This confirms the hosted server can query Supabase. B1's database foundation, guarded seed, RLS and deployment health acceptance are complete. The validation counts above are the completed B1 runs; the deployment corrections additionally passed the server build and focused compiler checks, without rerunning the full test suite.
+- B2 is next: real Supabase authentication and sessions. Business workflows still use MSW until their respective phases; this API currently exposes health only. Payment remains simulated and subscription activation remains manual.

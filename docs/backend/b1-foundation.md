@@ -60,12 +60,12 @@ docker stop medwaste-b1-test
 
 Wait for PostgreSQL readiness before the test command. Use a new disposable container for each full integration run; stopping a container created with `--rm` removes its test data.
 
-## Vercel preview handoff
+## Verified Vercel deployment
 
-B1's Vercel preview is **not deployed yet**. The configured tools do not include Vercel `get_git_deployment_context` or `create_git_project`; no deployment URL has been produced. The deployment skill requires stopping the deployment step when these capabilities are missing. Connect the Vercel integration before automation, or complete the account-side setup together with the user.
+The user created the free-tier Vercel project `mahmoud-hassan1/med-waste` through the dashboard. Application commit `5f0abe1` deployed successfully from `main`. The live URL https://med-waste-rho.vercel.app/api/health returned **HTTP 200**, `status: ok`, and `db: up` on 2026-11-28 at 10:53:24 UTC. B1 hosting acceptance is complete. Vercel management MCP tools remain unavailable; GitHub commit statuses and direct HTTP checks were used to verify the deployment.
 
 Use root directory `server` and the Express preset. Vercel's native Express entrypoint is the default-exported application in `server/src/app.ts`; the local port listener remains available. Do not add a parallel `server/api` function directory: it reserves `/api` routing and can prevent nested paths from reaching Express. `server/vercel.json` configures dependency installation and builds the shared workspace before the server. Keep the default access to files outside the root directory enabled so the shared workspace can be included. Leave build/install/output overrides disabled in the dashboard to use the committed configuration. No migration or seed runs during deployment.
 
 Configure `NODE_ENV=production`, the approved `CLIENT_ORIGIN`, the runtime database URL and project settings as server-only variables for Production and Preview. The ignored local `server/.env.vercel` prepared for this setup can be imported through the dashboard's Import .env control; it must never be committed or included in screenshots. Update the frontend origin after the frontend is deployed. Keep migration credentials out of the browser and out of normal request handling.
 
-Acceptance for the later preview: actual generated Vercel URL + `GET /api/health` returning HTTP 200 and `db: up`. A local health result does not satisfy that deployment requirement. Client/server same-origin rewrites and real auth cookies are handled in subsequent phases; do not point the live UI at a health-only API.
+For later deployments, verify the actual generated Vercel URL with `GET /api/health` returning HTTP 200 and `db: up`. Client/server same-origin rewrites and real auth cookies are handled in subsequent phases; do not point the live UI at a health-only API.
