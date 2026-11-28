@@ -9,6 +9,7 @@ import { createHealthRouter, type HealthOptions } from './routes/health.js';
 import { checkDatabase } from './db/client.js';
 import { createAuthRouter } from './routes/auth.js';
 import { requireRole } from './auth/identity.js';
+import { createAdminSubscriptionsRouter, createCustomerRouter, createPackagesRouter } from './routes/subscriptions.js';
 
 export function createApp(options: HealthOptions = {
   checkDatabase: env.DATABASE_URL ? checkDatabase : undefined,
@@ -27,8 +28,11 @@ export function createApp(options: HealthOptions = {
   app.use('/api', createHealthRouter(options));
   app.use('/api/v1', createHealthRouter(options));
   app.use('/api/auth', createAuthRouter());
+  app.use('/api/packages', createPackagesRouter());
   app.use('/api/admin', requireRole('admin'));
   app.use('/api/me', requireRole('customer'));
+  app.use('/api/admin', createAdminSubscriptionsRouter());
+  app.use('/api/me', createCustomerRouter());
   app.use(notFound);
   app.use(errorHandler);
   return app;

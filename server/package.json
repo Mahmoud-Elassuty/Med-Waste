@@ -13,6 +13,7 @@
     "admin:create": "tsx src/scripts/create-admin.ts",
     "check:auth": "tsx src/scripts/check-auth.ts",
     "check:admin": "tsx src/scripts/check-admin.ts",
+    "check:subscriptions": "tsx src/scripts/check-subscriptions.ts",
     "db:validate": "prisma validate",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
