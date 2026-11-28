@@ -119,8 +119,10 @@ const configuredOrigin = (import.meta.env.VITE_API_URL ?? import.meta.env.VITE_A
 const testOrigin = import.meta.env.MODE === 'test' && typeof window !== 'undefined' ? window.location.origin : '';
 const API_BASE = `${configuredOrigin ?? testOrigin}/api`;
 let memoryToken: string | null = null;
-const TOKEN_KEY = 'medwaste.mock.token';
 export const AUTH_EXPIRED_EVENT = 'medwaste:auth-expired';
+
+// Remove tokens left by the earlier browser-only mock; they are never reused.
+try { if (typeof localStorage !== 'undefined') localStorage.removeItem('medwaste.mock.token'); } catch { /* Storage can be disabled. */ }
 
 export class ApiError extends Error {
   constructor(
@@ -135,22 +137,17 @@ export class ApiError extends Error {
 }
 
 export function getAuthToken(): string | null {
-  try {
-    return typeof localStorage === 'undefined' ? memoryToken : localStorage.getItem(TOKEN_KEY) ?? memoryToken;
-  } catch {
-    return memoryToken;
-  }
+  return memoryToken;
 }
 
 export function setAuthToken(token: string | null): void {
   memoryToken = token;
-  try {
-    if (typeof localStorage === 'undefined') return;
-    if (token) localStorage.setItem(TOKEN_KEY, token);
-    else localStorage.removeItem(TOKEN_KEY);
-  } catch {
-    // Keep the in-memory token for browsers where storage is unavailable.
-  }
+}
+
+let refreshPromise: Promise<Session> | null = null;
+export function refreshSession(): Promise<Session> {
+  refreshPromise ??= api<unknown>('/auth/refresh', { method: 'POST' }).then((value) => saveSession(sessionSchema.parse(value))).finally(() => { refreshPromise = null; });
+  return refreshPromise;
 }
 
 function unwrapData(body: unknown): unknown {
@@ -158,7 +155,7 @@ function unwrapData(body: unknown): unknown {
   return body;
 }
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function api<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   const token = getAuthToken();
@@ -166,7 +163,11 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE}${path.startsWith('/') ? path : `/${path}`}`, { ...init, headers, credentials: 'include' });
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    if (response.status === 401 && token && !['/auth/login', '/auth/register', '/auth/logout', '/auth/me', '/auth/change-password'].includes(path) && typeof window !== 'undefined') {
+    const authPath = path.startsWith('/auth/');
+    if (response.status === 401 && token && retry && !authPath) {
+      try { await refreshSession(); return api<T>(path, init, false); } catch { /* Session has expired. */ }
+    }
+    if (response.status === 401 && token && !authPath && typeof window !== 'undefined') {
       setAuthToken(null);
       window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
     }
@@ -210,7 +211,10 @@ export async function logout(): Promise<void> {
     setAuthToken(null);
   }
 }
-export async function getCurrentUser(): Promise<User> { return getValidated('/auth/me', userSchema); }
+export async function getCurrentUser(): Promise<User> {
+  if (!getAuthToken()) await refreshSession();
+  return getValidated('/auth/me', userSchema);
+}
 export async function changePassword(input: ChangePasswordInput): Promise<{ changed: true }> {
   return sendValidated('/auth/change-password', 'POST', input, changePasswordSchema, changePasswordResponseSchema);
 }

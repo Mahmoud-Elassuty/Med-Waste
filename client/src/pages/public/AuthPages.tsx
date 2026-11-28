@@ -164,7 +164,7 @@ function LoginForm() {
       <PasswordField label={t('authPassword')} autoComplete="current-password" error={formState.errors.password?.message} registerProps={register('password')} />
       <Button type="submit" size="lg" loading={formState.isSubmitting} disabled={formState.isSubmitting} className="mt-1 w-full">{t('authLoginAction')}</Button>
     </form>
-    {import.meta.env.DEV && <div className="mt-6 border-t border-mist-100 pt-5">
+    {(import.meta.env.VITE_USE_MOCK === 'true' || (import.meta.env.DEV && import.meta.env.VITE_USE_MOCK !== 'false')) && <div className="mt-6 border-t border-mist-100 pt-5">
       <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">{t('authDemoHeading')}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button type="button" size="sm" variant="outline" disabled={formState.isSubmitting} onClick={() => quickLogin('admin@medwaste.test')}>{t('authDemoAdmin')}</Button>

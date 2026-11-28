@@ -41,7 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let current = true;
-    // Restore a persisted session from the API; an absent or stale token is treated as signed out.
+    // Restore from the HttpOnly refresh cookie; access tokens stay in memory only.
     void getCurrentUser().then((currentUser) => {
       if (!current) return;
       setUser(currentUser);
@@ -105,7 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await apiLogout();
     } catch {
-      // The mock token is cleared in apiLogout's finally block even when the endpoint is unavailable.
+      // Local state is cleared even when the endpoint is unavailable.
     } finally {
       setAuthToken(null);
       queryClient.clear();
