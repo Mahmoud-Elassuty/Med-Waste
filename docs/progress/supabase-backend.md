@@ -65,3 +65,9 @@ The website's business workflows remain on MSW until their respective B2–B7 im
 - Reproduced both exact errors locally using the TypeScript language-service configuration and module resolver used by Vercel's Express builder. Its `fixConfig` applies NodeNext defaults before resolving `extends`, overriding the inherited ESNext/Bundler settings. Its mode-less resolver then resolves CommonJS declarations for these ESM imports.
 - Explicitly set `target`, `module`, `moduleResolution` and `esModuleInterop` in `server/tsconfig.json` to preserve the existing compiler choices during Vercel packaging. Both reproduced diagnostics disappeared without changing the middleware or disabling type checking.
 - Validation: workspace shared and server builds passed; the focused Vercel-style compiler reproduction returned zero diagnostics after the correction. Full test suites were not rerun. Remote rebuild and `/api/health` verification remain pending.
+
+### Hosted API routing correction — 2026-11-28
+
+- GitHub reported the corrected TypeScript deployment `b7c8b83` successful. The production alias is `https://med-waste-rho.vercel.app`.
+- Direct HTTP checks found application JSON at `/` and `/api`, but a platform-level `X-Vercel-Error: NOT_FOUND` at `/api/health`. The legacy `server/api/index.ts` function coexisted with the native Express entrypoint and reserved `/api` routing.
+- Removed the legacy function adapter and its TypeScript include so all application routes use the native Express entrypoint. Domain routes and responses are unchanged. Remote health acceptance will be recorded after the new deployment is verified.
