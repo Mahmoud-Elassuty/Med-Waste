@@ -58,3 +58,10 @@ The website's business workflows remain on MSW until their respective B2–B7 im
 - Created an ignored local `server/.env.vercel` for the user to import into the server project's Production and Preview environment settings. It contains production mode and the seven required/prepared server variables; no secret values were printed or committed. `CLIENT_ORIGIN` remains the local frontend origin until the frontend project is deployed.
 - `npm run build --workspace shared` and `npm run build --workspace server` passed after the deployment changes. No full test rerun was needed for this setup step.
 - Hosting acceptance is still pending: create the Vercel project and verify its actual `/api/health` response before marking B1 complete.
+
+### First hosted build correction — 2026-11-28
+
+- The first Vercel deployment failed with `NODE_TYPESCRIPT_ERROR` / TS2349 at `src/app.ts:17` and `:19`, for the `helmet` and `express-rate-limit` default imports. The normal workspace TypeScript build had succeeded.
+- Reproduced both exact errors locally using the TypeScript language-service configuration and module resolver used by Vercel's Express builder. Its `fixConfig` applies NodeNext defaults before resolving `extends`, overriding the inherited ESNext/Bundler settings. Its mode-less resolver then resolves CommonJS declarations for these ESM imports.
+- Explicitly set `target`, `module`, `moduleResolution` and `esModuleInterop` in `server/tsconfig.json` to preserve the existing compiler choices during Vercel packaging. Both reproduced diagnostics disappeared without changing the middleware or disabling type checking.
+- Validation: workspace shared and server builds passed; the focused Vercel-style compiler reproduction returned zero diagnostics after the correction. Full test suites were not rerun. Remote rebuild and `/api/health` verification remain pending.
