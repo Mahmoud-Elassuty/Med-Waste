@@ -15,6 +15,7 @@
     "check:admin": "tsx src/scripts/check-admin.ts",
     "check:subscriptions": "tsx src/scripts/check-subscriptions.ts",
     "check:pickups": "tsx src/scripts/check-pickups.ts",
+    "check:manifests": "tsx src/scripts/check-manifests.ts",
     "db:validate": "prisma validate",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
@@ -31,6 +32,8 @@
     "express": "^5.1.0",
     "express-rate-limit": "^8.2.1",
     "helmet": "^8.1.0",
+    "pdfkit": "^0.21.0",
+    "qrcode": "^1.5.4",
     "zod": "^3.25.76"
   },
   "devDependencies": {
@@ -38,6 +41,8 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.5",
     "@types/node": "^24.10.0",
+    "@types/pdfkit": "^0.17.7",
+    "@types/qrcode": "^1.5.6",
     "@types/supertest": "^6.0.3",
     "prisma": "^6.19.0",
     "supertest": "^7.1.4",

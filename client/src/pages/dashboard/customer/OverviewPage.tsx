@@ -9,6 +9,7 @@ import { activationSteps, estimatedOverage, latestManifest, nextPickup, packageT
 import { formatMoney } from '../../../lib/format';
 import { t, type TranslationKey } from '../../../lib/i18n';
 import { Button } from '../../../components/ui/Button';
+import { ManifestPdfButton } from '../../../components/dashboard/ManifestPdfButton';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Card, CardHeading, DashboardSkeleton, ErrorState, PageHeader, PickupDayDots, RequestPickupAction, ResponsiveTable, StatCard, StatusBadge, StreamChip, Timeline, UsageMeter, Banner } from '../../../components/dashboard';
 import type { Pickup } from '@medwaste/shared';
@@ -186,7 +187,6 @@ function RecentPickups({ pickups, manifests }: { pickups: Pickup[]; manifests: R
 }
 
 function LatestManifestCard({ manifest }: { manifest: ReturnType<typeof latestManifest> }) {
-  const pdfCaptionId = 'manifest-pdf-caption';
   if (!manifest) return <section aria-labelledby="latest-manifest-heading"><Card className="grid h-full content-start gap-4"><CardHeading level={2} titleId="latest-manifest-heading" eyebrow={t('customerLatestManifest')} title={t('customerNoManifest')} /><EmptyState icon={faFileCircleCheck} title={t('customerNoManifest')} description={t('customerNoManifestDescription')} /></Card></section>;
   return <section aria-labelledby="latest-manifest-heading"><Card className="grid h-full content-start gap-5">
     <CardHeading level={2} titleId="latest-manifest-heading" eyebrow={t('customerDigitalRecord')} title={t('customerLatestManifest')} action={<Button to={`/verify/${encodeURIComponent(manifest.verifyCode)}`} variant="outline" size="md">{t('customerVerify')}</Button>} />
@@ -200,12 +200,7 @@ function LatestManifestCard({ manifest }: { manifest: ReturnType<typeof latestMa
     </div>
     <div className="grid gap-2 sm:grid-cols-2">
       <Button to={`/app/pickups/${encodeURIComponent(manifest.pickupId)}`} variant="outline" size="md">{t('customerView')}</Button>
-      <div className="grid justify-items-start gap-1">
-        <span title={t('customerPdfExportComingSoon')}>
-          <Button type="button" variant="secondary" size="md" disabled aria-describedby={pdfCaptionId}>{t('customerDownloadPdf')}</Button>
-        </span>
-        <span id={pdfCaptionId} className="text-xs text-slate-500">{t('customerPdfExportComingSoon')}</span>
-      </div>
+      <ManifestPdfButton number={manifest.manifestNumber} role="customer" label={t('customerDownloadPdf')} mockCaption={t('customerPdfExportComingSoon')} />
     </div>
   </Card></section>;
 }

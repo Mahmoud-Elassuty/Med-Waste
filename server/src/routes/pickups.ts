@@ -1,16 +1,18 @@
 import { Router, type Request } from 'express';
-import type { Prisma, Pickup as DbPickup, PickupItem as DbPickupItem, PickupStatusHistory as DbHistory, PickupNote as DbPickupNote, Customer as DbCustomer, Subscription as DbSubscription, Package as DbPackage } from '@prisma/client';
+import { Prisma, type Pickup as DbPickup, type PickupItem as DbPickupItem, type PickupStatusHistory as DbHistory, type PickupNote as DbPickupNote, type Customer as DbCustomer, type Subscription as DbSubscription, type Package as DbPackage } from '@prisma/client';
 import {
   WEEK_START, actorFor, isAllowedPickupDate, todayInCairo, transitionPickup,
   pickupSchema, pickupNoteSchema, requestPickupInputSchema, pickupActionInputSchema,
   createAdminPickupInputSchema, adminSchedulePickupInputSchema, adminMissPickupInputSchema,
   adminReschedulePickupInputSchema, adminCancelPickupInputSchema, createPickupNoteInputSchema,
+  collectPickupInputSchema, nextManifestNumber,
   type Pickup as PickupDto, type PickupAction, type PickupTransitionPayload,
 } from '@medwaste/shared';
 import { getDatabase } from '../db/client.js';
 import type { Identity } from '../auth/identity.js';
 import { ApiError } from '../middleware/errors.js';
 import { validateBody } from '../middleware/validate.js';
+import { randomBytes } from 'node:crypto';
 
 const include = { items: true, statusHistory: { orderBy: { timestamp: 'asc' as const } } };
 type PickupRow = DbPickup & { items: DbPickupItem[]; statusHistory: DbHistory[] };
@@ -113,10 +115,10 @@ async function createPickup(tx: Prisma.TransactionClient, customer: DbCustomer, 
   return transitionAndSave(tx, row, 'schedule', { scheduledDate: input.scheduledDate }, actor);
 }
 async function transitionAndSave(tx: Prisma.TransactionClient, row: PickupRow, action: PickupAction,
-  payload: PickupTransitionPayload, actor: Identity) {
+  payload: PickupTransitionPayload, actor: Identity, now = new Date()) {
   const current = pickupDto(row);
   const actorName = actor.role === 'admin' ? actor.user.name : (await tx.customer.findUnique({ where: { id: row.customerId } }))?.contactName ?? actor.user.name;
-  const result = transitionPickup(current, action, actorFor(actor.id, actor.role), payload, new Date(), actorName);
+  const result = transitionPickup(current, action, actorFor(actor.id, actor.role), payload, now, actorName);
   if (!result.ok) throw new ApiError(409, 'INVALID_TRANSITION', result.error.message, result.error.details);
   await tx.pickup.update({ where: { id: row.id }, data: {
     status: result.pickup.status, scheduledDate: dateStart(result.pickup.scheduledDate),
@@ -126,6 +128,12 @@ async function transitionAndSave(tx: Prisma.TransactionClient, row: PickupRow, a
     actorRole: entry.actorRole, actorName: entry.actorName, reason: entry.reason ?? null,
     note: entry.note ?? null, timestamp: new Date(entry.timestamp),
   })) });
+  if (action === 'collect') {
+    await tx.pickupItem.deleteMany({ where: { pickupId: row.id } });
+    await tx.pickupItem.createMany({ data: result.pickup.items.map((item) => ({
+      pickupId: row.id, wasteType: item.wasteType, estimatedKg: item.estimatedKg, actualKg: item.actualKg!,
+    })) });
+  }
   return tx.pickup.findUniqueOrThrow({ where: { id: row.id }, include });
 }
 async function actionOnPickup(id: string, actor: Identity, action: PickupAction, payload: PickupTransitionPayload,
@@ -190,6 +198,37 @@ export function createCustomerPickupsRouter() {
 
 export function createAdminPickupsRouter() {
   const router = Router();
+  router.post('/pickups/:id/collect', validateBody(collectPickupInputSchema), async (req, res) => {
+    const collectedAt = req.body.collectedAt ? new Date(req.body.collectedAt) : new Date();
+    if (collectedAt.getTime() > Date.now())
+      throw new ApiError(400, 'VALIDATION_ERROR', 'Collection date and time cannot be in the future.', { field: 'collectedAt' });
+    const row = await database().$transaction(async (tx) => {
+      const original = await tx.pickup.findUnique({ where: { id: paramId(req) }, select: { customerId: true } }) ?? missing('Pickup');
+      await lockCustomer(tx, original.customerId);
+      const current = await tx.pickup.findUnique({ where: { id: paramId(req) }, include }) ?? missing('Pickup');
+      const collected = await transitionAndSave(tx, current, 'collect', req.body, identity(res.locals), collectedAt);
+      const customer = await tx.customer.findUnique({ where: { id: current.customerId } }) ?? missing('Customer');
+      const year = Number(todayInCairo(collectedAt).slice(0, 4));
+      const counter = await tx.counter.upsert({ where: { key_year: { key: 'manifest', year } },
+        create: { key: 'manifest', year, value: 1 }, update: { value: { increment: 1 } } });
+      const manifestNumber = nextManifestNumber(counter.value - 1, year);
+      const totalKg = collected.items.reduce((sum, item) => sum.plus(item.actualKg ?? 0), new Prisma.Decimal(0));
+      await tx.manifest.create({ data: {
+        manifestNumber, verifyCode: randomBytes(24).toString('hex'), pickupId: current.id,
+        customerId: customer.id, facilityName: customer.facilityName, totalKg,
+        collectedBy: req.body.collectedBy?.trim() || null, collectedAt,
+        items: { create: collected.items.map((item) => ({ wasteType: item.wasteType, actualKg: item.actualKg! })) },
+      } });
+      return collected;
+    }, { maxWait: 30_000, timeout: 30_000 });
+    res.json({ data: pickupDto(row) });
+  });
+  router.post('/pickups/:id/complete', validateBody(pickupActionInputSchema), async (req, res) => {
+    if (!await database().manifest.findUnique({ where: { pickupId: paramId(req) }, select: { id: true } }))
+      throw new ApiError(409, 'INVALID_TRANSITION', 'A collection manifest is required before completing a pickup.');
+    const row = await actionOnPickup(paramId(req), identity(res.locals), 'complete', req.body);
+    res.json({ data: pickupDto(row) });
+  });
   router.get('/pickups', async (_req, res) => {
     const rows = await database().pickup.findMany({ include, orderBy: { createdAt: 'desc' } });
     res.json({ data: rows.map(pickupDto) });

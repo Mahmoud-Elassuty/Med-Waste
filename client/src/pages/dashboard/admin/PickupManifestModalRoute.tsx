@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { TranslationKey } from '../../../lib/i18n';
 import type { WasteType } from '@medwaste/shared';
 import { Button } from '../../../components/ui/Button';
+import { ManifestPdfButton } from '../../../components/dashboard/ManifestPdfButton';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Modal } from '../../../components/ui/Modal';
 import { useToast } from '../../../components/ui/Toast';
@@ -12,11 +13,13 @@ import { useAdminCustomers, useAdminManifests, useAdminPickups } from '../../../
 import { formatCustomerDate, formatKg } from '../../../lib/customer/format';
 import { copyText } from '../../../lib/copyText';
 import { t } from '../../../lib/i18n';
+import { manifestQrUrl } from '../../../lib/api';
 
 const wasteLabels: Record<WasteType, TranslationKey> = {
   infectious: 'wasteInfectious', sharps: 'wasteSharps', pathological: 'wastePathological',
   pharmaceutical: 'wastePharmaceutical', chemical: 'wasteChemical', general: 'wasteGeneral',
 };
+const mockMode = import.meta.env.VITE_USE_MOCK === 'true' || (import.meta.env.DEV && import.meta.env.VITE_USE_MOCK !== 'false');
 
 export function PickupManifestModalRoute() {
   const { number = '' } = useParams();
@@ -65,8 +68,8 @@ export function PickupManifestModalRoute() {
         <Link to={`/verify/${encodeURIComponent(manifest.verifyCode)}`} className="inline-flex min-h-11 w-fit items-center rounded-md text-sm font-semibold text-teal-700 underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">{t('adminManifestOpenVerification')}</Link>
       </section>
 
-      <div aria-label={t('adminManifestQrPlaceholder')} className="grid min-h-32 place-items-center rounded-2xl border border-dashed border-mist-100 bg-white-50 p-4 text-center text-sm text-slate-500">{t('adminManifestQrPlaceholder')}</div>
-      <div className="grid justify-items-start gap-1"><Button type="button" variant="outline" disabled>{t('adminPickupDownloadPdf')}</Button><span className="text-xs text-slate-500">{t('adminManifestPdfComingSoon')}</span></div>
+      <div className="grid min-h-32 place-items-center rounded-2xl border border-mist-100 bg-white-50 p-4">{mockMode ? t('adminManifestQrPlaceholder') : <img src={manifestQrUrl(manifest.verifyCode)} alt={`QR code for ${manifest.manifestNumber}`} width={160} height={160} />}</div>
+      <ManifestPdfButton number={manifest.manifestNumber} role="admin" label={t('adminPickupDownloadPdf')} />
     </div>;
   }
 

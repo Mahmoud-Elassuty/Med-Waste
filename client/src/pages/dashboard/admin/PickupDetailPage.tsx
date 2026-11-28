@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { countPickupsInWeek, type Pickup, type PickupStatus } from '@medwaste/shared';
 import { formatMoneyPiasters, egpToPiasters } from '@medwaste/shared';
 import { Button } from '../../../components/ui/Button';
+import { ManifestPdfButton } from '../../../components/dashboard/ManifestPdfButton';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { useToast } from '../../../components/ui/Toast';
 import { Card, CardHeading, DashboardSkeleton, ErrorState, InternalNotes, PageHeader, PickupDayDots, ResponsiveTable, StatusBadge, StreamChip, Timeline, UsageMeter } from '../../../components/dashboard';
@@ -175,7 +176,7 @@ export function AdminPickupDetailPage() {
         {manifest && <Card className="grid gap-4"><CardHeading level={2} eyebrow={t('adminPickupManifest')} title={<Link to={`/admin/pickups/manifests/${encodeURIComponent(manifest.manifestNumber)}`}>{manifest.manifestNumber}</Link>} />
           <dl className="grid gap-3 text-sm"><div><dt className="text-slate-500">{t('adminPickupIssued')}</dt><dd className="mt-1 font-medium text-ink-900">{formatCustomerDate(manifest.collectedAt)}</dd></div><div><dt className="text-slate-500">{t('adminPickupTotal')}</dt><dd className="mt-1 font-mono text-ink-900">{formatKg(manifest.totalKg)}</dd></div><div><dt className="text-slate-500">{t('adminPickupVerificationCode')}</dt><dd className="mt-1 flex min-w-0 flex-wrap items-center gap-2"><code className="break-all font-mono text-xs text-ink-900">{manifest.verifyCode}</code><Button type="button" variant="outline" size="sm" aria-label={t('adminPickupCopyCodeLabel')} leadingIcon={faCopy} onClick={() => void copyVerificationCode()}>{t('adminPickupCopyCode')}</Button></dd></div></dl>
           <Link to={`/verify/${encodeURIComponent(manifest.verifyCode)}`} className="inline-flex min-h-11 w-fit items-center rounded-xl text-sm font-semibold text-teal-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">{t('adminPickupVerifyManifest')}</Link>
-          <div className="grid justify-items-start gap-1"><Button type="button" variant="outline" disabled>{t('adminPickupDownloadPdf')}</Button><span className="text-xs text-slate-500">{t('adminPickupManifestComingSoon')}</span></div>
+          <ManifestPdfButton number={manifest.manifestNumber} role="admin" label={t('adminPickupDownloadPdf')} />
         </Card>}
 
         <InternalNotes notes={notesQuery.data ?? []} loading={notesQuery.isLoading} error={notesQuery.isError} pending={noteMutation.isPending} value={noteText} noteError={noteError} onValueChange={(value) => { setNoteText(value); setNoteError(''); }} onSubmit={(event) => void saveNote(event)} onRetry={() => { void notesQuery.refetch(); }} labels={{

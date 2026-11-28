@@ -227,6 +227,27 @@ export async function getPickup(id: string): Promise<Pickup> { return getValidat
 export async function requestPickup(input: RequestPickupInput): Promise<Pickup> { return sendValidated('/me/pickups', 'POST', input, requestPickupInputSchema, pickupSchema); }
 export async function cancelPickup(id: string, note?: string): Promise<Pickup> { return sendValidated(`/me/pickups/${encodeURIComponent(id)}/cancel`, 'POST', note ? { note } : {}, pickupActionInputSchema, pickupSchema); }
 export async function getCustomerManifests(): Promise<Manifest[]> { return getValidated('/me/manifests', manifestArraySchema); }
+export async function downloadManifestPdf(number: string, role: 'customer' | 'admin'): Promise<void> {
+  const scope = role === 'admin' ? 'admin' : 'me';
+  const url = `${API_BASE}/${scope}/manifests/${encodeURIComponent(number)}/pdf`;
+  let token = getAuthToken();
+  if (!token) { await refreshSession(); token = getAuthToken(); }
+  let response = await fetch(url, { credentials: 'include', headers: { Authorization: `Bearer ${token}` } });
+  if (response.status === 401) {
+    await refreshSession();
+    response = await fetch(url, { credentials: 'include', headers: { Authorization: `Bearer ${getAuthToken()}` } });
+  }
+  if (!response.ok || !response.headers.get('content-type')?.includes('application/pdf')) throw new Error('Unable to download the manifest PDF.');
+  const objectUrl = URL.createObjectURL(await response.blob());
+  const anchor = document.createElement('a');
+  anchor.href = objectUrl;
+  anchor.download = `${number}.pdf`;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+}
+export function manifestQrUrl(code: string): string { return `${API_BASE}/manifests/verify/${encodeURIComponent(code)}/qr`; }
 export async function getCustomerOrders(): Promise<Order[]> { return getValidated('/me/orders', orderArraySchema); }
 export async function createOrder(input: CreateOrderInput): Promise<Order> { return sendValidated('/me/orders', 'POST', input, createOrderInputSchema, orderSchema); }
 export async function createGuestOrder(input: CreateGuestOrderInput): Promise<Order> { return sendValidated('/guest/orders', 'POST', input, createGuestOrderInputSchema, orderSchema); }

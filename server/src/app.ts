@@ -11,6 +11,7 @@ import { createAuthRouter } from './routes/auth.js';
 import { requireRole } from './auth/identity.js';
 import { createAdminSubscriptionsRouter, createCustomerRouter, createPackagesRouter } from './routes/subscriptions.js';
 import { createAdminPickupsRouter, createCustomerPickupsRouter } from './routes/pickups.js';
+import { createPublicManifestsRouter, createCustomerManifestsRouter, createAdminManifestsRouter } from './routes/manifests.js';
 
 export function createApp(options: HealthOptions = {
   checkDatabase: env.DATABASE_URL ? checkDatabase : undefined,
@@ -30,12 +31,15 @@ export function createApp(options: HealthOptions = {
   app.use('/api/v1', createHealthRouter(options));
   app.use('/api/auth', createAuthRouter());
   app.use('/api/packages', createPackagesRouter());
+  app.use('/api', createPublicManifestsRouter());
   app.use('/api/admin', requireRole('admin'));
   app.use('/api/me', requireRole('customer'));
   app.use('/api/admin', createAdminSubscriptionsRouter());
   app.use('/api/me', createCustomerRouter());
   app.use('/api/admin', createAdminPickupsRouter());
   app.use('/api/me', createCustomerPickupsRouter());
+  app.use('/api/admin', createAdminManifestsRouter());
+  app.use('/api/me', createCustomerManifestsRouter());
   app.use(notFound);
   app.use(errorHandler);
   return app;
