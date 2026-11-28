@@ -10,6 +10,7 @@ import { checkDatabase } from './db/client.js';
 import { createAuthRouter } from './routes/auth.js';
 import { requireRole } from './auth/identity.js';
 import { createAdminSubscriptionsRouter, createCustomerRouter, createPackagesRouter } from './routes/subscriptions.js';
+import { createAdminPickupsRouter, createCustomerPickupsRouter } from './routes/pickups.js';
 
 export function createApp(options: HealthOptions = {
   checkDatabase: env.DATABASE_URL ? checkDatabase : undefined,
@@ -33,6 +34,8 @@ export function createApp(options: HealthOptions = {
   app.use('/api/me', requireRole('customer'));
   app.use('/api/admin', createAdminSubscriptionsRouter());
   app.use('/api/me', createCustomerRouter());
+  app.use('/api/admin', createAdminPickupsRouter());
+  app.use('/api/me', createCustomerPickupsRouter());
   app.use(notFound);
   app.use(errorHandler);
   return app;
