@@ -30,3 +30,5 @@ export function createApp(options: HealthOptions = {
 }
 
 export const app = createApp();
+
+export default app;
