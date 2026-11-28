@@ -276,6 +276,7 @@ function applyOrderAction(id: unknown, action: OrderAction, user: User, note?: s
 
 export const handlers = [
   // Authentication: mock tokens and passwords are intentionally development-only.
+  http.post('/api/auth/refresh', () => fail('UNAUTHORIZED', 'Please sign in again.', 401)),
   http.post('/api/auth/register', async ({ request }) => {
     const input = await parseBody(request, registerInputSchema);
     if (isResponse(input)) return input;

@@ -22,7 +22,7 @@ For Supabase, use the project's **Connect** panel: `DATABASE_URL` uses the trans
 
 ## Environment variables
 
-`NODE_ENV`, `PORT`, and `CLIENT_ORIGIN` control the server runtime. `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` configure the Supabase project; keep the secret key and database URLs server-side. B2 will use Supabase Auth, so custom JWT signing secrets are not needed. `client/.env.example` documents `VITE_API_URL`, the optional origin for a separately deployed API; leave it blank for the local proxy or same-origin Vercel `/api` rewrite. `VITE_API_ORIGIN` remains a deprecated alias during migration. Keep `VITE_USE_MOCK=false` for the eventual live production deployment; B1 implements health only, so domain screens still need their mock until their backend phases ship. The example server URL in `client/vercel.json` must be replaced with the actual deployed server URL when connecting the two projects. Never commit real `.env` files or credentials.
+`NODE_ENV`, `PORT`, and `CLIENT_ORIGIN` control the server runtime. `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` configure Supabase Auth; keep the secret key and database URLs server-side. B2 uses Supabase Auth, so custom JWT signing secrets are not needed. `client/.env.example` documents `VITE_API_URL`, the optional origin for a separately deployed API; leave it blank for the local proxy or same-origin Vercel `/api` rewrite. `VITE_API_ORIGIN` remains a deprecated alias during migration. Development uses MSW by default; set `VITE_USE_MOCK=false` to exercise the real B2 auth API locally. Keep `VITE_USE_MOCK=false` in production. The remaining domain screens still need their backend phases. The example server URL in `client/vercel.json` must be replaced with the actual deployed server URL when connecting the two projects. Never commit real `.env` files or credentials.
 
 ## Scripts
 
@@ -38,6 +38,8 @@ For Supabase, use the project's **Connect** panel: `DATABASE_URL` uses the trans
 - `npm run db:validate --workspace server` — validate the Prisma schema.
 - `npm run db:migrate --workspace server` — apply committed migrations through the session pooler; never runs on API startup.
 - `npm run db:check --workspace server` — check both connections, RLS/privileges, and catalog counts without printing credentials.
+- `npm run check:auth --workspace server` — create a temporary customer, check real Supabase Auth flows, and delete the temporary account.
+- `npm run admin:create --workspace server` — create one admin account using `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, and `ADMIN_PHONE` supplied only to the server process.
 - `npm run seed --workspace server -- --catalog` — insert missing catalog/settings/counter records without resetting existing edits or stock.
 - `npm run seed --workspace server -- --demo` — seed existing mock fixtures only into an empty localhost `medwaste_test` or `medwaste_demo` database. Hosted/production targets are rejected.
 - `npm run test:db` — migration, seed, constraints, RLS and counter integration tests against an explicit disposable `TEST_DATABASE_URL`.

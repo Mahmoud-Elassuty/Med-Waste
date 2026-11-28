@@ -2,14 +2,14 @@
 
 ## Status and route prefix
 
-B1 chooses `/api` as the canonical prefix to preserve the existing typed client and MSW contract. Express serves `GET /api/health` with the legacy `/api/v1/health` alias. Business tables and migrations now exist in PostgreSQL; domain endpoints below still describe the F2 client/MSW contract until B2–B7 implement them. Success responses use `{ data }`; errors use the shared top-level `{ code, message, details? }` shape. B1 adds `INTERNAL_SERVER_ERROR` and `SERVICE_UNAVAILABLE` to the error-code union; health reports 503 with a minimal health payload when unavailable.
+B1 chooses `/api` as the canonical prefix to preserve the existing typed client and MSW contract. Express serves `GET /api/health` with the legacy `/api/v1/health` alias. Business tables and migrations now exist in PostgreSQL; non-auth domain endpoints below still describe the F2 client/MSW contract until B3–B7 implement them. Success responses use `{ data }`; errors use the shared top-level `{ code, message, details? }` shape. Health reports 503 with a minimal health payload when unavailable.
 
 ## Authentication and common response shape
 
 - All successful domain responses use `{ "data": <validated value> }`.
 - Errors use `{ "code": string, "message": string, "details"?: unknown }`, validated by the shared `apiErrorSchema`.
 - Use `401 UNAUTHORIZED` for missing/invalid sessions, `403 FORBIDDEN` for role denial, and `403 SUBSCRIPTION_REQUIRED` for pickup access gated by subscription state.
-- Public registration creates customers only. Admin accounts are seeded. The F2 mock uses an opaque client token; it is not a production session design.
+- Public registration creates customers only. Admin accounts are created through a manual server script. B2 uses Supabase Auth for credentials and sessions; the browser keeps the access token in memory and receives the refresh token as an HttpOnly cookie.
 - Request and response shapes are defined by `shared/src/schemas/domain.ts` and `shared/src/schemas/index.ts`; the typed client validates both ends.
 
 ## Existing client/MSW endpoints
@@ -17,7 +17,8 @@ B1 chooses `/api` as the canonical prefix to preserve the existing typed client 
 | Area | Method and path | Access | Contract notes |
 | --- | --- | --- | --- |
 | Auth | `POST /api/auth/register`, `POST /api/auth/login` | Public | Shared `registerInputSchema` / `loginInputSchema`; returns a session envelope. |
-| Auth | `GET /api/auth/me`, `POST /api/auth/logout`, `POST /api/auth/change-password` | Signed in | Session identity, logout, and mock password update. |
+| Auth | `POST /api/auth/refresh` | Refresh cookie | Rotates the Supabase refresh token; returns a new session envelope. |
+| Auth | `GET /api/auth/me`, `POST /api/auth/logout`, `POST /api/auth/change-password` | Signed in | Identity comes from Supabase Auth and role from the database. Logout revokes the refresh session. |
 | Catalog | `GET /api/packages`, `GET /api/products?featured=&limit=`, `GET /api/waste-types` | Public | Money in contracts uses integer piasters; public DTO conversion is in the typed client. |
 | Contact | `POST /api/inquiries` | Public | Creates a `new` contact inquiry; facility is optional under the current mock. |
 | Manifest | `GET /api/manifests/verify/:code` | Public | Returns only the public manifest DTO; must not expose contact details or facility address. |
@@ -43,7 +44,7 @@ B1 chooses `/api` as the canonical prefix to preserve the existing typed client 
 2. Keep piasters as integers in storage and API writes. Convert to EGP only for public presentation.
 3. Preserve role checks on every protected endpoint and ownership checks on `/api/me/*` records.
 4. For stock changes, order creation and decrement must be one database transaction. A failed stock check must not partially change inventory.
-5. Use database-backed sessions, password hashing, rate limits, and audit records in the backend phase; none are provided by browser MSW.
+5. Supabase Auth owns passwords and sessions. The API verifies bearer tokens with Supabase and checks roles against `User.role` in PostgreSQL. Browser MSW remains a development-only fixture.
 6. Keep subscription activation behind one domain handler such as `activateSubscription(subscriptionId, source: 'admin' | 'payment')`. Only `admin` is implemented in F2; add a payment source only with a separately approved payment integration and server-side verification.
 
 ## B1 prefix decision

@@ -10,6 +10,9 @@
     "postinstall": "prisma generate",
     "seed": "tsx src/seed/index.ts",
     "check:supabase": "tsx src/scripts/check-supabase.ts",
+    "admin:create": "tsx src/scripts/create-admin.ts",
+    "check:auth": "tsx src/scripts/check-auth.ts",
+    "check:admin": "tsx src/scripts/check-admin.ts",
     "db:validate": "prisma validate",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
@@ -17,10 +20,25 @@
     "db:check": "tsx src/scripts/check-database.ts"
   },
   "dependencies": {
-    "@medwaste/shared": "0.1.0", "@prisma/client": "^6.19.0", "cookie-parser": "^1.4.7",
-    "cors": "^2.8.5", "dotenv": "^16.6.1", "express": "^5.1.0", "express-rate-limit": "^8.2.1", "helmet": "^8.1.0", "zod": "^3.25.76"
+    "@medwaste/shared": "0.1.0",
+    "@prisma/client": "^6.19.0",
+    "@supabase/supabase-js": "^2.119.2",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.2.1",
+    "helmet": "^8.1.0",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
-    "@types/cookie-parser": "^1.4.9", "@types/cors": "^2.8.19", "@types/express": "^5.0.5", "@types/node": "^24.10.0", "@types/supertest": "^6.0.3", "prisma": "^6.19.0", "supertest": "^7.1.4", "tsx": "^4.20.6"
+    "@types/cookie-parser": "^1.4.9",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.5",
+    "@types/node": "^24.10.0",
+    "@types/supertest": "^6.0.3",
+    "prisma": "^6.19.0",
+    "supertest": "^7.1.4",
+    "tsx": "^4.20.6"
   }
 }

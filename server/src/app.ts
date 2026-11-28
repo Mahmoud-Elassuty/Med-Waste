@@ -7,6 +7,8 @@ import { env } from './config/env.js';
 import { notFound, errorHandler } from './middleware/errors.js';
 import { createHealthRouter, type HealthOptions } from './routes/health.js';
 import { checkDatabase } from './db/client.js';
+import { createAuthRouter } from './routes/auth.js';
+import { requireRole } from './auth/identity.js';
 
 export function createApp(options: HealthOptions = {
   checkDatabase: env.DATABASE_URL ? checkDatabase : undefined,
@@ -24,6 +26,9 @@ export function createApp(options: HealthOptions = {
   // Preserve the existing client contract. The scaffold's health URL remains an alias.
   app.use('/api', createHealthRouter(options));
   app.use('/api/v1', createHealthRouter(options));
+  app.use('/api/auth', createAuthRouter());
+  app.use('/api/admin', requireRole('admin'));
+  app.use('/api/me', requireRole('customer'));
   app.use(notFound);
   app.use(errorHandler);
   return app;
