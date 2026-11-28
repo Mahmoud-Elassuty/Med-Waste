@@ -12,4 +12,4 @@ To create an admin, supply `ADMIN_EMAIL`, `ADMIN_PASSWORD` (12+ characters), `AD
 
 The first admin account was created and verified on the connected Supabase project. Its bootstrap password was removed from the local `.env` file after verification.
 
-Verification: `npm run check:auth --workspace server` creates and removes a temporary real Supabase customer. It exercises registration, identity, customer denial on the admin route, refresh, password change, logout, and login. Unit tests cover unauthenticated route protection, invalid registration, request origin, and in-memory token storage.
+Verification: `npm run check:auth --workspace server` creates and removes a temporary real Supabase customer against the local API. Pass an API origin after `--` to test the hosted deployment. It exercises registration, identity, customer denial on the admin route, refresh, password change, logout, and login. Unit tests cover unauthenticated route protection, invalid registration, request origin, and in-memory token storage.

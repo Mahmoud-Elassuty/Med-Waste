@@ -4,7 +4,7 @@ import { createApp } from '../app.js';
 import { adminAuth } from '../auth/supabase.js';
 import { getDatabase } from '../db/client.js';
 
-const app = createApp({ requireDatabase: true });
+const target = process.argv[2] ?? createApp({ requireDatabase: true });
 const db = getDatabase();
 if (!db) throw new Error('Database is not configured.');
 
@@ -13,7 +13,7 @@ const password = `Aa1!${randomBytes(18).toString('hex')}`;
 const newPassword = `Bb2!${randomBytes(18).toString('hex')}`;
 let userId: string | undefined;
 try {
-  const registered = await request(app)
+  const registered = await request(target)
     .post('/api/auth/register')
     .send({
       facilityName: 'Temporary B2 Check',
@@ -35,14 +35,14 @@ try {
   const cookie = (registered.headers['set-cookie'] as string[] | undefined)?.[0];
   if (!cookie?.includes('HttpOnly') || !cookie.includes('medwaste_refresh='))
     throw new Error('Refresh cookie missing or not HttpOnly.');
-  await request(app).get('/api/auth/me').set('Authorization', `Bearer ${accessToken}`).expect(200);
-  await request(app)
+  await request(target).get('/api/auth/me').set('Authorization', `Bearer ${accessToken}`).expect(200);
+  await request(target)
     .get('/api/admin/overview')
     .set('Authorization', `Bearer ${accessToken}`)
     .expect(403);
-  const refreshed = await request(app).post('/api/auth/refresh').set('Cookie', cookie).expect(200);
+  const refreshed = await request(target).post('/api/auth/refresh').set('Cookie', cookie).expect(200);
   if (!refreshed.body.data.token) throw new Error('Refresh did not return an access token.');
-  await request(app)
+  await request(target)
     .post('/api/auth/change-password')
     .set('Authorization', `Bearer ${refreshed.body.data.token}`)
     .send({ currentPassword: password, newPassword })
@@ -51,10 +51,10 @@ try {
     ? refreshed.headers['set-cookie'][0]
     : refreshed.headers['set-cookie'];
   if (!refreshedCookie) throw new Error('Rotated refresh cookie missing.');
-  await request(app).post('/api/auth/logout').set('Cookie', refreshedCookie).expect(200);
-  await request(app).post('/api/auth/refresh').set('Cookie', refreshedCookie).expect(401);
-  await request(app).post('/api/auth/login').send({ email, password }).expect(401);
-  await request(app).post('/api/auth/login').send({ email, password: newPassword }).expect(200);
+  await request(target).post('/api/auth/logout').set('Cookie', refreshedCookie).expect(200);
+  await request(target).post('/api/auth/refresh').set('Cookie', refreshedCookie).expect(401);
+  await request(target).post('/api/auth/login').send({ email, password }).expect(401);
+  await request(target).post('/api/auth/login').send({ email, password: newPassword }).expect(200);
   console.log(
     'B2 live auth check: register, me, role guard, refresh, password change, logout and login passed.',
   );
