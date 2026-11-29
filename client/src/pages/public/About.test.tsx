@@ -16,28 +16,26 @@ describe('About page', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('We built the missing link between the clinic and the proof.');
     expect(container.querySelector('img[src="/media/about-earth-bag.png"]')).toHaveAttribute('loading', 'lazy');
     expect(container.querySelector('#about-milestones-title + ol')?.querySelectorAll('li')).toHaveLength(3);
-    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(12);
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(4);
     expect(screen.getByText(t(claim_aboutBuiltInEgypt))).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Contact the team' })).toHaveAttribute('href', '/contact');
     expect((await axe(container)).violations).toEqual([]);
   });
 
-  it('uses the supplied portrait for Mahmoud and keeps the remaining team portraits neutral', async () => {
+  it('shows Mahmoud first with his role, links, and team leader badge', async () => {
     const { container } = render(<MemoryRouter><AboutPage /></MemoryRouter>);
     const cards = screen.getAllByTestId('about-team-member');
-    expect(cards).toHaveLength(6);
+    expect(cards).toHaveLength(1);
     expect(teamMembers.map(({ name }) => name)).toEqual([
-      'Mahmoud Hassan', 'Mariam Fathy', 'Omar Khaled', 'Nour El-Din Adel', 'Salma Ibrahim', 'Ahmed Tarek',
+      'Mahmoud Hassan', 'Ahmed Shawky', 'Esraa Osama', 'Mahmoud Mordi', 'Saif AlSharkawy', 'Haneen Mahmoud',
     ]);
     expect(teamMembers.filter(({ isLead }) => isLead).map(({ name }) => name)).toEqual(['Mahmoud Hassan']);
     expect(container.querySelector('article img')).toHaveAttribute('src', '/team/mahmoud-hassan.jpg');
-    expect(container.querySelectorAll('article img')).toHaveLength(1);
-    expect(container.querySelectorAll('article svg[role="presentation"]')).toHaveLength(5);
-    expect(screen.getAllByText('Mahmoud Hassan')).toHaveLength(2);
-    expect(screen.getAllByText('Mariam Fathy')).toHaveLength(2);
-    expect(within(cards[0]!).getAllByText('Team Leader', { selector: '.sr-only' })).toHaveLength(1);
-    expect(within(cards[1]!).queryByText('Team Leader')).not.toBeInTheDocument();
-    expect(container.querySelector('a[href="#"]')).not.toBeInTheDocument();
+    expect(within(cards[0]!).getByText('Full Stack Developer')).toBeInTheDocument();
+    expect(within(cards[0]!).getByText('Team Leader')).toBeInTheDocument();
+    expect(within(cards[0]!).getByText('Project Manager')).toBeInTheDocument();
+    expect(within(cards[0]!).getByRole('link', { name: 'Mahmoud Hassan on LinkedIn' })).toHaveAttribute('href', 'https://www.linkedin.com/in/mahmoud-hassan17');
+    expect(within(cards[0]!).getByRole('link', { name: 'Mahmoud Hassan on GitHub' })).toHaveAttribute('href', 'https://github.com/Mahmoud-Elassuty');
     expect((await axe(container)).violations).toEqual([]);
   });
 

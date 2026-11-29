@@ -270,6 +270,7 @@ export interface CtaSectionProps {
   primaryTrailingIcon?: IconProp;
   secondaryLabelKey?: TranslationKey | null;
   secondaryTo?: string;
+  tone?: 'dark' | 'light';
 }
 
 export function CtaSection({
@@ -284,6 +285,7 @@ export function CtaSection({
   primaryTrailingIcon,
   secondaryLabelKey = 'homeCtaViewPackages',
   secondaryTo = '/packages',
+  tone = 'dark',
 }: CtaSectionProps = {}) {
   if (backgroundImage) return <section id={sectionId} aria-labelledby={headingId} className="bg-white px-5 py-10 sm:py-14">
     <Container>
@@ -303,15 +305,16 @@ export function CtaSection({
     </Container>
   </section>;
 
-  return <section id={sectionId} aria-labelledby={headingId} className="relative isolate overflow-hidden bg-ink-900 px-5 py-14 text-center text-white lg:py-20">
-    <LogoMark aria-hidden="true" className="pointer-events-none absolute -bottom-20 -right-20 h-[22.5rem] w-[22.5rem] opacity-[0.05] sm:-bottom-24 sm:-right-24" />
+  const light = tone === 'light';
+  return <section id={sectionId} aria-labelledby={headingId} className={`relative isolate overflow-hidden px-5 py-14 text-center lg:py-20 ${light ? 'bg-[radial-gradient(circle_at_15%_25%,rgba(41,188,177,0.14),transparent_35%),linear-gradient(135deg,#eef8f5,#f8fbf4)] text-ink-900' : 'bg-ink-900 text-white'}`}>
+    <LogoMark aria-hidden="true" className={`pointer-events-none absolute -bottom-20 -right-20 hidden h-[22.5rem] w-[22.5rem] sm:block sm:-bottom-24 sm:-right-24 ${light ? 'opacity-[0.12]' : 'brightness-0 invert opacity-25'}`} />
     <Reveal className="relative z-10"><Container className="grid justify-items-center">
-      <Eyebrow className="text-signal-500">{t(eyebrowKey)}</Eyebrow>
-      <h2 id={headingId} className="mt-2 max-w-[640px] font-display text-[clamp(1.75rem,3.2vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.04em] text-white">{t(headingKey)}</h2>
-      {lineKey && <p className="mt-3 text-xs text-teal-300 sm:text-sm">{t(lineKey)}</p>}
+      <Eyebrow className={light ? 'text-teal-700' : 'text-signal-500'}>{t(eyebrowKey)}</Eyebrow>
+      <h2 id={headingId} className={`mt-2 max-w-[640px] font-display text-[clamp(1.75rem,3.2vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.04em] ${light ? 'text-ink-900' : 'text-white'}`}>{t(headingKey)}</h2>
+      {lineKey && <p className={`mt-3 text-xs sm:text-sm ${light ? 'text-teal-700' : 'text-teal-300'}`}>{t(lineKey)}</p>}
       <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
         <PressScale><Button to={primaryTo} size="md" variant="primary" trailingIcon={primaryTrailingIcon} className="text-ink-900">{t(primaryLabelKey)}</Button></PressScale>
-        {secondaryLabelKey && <Button to={secondaryTo} size="md" variant="outline" className="border-white/50 text-white hover:bg-white/10">{t(secondaryLabelKey)}</Button>}
+        {secondaryLabelKey && <Button to={secondaryTo} size="md" variant="outline" className={light ? 'border-teal-700/35 text-ink-900 hover:bg-white' : 'border-white/50 text-white hover:bg-white/10'}>{t(secondaryLabelKey)}</Button>}
       </div>
     </Container></Reveal>
   </section>;
