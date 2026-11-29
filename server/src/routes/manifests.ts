@@ -19,7 +19,7 @@ const notFound = (): never => { throw new ApiError(404, 'NOT_FOUND', 'Manifest w
 const identity = (res: Response) => res.locals.identity as Identity;
 const param = (req: Request, name: string) => String(req.params[name] ?? '');
 
-function manifestDto(row: ManifestRow) {
+export function manifestDto(row: ManifestRow) {
   return manifestSchema.parse({
     id: row.id, manifestNumber: row.manifestNumber, verifyCode: row.verifyCode,
     pickupId: row.pickupId, customerId: row.customerId,

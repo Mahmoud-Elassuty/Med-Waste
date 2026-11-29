@@ -22,12 +22,12 @@ const actor = (res: Response) => res.locals.identity as Identity;
 const missing = (): never => { throw new ApiError(404, 'NOT_FOUND', 'The requested resource was not found.'); };
 const param = (req: Request) => String(req.params.id ?? '');
 
-function productDto(row: Product) {
+export function productDto(row: Product) {
   return productSchema.parse({ ...row, pricePiasters: Number(row.pricePiasters),
     description: row.description ?? undefined, specs: row.specs ?? undefined,
     createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() });
 }
-function orderDto(row: OrderRow) {
+export function orderDto(row: OrderRow) {
   return orderSchema.parse({
     id: row.id, number: row.number, code: row.code, customerId: row.customerId,
     guestContact: row.guestContact, totalPiasters: Number(row.totalPiasters), status: row.status,

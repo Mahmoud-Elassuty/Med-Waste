@@ -26,7 +26,7 @@ function database() {
   if (!db) throw new ApiError(503, 'SERVICE_UNAVAILABLE', 'Database is not configured.');
   return db;
 }
-function pickupDto(row: PickupRow): PickupDto {
+export function pickupDto(row: PickupRow): PickupDto {
   return pickupSchema.parse({
     id: row.id, number: row.number, customerId: row.customerId, packageId: row.packageId,
     subscriptionId: row.subscriptionId, status: row.status, scheduledDate: dateOnly(row.scheduledDate),

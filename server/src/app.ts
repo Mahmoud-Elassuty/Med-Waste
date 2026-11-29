@@ -13,6 +13,8 @@ import { createAdminSubscriptionsRouter, createCustomerRouter, createPackagesRou
 import { createAdminPickupsRouter, createCustomerPickupsRouter } from './routes/pickups.js';
 import { createPublicManifestsRouter, createCustomerManifestsRouter, createAdminManifestsRouter } from './routes/manifests.js';
 import { createPublicShopRouter, createGuestShopRouter, createCustomerShopRouter, createAdminShopRouter } from './routes/shop.js';
+import { createPublicInquiriesRouter, createAdminInquiriesRouter } from './routes/inquiries.js';
+import { createAdminOverviewRouter } from './routes/overview.js';
 
 export function createApp(options: HealthOptions = {
   checkDatabase: env.DATABASE_URL ? checkDatabase : undefined,
@@ -20,6 +22,7 @@ export function createApp(options: HealthOptions = {
 }) {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', 1);
   app.use(helmet());
   app.use(cors({ origin: env.CLIENT_ORIGIN, credentials: true }));
   app.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false,
@@ -33,6 +36,7 @@ export function createApp(options: HealthOptions = {
   app.use('/api/auth', createAuthRouter());
   app.use('/api/packages', createPackagesRouter());
   app.use('/api', createPublicShopRouter());
+  app.use('/api', createPublicInquiriesRouter());
   app.use('/api/guest', createGuestShopRouter());
   app.use('/api', createPublicManifestsRouter());
   app.use('/api/admin', requireRole('admin'));
@@ -44,6 +48,8 @@ export function createApp(options: HealthOptions = {
   app.use('/api/admin', createAdminManifestsRouter());
   app.use('/api/me', createCustomerManifestsRouter());
   app.use('/api/admin', createAdminShopRouter());
+  app.use('/api/admin', createAdminInquiriesRouter());
+  app.use('/api/admin', createAdminOverviewRouter());
   app.use('/api/me', createCustomerShopRouter());
   app.use(notFound);
   app.use(errorHandler);

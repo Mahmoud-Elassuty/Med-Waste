@@ -35,18 +35,18 @@ function addCalendarMonths(date: string, months: number) {
   return dateOnly(target);
 }
 
-function packageDto(value: Package) {
+export function packageDto(value: Package) {
   return packageSchema.parse({ ...value, includedKgPerMonth: value.includedKgPerMonth.toNumber(),
     priceMonthlyPiasters: Number(value.priceMonthlyPiasters),
     overagePricePerKgPiasters: Number(value.overagePricePerKgPiasters),
     extraPickupPricePiasters: Number(value.extraPickupPricePiasters),
     description: value.description ?? undefined, audience: value.audience ?? undefined });
 }
-function customerDto(value: Customer) {
+export function customerDto(value: Customer) {
   return customerSchema.parse({ ...value, lastSignInAt: value.lastSignInAt?.toISOString() ?? null,
     createdAt: value.createdAt.toISOString(), updatedAt: value.updatedAt.toISOString() });
 }
-function subscriptionDto(value: Subscription, currentPackage?: Package) {
+export function subscriptionDto(value: Subscription, currentPackage?: Package) {
   return subscriptionSchema.parse({ id: value.id, customerId: value.customerId, packageId: value.packageId,
     status: value.status, currentPeriodStart: value.currentPeriodStart?.toISOString() ?? null,
     currentPeriodEnd: value.currentPeriodEnd?.toISOString() ?? null, requestedAt: value.requestedAt?.toISOString() ?? null,
@@ -54,7 +54,7 @@ function subscriptionDto(value: Subscription, currentPackage?: Package) {
     ...(currentPackage && !currentPackage.isActive ? { currentPackage: packageDto(currentPackage) } : {}) });
 }
 function noteDto(value: CustomerNote) { return customerNoteSchema.parse({ ...value, createdAt: value.createdAt.toISOString() }); }
-function eventDto(value: SubscriptionEvent) { return subscriptionEventSchema.parse({ ...value, createdAt: value.createdAt.toISOString() }); }
+export function eventDto(value: SubscriptionEvent) { return subscriptionEventSchema.parse({ ...value, createdAt: value.createdAt.toISOString() }); }
 function userDto(value: User) {
   return userSchema.parse({ ...value, customerId: null, lastSignInAt: value.lastSignInAt?.toISOString() ?? null,
     createdAt: value.createdAt.toISOString(), updatedAt: value.updatedAt.toISOString() });

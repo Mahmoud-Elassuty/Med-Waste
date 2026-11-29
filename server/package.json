@@ -17,6 +17,7 @@
     "check:pickups": "tsx src/scripts/check-pickups.ts",
     "check:manifests": "tsx src/scripts/check-manifests.ts",
     "check:shop": "tsx src/scripts/check-shop.ts",
+    "check:inquiries": "tsx src/scripts/check-inquiries.ts",
     "db:validate": "prisma validate",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
