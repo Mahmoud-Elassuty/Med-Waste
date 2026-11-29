@@ -14,7 +14,7 @@ const faqs = [
 ];
 
 export function AiLauncher() {
-  const enabled = import.meta.env.VITE_FEATURE_AI !== 'false';
+  const enabled = import.meta.env.VITE_FEATURE_AI === 'true';
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<'chat' | 'create'>('chat');
   const [available, setAvailable] = useState<boolean | null>(null);

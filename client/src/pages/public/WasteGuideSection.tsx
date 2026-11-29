@@ -295,10 +295,13 @@ function MobileWasteCarousel({ wasteTypes }: { wasteTypes: WasteTypeDTO[] }) {
   const [index, setIndex] = useState(0);
   const current = wasteTypes[index];
   if (!current) return null;
+  const cardBody = <WasteGuideCardBody wasteType={current} index={index} total={wasteTypes.length} />;
+  const cardClass = 'min-h-72 overflow-hidden rounded-2xl border border-mist-100 bg-white shadow-sm';
+  const cardLabel = t('homeWasteGuideSlideLabel').replace('{number}', String(index + 1)).replace('{count}', String(wasteTypes.length));
   return <div className="md:hidden" role="region" aria-roledescription="carousel" aria-label={t('homeWasteGuideCarouselLabel')}>
-    <m.div key={current.key} initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3 }} className="min-h-72 overflow-hidden rounded-2xl border border-mist-100 bg-white shadow-sm" aria-label={t('homeWasteGuideSlideLabel').replace('{number}', String(index + 1)).replace('{count}', String(wasteTypes.length))}>
-      <WasteGuideCardBody wasteType={current} index={index} total={wasteTypes.length} />
-    </m.div>
+    {prefersReducedMotion()
+      ? <div key={current.key} className={cardClass} aria-label={cardLabel}>{cardBody}</div>
+      : <m.div key={current.key} initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3 }} className={cardClass} aria-label={cardLabel}>{cardBody}</m.div>}
     <div className="mt-4 flex items-center justify-between gap-3">
       <span className="font-mono text-xs text-teal-700" aria-live="polite">{formatCounter(index, wasteTypes.length)}</span>
       <div className="flex gap-2">

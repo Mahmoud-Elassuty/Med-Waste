@@ -102,14 +102,14 @@ describe('customer Overview', () => {
     }
   });
 
-  it('shows the facility once in the sidebar account card without a duplicate topbar label', async () => {
+  it('shows the contact name once in the sidebar account card without a duplicate topbar label', async () => {
     await login({ email: 'mariam@nileclinic.medwaste.test', password: DEMO_CUSTOMER_PASSWORD });
     const client = createQueryClient();
     render(<MemoryRouter initialEntries={['/app']}><QueryClientProvider client={client}><ToastProvider><AuthProvider><CustomerLayout /></AuthProvider></ToastProvider></QueryClientProvider></MemoryRouter>);
-    await screen.findByText('Nile Family Clinic');
+    await screen.findByText('Mariam Khaled');
     const account = await screen.findByRole('region', { name: 'Account' });
-    expect(within(account).getByText('Nile Family Clinic')).toBeInTheDocument();
-    expect(screen.getAllByText('Nile Family Clinic')).toHaveLength(1);
+    expect(within(account).getByText('Mariam Khaled')).toBeInTheDocument();
+    expect(screen.getAllByText('Mariam Khaled')).toHaveLength(1);
   });
 
   it('clears an expired API session and redirects the protected customer route to login with its return path', async () => {
@@ -117,7 +117,7 @@ describe('customer Overview', () => {
     server.use(http.get('/api/me/profile', () => HttpResponse.json({ code: 'UNAUTHORIZED', message: 'Session expired.' }, { status: 401 })));
     const client = createQueryClient();
     render(<MemoryRouter initialEntries={['/app?section=service']}><QueryClientProvider client={client}><ToastProvider><AuthProvider>
-      <RouterLocation /><RequireRole role="customer"><CustomerLayout /></RequireRole>
+      <RouterLocation /><RequireRole role="customer"><CustomerLayout /><OverviewPage /></RequireRole>
     </AuthProvider></ToastProvider></QueryClientProvider></MemoryRouter>);
     await waitFor(() => expect(screen.getByTestId('router-location')).toHaveTextContent('/login?next=%2Fapp%3Fsection%3Dservice'));
     expect(getAuthToken()).toBeNull();

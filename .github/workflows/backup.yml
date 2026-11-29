@@ -1,0 +1,28 @@
+name: Encrypted Supabase backup
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * 0'
+permissions:
+  contents: read
+concurrency:
+  group: supabase-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    if: github.event_name == 'workflow_dispatch' || vars.BACKUP_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      DIRECT_URL: ${{ secrets.PRODUCTION_DIRECT_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Export and encrypt public and auth schemas
+        run: bash .github/scripts/backup-supabase.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: supabase-weekly-${{ github.run_id }}
+          path: ${{ runner.temp }}/medwaste-public-auth.dump.gpg
+          retention-days: 30
+          if-no-files-found: error

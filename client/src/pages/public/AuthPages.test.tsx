@@ -201,14 +201,14 @@ describe('authentication guards and session', () => {
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
   });
 
-  it('shows the customer facility in the sidebar account card and signs out from there', async () => {
+  it('shows the customer contact name in the sidebar account card and signs out from there', async () => {
     const user = userEvent.setup();
     await login(credentials.customer);
     renderAuth('/actual-app');
-    await screen.findByText('Nile Family Clinic');
+    await screen.findByText('Mariam Khaled');
     const account = await screen.findByRole('region', { name: t('authAccountMenu') });
-    expect(within(account).getByText('Nile Family Clinic')).toBeInTheDocument();
-    expect(screen.getAllByText('Nile Family Clinic')).toHaveLength(1);
+    expect(within(account).getByText('Mariam Khaled')).toBeInTheDocument();
+    expect(screen.getAllByText('Mariam Khaled')).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: t('authSignOut') }));
     expect(await screen.findByRole('heading', { name: 'Public home' })).toBeInTheDocument();
     expect(getAuthToken()).toBeNull();

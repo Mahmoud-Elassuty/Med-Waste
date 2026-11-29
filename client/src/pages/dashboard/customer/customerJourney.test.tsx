@@ -76,6 +76,10 @@ describe('customer dashboard journey', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Choose a plan for your facility' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Request Standard' }));
     expect(await screen.findByRole('heading', { name: 'Confirm your subscription' })).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Name on card'), 'Salma Hassan');
+    await user.type(screen.getByLabelText('Card number'), '4242424242424242');
+    await user.type(screen.getByLabelText('Expiry (MM/YY)'), '12/35');
+    await user.type(screen.getByLabelText('CVC'), '123');
     await user.click(screen.getByRole('button', { name: 'Simulate payment and request activation' }));
     expect(await screen.findByText('Demo payment confirmed. Your plan is pending manual activation within 24 hours.')).toBeInTheDocument();
     await waitFor(() => expect(mockDb.subscriptions.find(({ customerId }) => customerId === 'customer-demo-3')?.status).toBe('pending'));
