@@ -25,6 +25,7 @@
     "db:check": "tsx src/scripts/check-database.ts"
   },
   "dependencies": {
+    "@huggingface/inference": "^4.13.33",
     "@medwaste/shared": "0.1.0",
     "@prisma/client": "^6.19.0",
     "@supabase/supabase-js": "^2.119.2",

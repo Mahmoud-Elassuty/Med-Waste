@@ -15,6 +15,7 @@ import { createPublicManifestsRouter, createCustomerManifestsRouter, createAdmin
 import { createPublicShopRouter, createGuestShopRouter, createCustomerShopRouter, createAdminShopRouter } from './routes/shop.js';
 import { createPublicInquiriesRouter, createAdminInquiriesRouter } from './routes/inquiries.js';
 import { createAdminOverviewRouter } from './routes/overview.js';
+import { createAssistantRouter } from './routes/assistant.js';
 
 export function createApp(options: HealthOptions = {
   checkDatabase: env.DATABASE_URL ? checkDatabase : undefined,
@@ -39,6 +40,7 @@ export function createApp(options: HealthOptions = {
   app.use('/api', createPublicInquiriesRouter());
   app.use('/api/guest', createGuestShopRouter());
   app.use('/api', createPublicManifestsRouter());
+  app.use('/api', createAssistantRouter());
   app.use('/api/admin', requireRole('admin'));
   app.use('/api/me', requireRole('customer'));
   app.use('/api/admin', createAdminSubscriptionsRouter());

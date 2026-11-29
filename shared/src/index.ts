@@ -4,5 +4,6 @@ export * from './pickups.js';
 export * from './adminOverview.js';
 export * from './shop.js';
 export * from './manifestLogo.js';
+export * from './wasteGuide.js';
 export * from './adminPackages.js';
 export * from './schemas/index.js';

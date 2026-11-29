@@ -10,6 +10,13 @@ const envSchema = z.object({
   SUPABASE_SECRET_KEY: z.string().trim().default(''),
   DATABASE_URL: z.string().optional().default(''),
   DIRECT_URL: z.string().optional().default(''),
+  HF_TOKEN: z.string().trim().default(''),
+  HF_MODEL: z.string().trim().default('openai/gpt-oss-120b'),
+  HF_VISION_MODEL: z.string().trim().default('zai-org/GLM-4.5V'),
+  HF_IMAGE_MODEL: z.string().trim().default('black-forest-labs/FLUX.1-dev'),
+  XAI_API_KEY: z.string().trim().default(''),
+  XAI_CHAT_MODEL: z.string().trim().default('grok-4.7'),
+  XAI_IMAGE_MODEL: z.string().trim().default('grok-imagine-image-2.0'),
 });
 
 export const env = envSchema.parse(process.env);

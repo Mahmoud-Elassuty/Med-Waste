@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AiLauncher, HeroSection } from './HeroSection';
+import { HeroSection } from './HeroSection';
 import { HomeSeo } from './HomeSeo';
 import { t } from '../../lib/i18n';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -52,7 +52,6 @@ export function HomePage() {
     <DeferredHomeSection id="waste-guide" label={t('homeWasteGuideLoading')} size="waste"><WasteGuideSection /></DeferredHomeSection>
     <DeferredHomeSection id="partners" label={t('homePartnersHeading')} size="partners"><PartnersSection /></DeferredHomeSection>
     <DeferredHomeSection id="cta" label={t('homeCtaHeading')} size="cta"><CtaSection /></DeferredHomeSection>
-    <AiLauncher />
   </>;
 }
 

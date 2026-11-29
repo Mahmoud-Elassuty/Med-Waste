@@ -24,6 +24,8 @@ For Supabase, use the project's **Connect** panel: `DATABASE_URL` uses the trans
 
 `NODE_ENV`, `PORT`, and `CLIENT_ORIGIN` control the server runtime. `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` configure Supabase Auth; keep the secret key and database URLs server-side. B2 uses Supabase Auth, so custom JWT signing secrets are not needed. `client/.env.example` documents `VITE_API_URL`, the optional origin for a separately deployed API; leave it blank for the local proxy or same-origin Vercel `/api` rewrite. `VITE_API_ORIGIN` remains a deprecated alias during migration. Development uses the real API by default through Vite's `/api` proxy. Set `VITE_USE_MOCK=true` only for an intentional browser-only demo; keep it false in production. `VITE_API_PROXY_TARGET` can point the local Vite proxy at a different API port. The example server URL in `client/vercel.json` must be replaced with the actual deployed server URL when connecting the two projects. Never commit real `.env` files or credentials.
 
+The B9 public assistant supports xAI and Hugging Face. Set a fresh `XAI_API_KEY` or `HF_TOKEN` only on the server; xAI takes precedence when both are configured. `VITE_FEATURE_AI=false` hides the launcher. See [B9 assistant setup](docs/backend/b9-ai-assistant.md). AI inference is billed separately from Vercel hosting.
+
 ## Scripts
 
 - `npm run dev` — start Vite and Express together.

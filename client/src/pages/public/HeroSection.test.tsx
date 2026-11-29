@@ -141,7 +141,7 @@ describe('Home hero', () => {
   });
 
   it('keeps the AI launcher off by default and renders it when enabled', () => {
-    vi.stubEnv('VITE_FEATURE_AI', '');
+    vi.stubEnv('VITE_FEATURE_AI', 'false');
     const { queryByRole, unmount } = render(<AiLauncher />);
     expect(queryByRole('button', { name: 'Open AI assistant' })).not.toBeInTheDocument();
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowDown, faBagShopping, faBiohazard, faBoxOpen, faRobot } from '@fortawesome/free-solid-svg-icons';
+import { faArrowDown, faBagShopping, faBiohazard, faBoxOpen } from '@fortawesome/free-solid-svg-icons';
 import { m, useReducedMotion } from 'motion/react';
 import { Button } from '../../components/ui/Button';
 import { Container } from '../../components/ui/Container';
@@ -161,33 +161,4 @@ export function HeroSection() {
   </section>;
 }
 
-export function AiLauncher() {
-  const [footerVisible, setFooterVisible] = useState(false);
-  const enabled = import.meta.env.VITE_FEATURE_AI === 'true';
-
-  useEffect(() => {
-    if (!enabled) return;
-    const footer = document.querySelector('footer');
-    if (!footer) return;
-
-    if (typeof IntersectionObserver !== 'undefined') {
-      const observer = new IntersectionObserver(([entry]) => setFooterVisible(Boolean(entry?.isIntersecting)));
-      observer.observe(footer);
-      return () => observer.disconnect();
-    }
-
-    const update = () => setFooterVisible(footer.getBoundingClientRect().top < window.innerHeight);
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    return () => {
-      window.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
-    };
-  }, [enabled]);
-
-  if (!enabled || footerVisible) return null;
-  return <button type="button" aria-label={t('homeAiLauncher')} className="ai-launcher fixed z-30 grid h-14 w-14 place-items-center rounded-full border border-white/30 bg-ink-900 text-signal-500 shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white-50 motion-reduce:transition-none">
-    <FontAwesomeIcon icon={faRobot} aria-hidden="true" />
-  </button>;
-}
+export { AiLauncher } from '../../components/assistant/AiAssistant';
