@@ -12,6 +12,7 @@ import { requireRole } from './auth/identity.js';
 import { createAdminSubscriptionsRouter, createCustomerRouter, createPackagesRouter } from './routes/subscriptions.js';
 import { createAdminPickupsRouter, createCustomerPickupsRouter } from './routes/pickups.js';
 import { createPublicManifestsRouter, createCustomerManifestsRouter, createAdminManifestsRouter } from './routes/manifests.js';
+import { createPublicShopRouter, createGuestShopRouter, createCustomerShopRouter, createAdminShopRouter } from './routes/shop.js';
 
 export function createApp(options: HealthOptions = {
   checkDatabase: env.DATABASE_URL ? checkDatabase : undefined,
@@ -24,13 +25,15 @@ export function createApp(options: HealthOptions = {
   app.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false,
     message: { code: 'RATE_LIMITED', message: 'Too many requests. Please try again later.' },
   }));
-  app.use(express.json({ limit: '1mb' }));
+  app.use(express.json({ limit: '4mb' }));
   app.use(cookieParser());
   // Preserve the existing client contract. The scaffold's health URL remains an alias.
   app.use('/api', createHealthRouter(options));
   app.use('/api/v1', createHealthRouter(options));
   app.use('/api/auth', createAuthRouter());
   app.use('/api/packages', createPackagesRouter());
+  app.use('/api', createPublicShopRouter());
+  app.use('/api/guest', createGuestShopRouter());
   app.use('/api', createPublicManifestsRouter());
   app.use('/api/admin', requireRole('admin'));
   app.use('/api/me', requireRole('customer'));
@@ -40,6 +43,8 @@ export function createApp(options: HealthOptions = {
   app.use('/api/me', createCustomerPickupsRouter());
   app.use('/api/admin', createAdminManifestsRouter());
   app.use('/api/me', createCustomerManifestsRouter());
+  app.use('/api/admin', createAdminShopRouter());
+  app.use('/api/me', createCustomerShopRouter());
   app.use(notFound);
   app.use(errorHandler);
   return app;

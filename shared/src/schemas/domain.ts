@@ -450,6 +450,7 @@ export type AdminOrderActionInput = z.input<typeof adminOrderActionInputSchema>;
 export const productSkuSchema = z.string().trim().regex(/^[A-Z0-9-]{3,24}$/);
 export const productImageSchema = z.string().refine((value) => {
   if (/^\/products\/[^\r\n]+$/.test(value)) return true;
+  if (/^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\/product-images\/[a-f0-9-]+\.(?:png|jpg|webp)$/.test(value)) return true;
   const match = /^data:image\/(?:png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
   return Boolean(match && match[1]!.length % 4 === 0 && match[1]!.length * 3 / 4 - (match[1]!.endsWith('==') ? 2 : match[1]!.endsWith('=') ? 1 : 0) <= 500 * 1024);
 });
