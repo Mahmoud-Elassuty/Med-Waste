@@ -137,14 +137,16 @@ function ProductCard({ product }: { product: ProductPublicDTO }) {
     }, 1500);
   };
 
-  return <Card data-testid="product-card" data-product-sku={product.sku} className="flex h-full min-w-0 flex-col overflow-hidden rounded-3xl shadow-sm">
-    <ProductImage product={product} />
+  return <Card data-testid="product-card" data-product-sku={product.sku} className="group flex h-full min-w-0 flex-col overflow-hidden rounded-3xl shadow-sm transition-shadow hover:shadow-lg">
+    <Link to={`/shop/${product.slug}`} aria-label={`${t('shopViewProduct')}: ${product.name}`} className="block overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-signal-500">
+      <div className="transition-transform duration-300 group-hover:scale-[1.035] motion-reduce:transition-none"><ProductImage product={product} /></div>
+    </Link>
     <div className="flex flex-1 flex-col p-4 sm:p-5">
       <div className="flex items-center gap-2">
         <span data-testid="product-waste-dot" aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${firstWasteType ? wasteDotClasses[firstWasteType] : 'bg-slate-500'}`} />
         <p className="font-mono text-[8px] font-medium uppercase tracking-[0.16em] text-slate-500">{t(categoryLabels[product.category])}</p>
       </div>
-      <h3 className="mt-3 min-h-12 font-display text-base font-semibold leading-[1.2] text-ink-900 sm:text-lg">{product.name}</h3>
+      <h3 className="mt-3 min-h-12 font-display text-base font-semibold leading-[1.2] text-ink-900 sm:text-lg"><Link to={`/shop/${product.slug}`} className="rounded transition-colors hover:text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">{product.name}</Link></h3>
       <p className="mt-3 font-mono text-xs font-semibold text-ink-900">{formatMoney(product.price)}</p>
       <div className="mt-auto pt-5">
         <Button

@@ -103,6 +103,7 @@ function PublicCartDrawer({ onOpenChange }: { onOpenChange: (open: boolean) => v
     onAdd={(product) => cart.add(product.sku)}
     onSetQuantity={setQuantity}
     onRemove={(product) => cart.remove(product.sku)}
+    onClear={cart.clear}
     loading={isLoading}
     error={isError}
     onRetry={() => { void refetch(); }}

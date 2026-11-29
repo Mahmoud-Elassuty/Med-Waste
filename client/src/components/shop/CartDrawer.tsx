@@ -10,7 +10,7 @@ import { EmptyState } from '../ui/EmptyState';
 import { CartQuantityControl } from './CartQuantityControl';
 import { ProductImage } from './ShopProductCard';
 
-export function CartDrawer({ open, onOpenChange, items, products, onAdd, onSetQuantity, onRemove, loading = false, error = false, onRetry }: {
+export function CartDrawer({ open, onOpenChange, items, products, onAdd, onSetQuantity, onRemove, onClear, loading = false, error = false, onRetry }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   items: readonly CartItem[];
@@ -18,6 +18,7 @@ export function CartDrawer({ open, onOpenChange, items, products, onAdd, onSetQu
   onAdd: (product: ProductPublicDTO) => void;
   onSetQuantity: (product: ProductPublicDTO, quantity: number) => void;
   onRemove: (product: ProductPublicDTO) => void;
+  onClear: () => void;
   loading?: boolean;
   error?: boolean;
   onRetry?: () => void;
@@ -38,6 +39,9 @@ export function CartDrawer({ open, onOpenChange, items, products, onAdd, onSetQu
             <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500">{t('shopBannerEyebrow')}</p>
             <Dialog.Title className="mt-1 font-display text-2xl font-semibold text-ink-900">{t('shopCartTitle')} <span className="font-sans text-base font-medium text-slate-500">({count})</span></Dialog.Title>
             <Dialog.Description className="sr-only">{t('shopCartDescription')}</Dialog.Description>
+            {items.length > 0 && <button type="button" onClick={onClear} className="mt-2 inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-xs font-semibold text-slate-500 transition-colors hover:bg-red-50 hover:text-waste-infectious focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">
+              <FontAwesomeIcon icon={faTrashCan} aria-hidden="true" />{t('shopClearCart')}
+            </button>}
           </div>
           <Dialog.Close aria-label={t('shopCloseCart')} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-mist-100 text-ink-900 transition-colors hover:bg-white-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">
             <FontAwesomeIcon icon={faXmark} aria-hidden="true" />

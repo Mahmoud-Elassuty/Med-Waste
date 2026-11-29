@@ -205,15 +205,15 @@ function RelatedProductCard({ product }: { product: ProductPublicDTO }) {
     timer.current = setTimeout(() => { setAdded(false); setStatus(''); timer.current = null; }, 1500);
   }
 
-  return <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-mist-100 bg-white transition-shadow hover:shadow-md motion-reduce:transition-none">
-    <div className="aspect-[4/3] w-full shrink-0 overflow-hidden bg-white-50">
+  return <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-mist-100 bg-white transition-shadow hover:shadow-md motion-reduce:transition-none">
+    <Link to={`/shop/${product.slug}`} aria-label={`${t('shopViewProduct')}: ${product.name}`} className="aspect-[4/3] w-full shrink-0 overflow-hidden bg-white-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-signal-500">
       {source
-        ? <img src={source} alt={product.name} width={512} height={384} loading="lazy" onError={() => setImageFailed(source)} className="block h-full w-full object-contain" />
+        ? <img src={source} alt={product.name} width={512} height={384} loading="lazy" onError={() => setImageFailed(source)} className="block h-full w-full object-contain transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none" />
         : <ProductArtwork category={product.category} name={product.name} />}
-    </div>
+    </Link>
     <div className="flex flex-1 items-center gap-3 p-4">
       <div className="min-w-0 flex-1">
-        <h3 className="line-clamp-2 font-display text-sm font-semibold leading-5 text-ink-900 sm:text-base">{product.name}</h3>
+        <h3 className="line-clamp-2 font-display text-sm font-semibold leading-5 text-ink-900 sm:text-base"><Link to={`/shop/${product.slug}`} className="rounded transition-colors hover:text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">{product.name}</Link></h3>
         <p className="mt-1 font-mono text-[10px] font-semibold text-slate-500">{formatMoney(product.price)}</p>
       </div>
       <button type="button" aria-label={`${product.stock === 0 ? t('homeShopOutOfStock') : added ? t('wasteGuideDetailProductAdded') : t('homeShopAddToCart')}: ${product.name}`} disabled={product.stock === 0} onClick={addToCart} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-signal-500 bg-signal-500 text-ink-900 transition-[color,background-color,border-color,transform] hover:-translate-y-0.5 hover:bg-signal-500/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transform-none motion-reduce:transition-none">

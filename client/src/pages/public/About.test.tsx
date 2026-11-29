@@ -14,7 +14,7 @@ describe('About page', () => {
     const { container } = render(<MemoryRouter><AboutPage /></MemoryRouter>);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('We built the missing link between the clinic and the proof.');
-    expect(container.querySelector('img[src="/media/hero-poster.webp"]')).toHaveAttribute('loading', 'lazy');
+    expect(container.querySelector('img[src="/media/about-earth-bag.png"]')).toHaveAttribute('loading', 'lazy');
     expect(container.querySelector('#about-milestones-title + ol')?.querySelectorAll('li')).toHaveLength(3);
     expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(12);
     expect(screen.getByText(t(claim_aboutBuiltInEgypt))).toBeInTheDocument();

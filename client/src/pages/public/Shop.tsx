@@ -146,6 +146,7 @@ export function ShopPage() {
       onAdd={addProduct}
       onSetQuantity={setProductQuantity}
       onRemove={removeProduct}
+      onClear={cart.clear}
     />
   </>;
 }

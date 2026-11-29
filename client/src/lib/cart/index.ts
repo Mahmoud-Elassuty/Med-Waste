@@ -2,6 +2,8 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 
 export interface CartItem { productId: string; qty: number }
 const STORAGE_KEY = 'medwaste-cart';
+let ownerId: string | null = null;
+const storageKey = () => ownerId ? `${STORAGE_KEY}:user:${ownerId}` : STORAGE_KEY;
 export const OPEN_CART_EVENT = 'medwaste:open-cart';
 const listeners = new Set<() => void>();
 
@@ -12,7 +14,7 @@ export function openCartDrawer(): void {
 
 function readItems(): CartItem[] {
   try {
-    const stored = globalThis.localStorage?.getItem(STORAGE_KEY);
+    const stored = globalThis.localStorage?.getItem(storageKey());
     if (!stored) return [];
     const parsed: unknown = JSON.parse(stored);
     if (!Array.isArray(parsed)) return [];
@@ -33,7 +35,7 @@ let items = readItems();
 
 function persist(): void {
   try {
-    globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(items));
+    globalThis.localStorage?.setItem(storageKey(), JSON.stringify(items));
   } catch {
     // The in-memory cart remains usable when storage is unavailable.
   }
@@ -50,6 +52,12 @@ function update(nextItems: CartItem[]): void {
 }
 
 export const cartStore = {
+  setOwner(nextOwnerId: string | null): void {
+    if (ownerId === nextOwnerId) return;
+    ownerId = nextOwnerId;
+    items = readItems();
+    notify();
+  },
   add(productId: string, qty = 1): void {
     if (!productId || !Number.isInteger(qty) || qty < 1) return;
     const existing = items.find((item) => item.productId === productId);

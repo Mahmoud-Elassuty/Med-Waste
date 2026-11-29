@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import type { LoginInput, RegisterInput, User } from '@medwaste/shared';
 import { AUTH_EXPIRED_EVENT, getCurrentUser, login as apiLogin, logout as apiLogout, register as apiRegister, setAuthToken } from '../api';
 import { getPostAuthPath } from './authRedirect';
+import { cartStore } from '../cart';
 
 export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
 export interface AuthContextValue {
@@ -44,11 +45,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Restore from the HttpOnly refresh cookie; access tokens stay in memory only.
     void getCurrentUser().then((currentUser) => {
       if (!current) return;
+      cartStore.setOwner(currentUser.id);
       setUser(currentUser);
       setStatus('authenticated');
     }).catch(() => {
       setAuthToken(null);
       if (!current) return;
+      cartStore.setOwner(null);
       setUser(null);
       setStatus('unauthenticated');
     });
@@ -60,6 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const next = `${location.pathname}${location.search}${location.hash}`;
       setAuthToken(null);
       queryClient.clear();
+      cartStore.setOwner(null);
       setUser(null);
       setStatus('unauthenticated');
       setPostAuthRedirect(null);
@@ -75,6 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!logoutPending || location.pathname !== '/') return;
+    cartStore.setOwner(null);
     setUser(null);
     setStatus('unauthenticated');
     setPostAuthRedirect(null);
@@ -83,6 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const acceptUser = useCallback((nextUser: User) => {
     queryClient.clear();
+    cartStore.setOwner(nextUser.id);
     setUser(nextUser);
     setStatus('authenticated');
   }, [queryClient]);
