@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faCircleCheck } from '@fortawesome/free-solid-svg-icons';
 import { useForm } from 'react-hook-form';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { createGuestOrderInputSchema, createOrderInputSchema, type Order } from '@medwaste/shared';
@@ -17,6 +19,7 @@ import { formatMoney } from '../../lib/format';
 import { useToast } from '../../components/ui/Toast';
 import { useAuth } from '../../lib/auth/AuthProvider';
 import { RequireRole } from '../../routes/AuthGuards';
+import { DemoPaymentFields, useDemoPayment } from '../../components/checkout/DemoPaymentFields';
 
 type CheckoutFormValues = { shippingAddress: string; city: string; notes: string; name: string; facility: string; email: string; phone: string };
 const checkoutFieldsSchema = createOrderInputSchema.pick({ shippingAddress: true, city: true, notes: true });
@@ -34,6 +37,7 @@ function SubscriptionCheckout({ planCode }: { planCode: string }) {
   const subscriptionQuery = useSubscription();
   const chooseSubscription = useChooseSubscription();
   const toast = useToast();
+  const payment = useDemoPayment();
   const plans = plansQuery.data ?? [];
   const plan = plans.find(({ code }) => code === planCode);
   const currentSubscription = subscriptionQuery.data;
@@ -42,8 +46,10 @@ function SubscriptionCheckout({ planCode }: { planCode: string }) {
 
   const submitDemoPayment = async () => {
     if (!plan || currentSubscription?.status === 'active' || currentSubscription?.status === 'pending') return;
+    if (!payment.validate()) return;
     try {
       await chooseSubscription.mutateAsync({ packageId: plan.code });
+      payment.clear();
       toast.success(t('checkoutSubscriptionPaymentSuccess'));
       navigate('/app/subscription', { replace: true });
     } catch {
@@ -54,7 +60,7 @@ function SubscriptionCheckout({ planCode }: { planCode: string }) {
   if (loading) return <div role="status" aria-label={t('checkoutLoading')} className="min-h-[60vh] bg-white-50 px-5 py-12"><div className="mx-auto max-w-5xl animate-pulse rounded-3xl bg-mist-100 p-10 motion-reduce:animate-none" /></div>;
   if (error) return <section className="min-h-[60vh] bg-white-50 py-12"><Container><div role="alert" className="mx-auto max-w-3xl rounded-3xl border border-mist-100 bg-white p-6"><h1 className="font-display text-3xl font-semibold text-ink-900">{t('checkoutErrorTitle')}</h1><p className="mt-2 text-sm text-slate-500">{t('checkoutErrorDescription')}</p><Button type="button" variant="outline" onClick={() => { void Promise.all([plansQuery.refetch(), subscriptionQuery.refetch()]); }}>{t('checkoutRetry')}</Button></div></Container></section>;
   if (!plan) return <section className="min-h-[60vh] bg-white-50 py-12"><Container><Card className="mx-auto max-w-3xl"><EmptyState title={t('checkoutPlanUnavailable')} description={t('checkoutPlanUnavailableDescription')} action={<Button to="/app/subscription">{t('customerViewSubscription')}</Button>} /></Card></Container></section>;
-  if (currentSubscription?.status === 'pending' || currentSubscription?.status === 'active') return <section className="min-h-[60vh] bg-white-50 py-12"><Container><Card className="mx-auto grid max-w-3xl gap-4 p-6 sm:p-8"><h1 className="font-display text-3xl font-semibold text-ink-900">{t(currentSubscription.status === 'pending' ? 'checkoutSubscriptionPendingTitle' : 'checkoutSubscriptionActiveTitle')}</h1><p className="text-sm leading-6 text-slate-500">{t(currentSubscription.status === 'pending' ? 'checkoutSubscriptionPendingDescription' : 'checkoutSubscriptionActiveDescription')}</p><Button to="/app/subscription" variant="outline" className="justify-self-start">{t('customerViewSubscription')}</Button></Card></Container></section>;
+  if (currentSubscription?.status === 'pending' || currentSubscription?.status === 'active') return <section className="min-h-[60vh] bg-white-50 py-12"><Container><Card className="mx-auto grid max-w-3xl gap-4 p-6 sm:p-8"><FontAwesomeIcon icon={faCircleCheck} className="text-4xl text-teal-700" aria-hidden="true" /><h1 className="font-display text-3xl font-semibold text-ink-900">{t(currentSubscription.status === 'pending' ? 'checkoutSubscriptionPendingTitle' : 'checkoutSubscriptionActiveTitle')}</h1><p className="text-sm leading-6 text-slate-500">{t(currentSubscription.status === 'pending' ? 'checkoutSubscriptionPendingDescription' : 'checkoutSubscriptionActiveDescription')}</p><Button to="/app/subscription" variant="outline" className="justify-self-start">{t('customerViewSubscription')}</Button></Card></Container></section>;
 
   return <section className="bg-white-50 py-8 sm:py-12">
     <Container>
@@ -79,6 +85,7 @@ function SubscriptionCheckout({ planCode }: { planCode: string }) {
               <p className="font-semibold text-ink-900">{t('checkoutSubscriptionDemoMethod')}</p>
               <p className="mt-2 text-sm leading-6 text-slate-500">{t('checkoutSubscriptionDemoNotice')}</p>
             </div>
+            <DemoPaymentFields payment={payment} />
             <Button type="button" size="lg" className="w-full" disabled={chooseSubscription.isPending} loading={chooseSubscription.isPending} onClick={() => void submitDemoPayment()}>{t('checkoutSubscriptionConfirmPayment')}</Button>
             <Button to="/app/subscription" variant="outline" className="w-full">{t('checkoutBackToSubscription')}</Button>
           </Card>
@@ -98,6 +105,7 @@ function ProductCheckout() {
   const createOrder = useCreateOrder();
   const createGuestOrder = useCreateGuestOrder();
   const [guestOrderPlaced, setGuestOrderPlaced] = useState<Order | null>(null);
+  const payment = useDemoPayment();
   const { register, handleSubmit, reset, setError, formState } = useForm<CheckoutFormValues>({
     defaultValues: { shippingAddress: '', city: '', notes: '', name: '', facility: '', email: '', phone: '' },
   });
@@ -137,6 +145,7 @@ function ProductCheckout() {
       }
       return;
     }
+    if (!payment.validate()) return;
     const items = rows.flatMap(({ item, product }) => product ? [{ productId: item.productId, quantity: item.qty }] : []);
     if (!items.length || missingProducts) {
       setError('root.server', { type: 'server', message: t('checkoutProductsUnavailable') });
@@ -147,14 +156,15 @@ function ProductCheckout() {
         ? await createOrder.mutateAsync({ items, ...parsed.data })
         : await createGuestOrder.mutateAsync({ items, ...parsed.data, guestContact: guestContact!.data });
       cart.clear();
-      if (isCustomer) navigate(`/app/orders/${encodeURIComponent(order.id)}`, { replace: true });
+      payment.clear();
+      if (isCustomer) navigate(`/app/orders/${encodeURIComponent(order.id)}`, { replace: true, state: { demoPaid: true } });
       else setGuestOrderPlaced(order);
     } catch {
       setError('root.server', { type: 'server', message: t('checkoutCreateFailed') });
     }
   });
 
-  if (guestOrderPlaced) return <section className="min-h-[60vh] bg-white-50 py-12"><Container><Card className="mx-auto grid max-w-3xl gap-4 p-6 sm:p-8"><p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-teal-700">{t('checkoutEyebrow')}</p><h1 className="font-display text-3xl font-semibold text-ink-900">{t('checkoutGuestSuccessTitle')}</h1><p className="text-sm leading-6 text-slate-500">{t('checkoutGuestSuccessDescription').replace('{number}', guestOrderPlaced.number)}</p><Button to="/shop" className="justify-self-start">{t('checkoutBrowseShop')}</Button></Card></Container></section>;
+  if (guestOrderPlaced) return <section className="min-h-[60vh] bg-white-50 py-12"><Container><Card className="mx-auto grid max-w-3xl gap-4 p-6 sm:p-8"><FontAwesomeIcon icon={faCircleCheck} className="text-5xl text-teal-700" aria-hidden="true" /><p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-teal-700">{t('checkoutEyebrow')}</p><h1 className="font-display text-3xl font-semibold text-ink-900">{t('checkoutGuestSuccessTitle')}</h1><p className="text-sm leading-6 text-slate-500">Demo payment completed.</p><p className="text-sm leading-6 text-slate-500">{t('checkoutGuestSuccessDescription').replace('{number}', guestOrderPlaced.number)}</p><Button to="/shop" className="justify-self-start">{t('checkoutBrowseShop')}</Button></Card></Container></section>;
   if (productsQuery.isLoading || (isCustomer && profileQuery.isLoading)) {
     return <div role="status" aria-label={t('checkoutLoading')} className="min-h-[60vh] bg-white-50 px-5 py-12"><div className="mx-auto max-w-5xl animate-pulse rounded-3xl bg-mist-100 p-10 motion-reduce:animate-none" /></div>;
   }
@@ -202,6 +212,7 @@ function ProductCheckout() {
               <span className="text-sm font-medium text-slate-500">{t('shopSubtotal')}</span>
               <strong className="font-display text-xl tabular-nums text-ink-900">{formatShopMoney(subtotal)}</strong>
             </div>
+            <DemoPaymentFields payment={payment} />
             {formState.errors.root?.server && <p role="alert" className="rounded-xl border border-waste-infectious/30 bg-waste-infectious/5 p-3 text-sm text-ink-900">{formState.errors.root.server.message}</p>}
             <Button type="submit" size="lg" className="w-full" disabled={missingProducts || createOrder.isPending || createGuestOrder.isPending} loading={createOrder.isPending || createGuestOrder.isPending}>{t('checkoutPlaceDemoOrder')}</Button>
           </Card>

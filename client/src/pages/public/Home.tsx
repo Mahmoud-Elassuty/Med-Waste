@@ -3,6 +3,8 @@ import { AiLauncher, HeroSection } from './HeroSection';
 import { HomeSeo } from './HomeSeo';
 import { t } from '../../lib/i18n';
 import { Skeleton } from '../../components/ui/Skeleton';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
+import { LogoMark } from '../../components/brand/LogoMark';
 
 const PackagesSection = lazy(() => import('./HomeSections').then(({ PackagesSection: Component }) => ({ default: Component })));
 const ShopSection = lazy(() => import('./HomeSections').then(({ ShopSection: Component }) => ({ default: Component })));
@@ -13,10 +15,10 @@ const WasteGuideSection = lazy(() => import('./WasteGuideSection'));
 function HomeSectionFallback({ id, label, size }: { id: string; label: string; size: 'packages' | 'shop' | 'partners' | 'cta' | 'waste' }) {
   const reservedHeight = {
     packages: 'min-h-[1720px] min-[560px]:min-h-[760px] lg:min-h-[680px]',
-    shop: 'min-h-[2050px] min-[560px]:min-h-[930px] lg:min-h-[700px]',
+    shop: 'min-h-[340px] sm:min-h-[930px] lg:min-h-[700px]',
     partners: 'min-h-[180px]',
     cta: 'min-h-[400px] sm:min-h-[440px]',
-    waste: 'min-h-[900px] lg:min-h-[720px]',
+    waste: 'min-h-[650px] lg:min-h-[720px]',
   }[size];
   const background = size === 'cta' ? 'bg-ink-900' : size === 'shop' ? 'bg-white-50' : 'bg-white';
 
@@ -39,7 +41,10 @@ function HomeSectionFallback({ id, label, size }: { id: string; label: string; s
 }
 
 export function HomePage() {
+  const [showIntro, setShowIntro] = useState(true);
+  useEffect(() => { const timer = window.setTimeout(() => setShowIntro(false), 650); return () => window.clearTimeout(timer); }, []);
   return <>
+    <AnimatePresence>{showIntro && <m.div aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} className="pointer-events-none fixed inset-0 z-50 grid place-items-center bg-white/10 backdrop-blur-[2px]"><m.div initial={{ opacity: 0, scale: 0.78 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.12 }} transition={{ duration: 0.42, ease: 'easeOut' }} className="rounded-full bg-white/80 p-4 shadow-[0_16px_48px_rgba(10,31,38,0.16)]"><LogoMark className="h-20 w-20 drop-shadow-lg sm:h-24 sm:w-24" /></m.div></m.div>}</AnimatePresence>
     <HomeSeo />
     <HeroSection />
     <DeferredHomeSection id="packages" label={t('homePackagesLoading')} size="packages"><PackagesSection /></DeferredHomeSection>
@@ -56,6 +61,7 @@ export { HomeSectionFallback };
 function DeferredHomeSection({ id, label, size, children }: { id: string; label: string; size: 'packages' | 'shop' | 'partners' | 'cta' | 'waste'; children: ReactNode }) {
   const sectionRef = useRef<HTMLDivElement>(null);
   const [nearViewport, setNearViewport] = useState(false);
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
     const element = sectionRef.current;
@@ -73,9 +79,13 @@ function DeferredHomeSection({ id, label, size, children }: { id: string; label:
     return () => observer.disconnect();
   }, []);
 
-  return <div ref={sectionRef} data-testid={`home-${size}-deferred`}>
-    {nearViewport
-      ? <Suspense fallback={<HomeSectionFallback id={id} label={label} size={size} />}>{children}</Suspense>
-      : <HomeSectionFallback id={id} label={label} size={size} />}
-  </div>;
+  const content = nearViewport
+    ? <Suspense fallback={<HomeSectionFallback id={id} label={label} size={size} />}>{children}</Suspense>
+    : <HomeSectionFallback id={id} label={label} size={size} />;
+
+  if (size === 'shop') return <div ref={sectionRef} data-testid="home-shop-deferred">{content}</div>;
+
+  return <m.div ref={sectionRef} data-testid={`home-${size}-deferred`} initial={reducedMotion ? false : { opacity: 0.9, x: size === 'cta' ? 0 : size === 'partners' ? 20 : -20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, amount: 0.25, margin: '0px 0px -80px 0px' }} transition={{ duration: 0.62, ease: [0.22, 1, 0.36, 1] }}>
+    {content}
+  </m.div>;
 }

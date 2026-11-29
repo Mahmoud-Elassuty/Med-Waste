@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowRight, faEnvelope, faLocationDot, faPhone, faQrcode } from '@fortawesome/free-solid-svg-icons';
+import { faArrowRight, faCircleCheck, faEnvelope, faLocationDot, faPhone, faQrcode } from '@fortawesome/free-solid-svg-icons';
 import { faFacebookF, faLinkedinIn, faWhatsapp } from '@fortawesome/free-brands-svg-icons';
 import { Link, useSearchParams } from 'react-router-dom';
 import { site } from '../../content/site';
@@ -15,6 +15,7 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Textarea } from '../../components/ui/Textarea';
 import { LogoMark } from '../../components/brand/LogoMark';
+import { Presence, Reveal } from '../../lib/motion/primitives';
 
 const topicValues = ['pickups', 'packages', 'shop', 'partnership', 'other'] as const;
 type ContactTopic = (typeof topicValues)[number];
@@ -149,17 +150,18 @@ export function ContactPage() {
 
   return <div className="grid min-w-0 lg:grid-cols-2">
     <section aria-labelledby="contact-page-title" className="relative isolate overflow-hidden bg-ink-900 px-5 py-6 text-white sm:px-8 lg:min-h-[calc(100svh-5rem)] lg:px-12 lg:py-6 xl:px-20">
-      <LogoMark aria-hidden="true" className="pointer-events-none absolute -bottom-20 -left-20 h-72 w-72 text-white/[0.035] sm:-bottom-24 sm:-left-24 sm:h-96 sm:w-96" />
+      <LogoMark aria-hidden="true" className="pointer-events-none absolute -bottom-20 -left-20 h-72 w-72 opacity-[0.035] sm:-bottom-24 sm:-left-24 sm:h-96 sm:w-96" />
       <div className="relative z-10 mx-auto max-w-2xl">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">{t('contactEyebrow')}</p>
+        <Reveal mount><p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">{t('contactEyebrow')}</p>
         <h1 id="contact-page-title" className="mt-3 max-w-xl font-display text-[clamp(2.5rem,5vw,4rem)] font-semibold leading-[1.02] tracking-[-0.045em] text-white">
           {t('contactTitleBefore')} <em className="text-signal-500">{t('contactTitleAccent')}</em>
-        </h1>
+        </h1></Reveal>
 
-        {success ? <div ref={successRef} role="status" tabIndex={-1} className="mt-6 rounded-2xl border border-teal-300/30 bg-teal-900/40 p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">
+        {success ? <Presence identity="success"><div ref={successRef} role="status" tabIndex={-1} className="mt-6 rounded-2xl border border-teal-300/30 bg-teal-900/40 p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">
+          <FontAwesomeIcon icon={faCircleCheck} aria-hidden="true" className="mb-3 text-2xl text-teal-300" />
           <h2 className="font-display text-2xl text-white">{t('contactSuccess')}</h2>
           <Button type="button" variant="outline" size="md" className="mt-5 border-white/40 text-white hover:bg-white/10" onClick={sendAnother}>{t('contactSendAnother')}</Button>
-        </div> : <form className="mt-6 grid gap-4 [&_label]:!text-white [&_label>span]:!text-signal-500 [&_label~p]:!text-red-200 lg:mt-5 lg:gap-3" noValidate onSubmit={onSubmit}>
+        </div></Presence> : <form className="mt-6 grid gap-4 [&_label]:!text-white [&_label>span]:!text-signal-500 [&_label~p]:!text-red-200 lg:mt-5 lg:gap-3" noValidate onSubmit={onSubmit}>
           {summaryErrors.length > 0 && <div ref={summaryRef} role="alert" aria-label={t('contactErrorSummary')} tabIndex={-1} className="rounded-xl border border-red-300/50 bg-red-950/30 p-4 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">
             <p className="font-semibold">{t('contactErrorSummary')}</p>
             <ul className="mt-2 list-inside list-disc">{summaryErrors.map((message, index) => <li key={message + '-' + index}>{message}</li>)}</ul>
@@ -200,14 +202,14 @@ export function ContactPage() {
 
     <section aria-labelledby="contact-direct-title" className="bg-white px-5 py-6 sm:px-8 lg:px-10 lg:py-6 xl:px-16">
       <div className="mx-auto max-w-2xl">
-        <div className="mb-5 text-center">
+        <Reveal className="mb-5 text-center">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-teal-700">{t('contactOtherWaysEyebrow')}</p>
           <h2 id="contact-direct-title" className="mt-3 font-display text-3xl font-semibold tracking-tight text-ink-900 sm:text-4xl">{t('contactOtherWaysTitle')}</h2>
           <div aria-hidden="true" className="mx-auto mt-4 h-0.5 w-14 bg-teal-700" />
-        </div>
-        <div className="grid auto-rows-[minmax(132px,auto)] grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+        </Reveal>
+        <Reveal className="grid auto-rows-[minmax(132px,auto)] grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
           <div aria-hidden="true" className={'grid place-items-center overflow-hidden rounded-3xl border border-mist-100 bg-ink-900 ' + tileMotionClass}>
-            <LogoMark className="h-24 w-24 text-teal-300/60 sm:h-28 sm:w-28" />
+            <span className="grid h-28 w-28 place-items-center rounded-full bg-white p-2 shadow-[0_0_36px_rgba(82,205,207,0.24)] sm:h-32 sm:w-32"><LogoMark className="h-full w-full" /></span>
           </div>
           <div className={'rounded-3xl bg-teal-900 p-5 text-white ' + tileMotionClass}>
             <TileLink href={whatsappHref} label={t('contactWhatsapp')}>
@@ -260,7 +262,7 @@ export function ContactPage() {
               {site.socialUrls.facebook !== '#' ? <a href={site.socialUrls.facebook} aria-label={t('footerFacebook')} target="_blank" rel="noopener noreferrer" className="grid h-10 w-10 place-items-center rounded-full border border-white/25 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500"><FontAwesomeIcon aria-hidden="true" icon={faFacebookF} /></a> : <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-full border border-white/25 text-sm text-slate-400"><FontAwesomeIcon aria-hidden="true" icon={faFacebookF} /></span>}
             </div>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   </div>;

@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm, type FieldPath, type UseFormRegisterReturn } from 'react-hook-form';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import { ApiError } from '../../lib/api';
 import { GuestOnly } from '../../routes/AuthGuards';
 import { Button } from '../../components/ui/Button';
@@ -37,16 +37,16 @@ function AuthFrame({ title, description, children, footer }: { title: string; de
     <div aria-hidden="true" className="pointer-events-none absolute -right-20 bottom-0 h-80 w-80 rounded-full border border-teal-700/10" />
     <Container>
       <div className="mx-auto max-w-lg">
-        <motion.div initial={reducedMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}>
-          <motion.div initial={reducedMotion ? false : { opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.42, ease: 'backOut' }} className="relative z-10 mx-auto -mb-5 grid h-12 w-12 place-items-center rounded-2xl border-4 border-white bg-teal-900 text-signal-500 shadow-md">
+        <m.div initial={reducedMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}>
+          <m.div initial={reducedMotion ? false : { opacity: 0.9, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }} className="relative z-10 mx-auto -mb-5 grid h-12 w-12 place-items-center rounded-2xl border-4 border-white bg-teal-900 text-signal-500 shadow-md">
             <LogoMark className="h-7 w-7" />
-          </motion.div>
+          </m.div>
           <div className="rounded-3xl border border-teal-700/15 border-t-4 border-t-teal-700 bg-white/95 p-5 pt-8 shadow-[0_24px_70px_rgba(11,56,52,0.13)] backdrop-blur-sm sm:p-7 sm:pt-9">
             <h1 className="font-display text-3xl font-semibold tracking-tight text-teal-900 sm:text-4xl">{title}</h1>
             <p className="mt-1 text-sm leading-6 text-slate-500">{description}</p>
             <div className="mt-5">{children}</div>
           </div>
-        </motion.div>
+        </m.div>
         <p className="mt-3 text-center text-sm text-slate-500">{footer}</p>
       </div>
     </Container>
@@ -78,19 +78,19 @@ function PasswordField({ label, autoComplete, error, registerProps }: {
 
 function LoginSuccessOverlay() {
   const reducedMotion = useReducedMotion();
-  return <motion.div initial={reducedMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reducedMotion ? 0 : 0.22 }} role="status" aria-live="polite" className="fixed inset-0 z-[100] grid place-items-center bg-teal-900/35 px-6 text-center text-white backdrop-blur-[3px]">
+  return <m.div initial={reducedMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reducedMotion ? 0 : 0.22 }} role="status" aria-live="polite" className="fixed inset-0 z-[100] grid place-items-center bg-teal-900/35 px-6 text-center text-white backdrop-blur-[3px]">
     <div className="relative grid justify-items-center overflow-hidden rounded-[2rem] border border-white/40 bg-teal-900/90 px-12 py-9 shadow-2xl backdrop-blur-xl">
-      {!reducedMotion && Array.from({ length: 10 }, (_, index) => <motion.span key={index} aria-hidden="true" className={`absolute left-1/2 top-1/2 h-2 w-2 rounded-full ${index % 3 === 0 ? 'bg-signal-500' : 'bg-teal-300'}`} initial={{ opacity: 0, x: 0, y: 0, scale: 0.5 }} animate={{ opacity: [0, 1, 0], x: Math.cos(index * Math.PI / 5) * 120, y: Math.sin(index * Math.PI / 5) * 95, scale: [0.5, 1, 0.4] }} transition={{ duration: 0.8, delay: 0.15 }} />)}
+      {!reducedMotion && Array.from({ length: 10 }, (_, index) => <m.span key={index} aria-hidden="true" className={`absolute left-1/2 top-1/2 h-2 w-2 rounded-full ${index % 3 === 0 ? 'bg-signal-500' : 'bg-teal-300'}`} initial={{ opacity: 0, x: 0, y: 0, scale: 0.5 }} animate={{ opacity: [0, 1, 0], x: Math.cos(index * Math.PI / 5) * 120, y: Math.sin(index * Math.PI / 5) * 95, scale: [0.5, 1, 0.4] }} transition={{ duration: 0.8, delay: 0.15 }} />)}
       <div className="relative grid h-32 w-32 place-items-center">
-        <motion.span aria-hidden="true" className="absolute inset-0 rounded-full border border-teal-300/60" animate={reducedMotion ? undefined : { scale: [0.65, 1.35], opacity: [0.6, 0] }} transition={reducedMotion ? undefined : { duration: 1, repeat: 1, ease: 'easeOut' }} />
-        <motion.div initial={reducedMotion ? false : { scale: 0.35, rotate: -120, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ duration: reducedMotion ? 0 : 0.65, type: 'spring', stiffness: 170, damping: 13 }} className="grid h-24 w-24 place-items-center rounded-[2rem] border border-white/15 bg-teal-700 text-signal-500 shadow-[0_0_70px_rgba(45,131,130,0.35)]">
+        <m.span aria-hidden="true" className="absolute inset-0 rounded-full border border-teal-300/60" animate={reducedMotion ? undefined : { scale: [0.65, 1.35], opacity: [0.6, 0] }} transition={reducedMotion ? undefined : { duration: 1, repeat: 1, ease: 'easeOut' }} />
+        <m.div initial={reducedMotion ? false : { scale: 0.9, opacity: 0.9 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: reducedMotion ? 0 : 0.55, ease: [0.22, 1, 0.36, 1] }} className="grid h-24 w-24 place-items-center rounded-[2rem] border border-white/15 bg-teal-700 text-signal-500 shadow-[0_0_70px_rgba(45,131,130,0.35)]">
           <LogoMark className="h-14 w-14" />
-        </motion.div>
+        </m.div>
       </div>
-      <motion.h2 initial={reducedMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reducedMotion ? 0 : 0.35, delay: reducedMotion ? 0 : 0.12 }} className="mt-3 font-display text-3xl font-semibold">{t('authWelcomeBack')}</motion.h2>
+      <m.h2 initial={reducedMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reducedMotion ? 0 : 0.35, delay: reducedMotion ? 0 : 0.12 }} className="mt-3 font-display text-3xl font-semibold">{t('authWelcomeBack')}</m.h2>
       <p className="mt-2 text-sm text-teal-100">{t('authLoginSuccessDescription')}</p>
     </div>
-  </motion.div>;
+  </m.div>;
 }
 
 export function LoginPage() {

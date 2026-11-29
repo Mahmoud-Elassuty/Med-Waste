@@ -80,7 +80,7 @@ export function HomeSeo() {
     ];
     for (const [selector, keyAttribute, keyValue, value] of metas) upsertHeadElement('meta', selector, keyAttribute, keyValue, 'content', value, created, previousValues);
     upsertHeadElement('link', 'link[rel="canonical"]', 'rel', 'canonical', 'href', canonicalUrl, created, previousValues);
-    upsertHeadElement('link', 'link[rel="icon"][type="image/svg+xml"]', 'rel', 'icon', 'href', '/favicon.svg', created, previousValues);
+    upsertHeadElement('link', 'link[rel="icon"]', 'rel', 'icon', 'href', '/logo-new.png', created, previousValues);
 
     const organization = buildOrganizationJsonLd(site);
     let jsonLd: HTMLScriptElement | undefined;

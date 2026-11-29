@@ -6,6 +6,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { Eyebrow } from '../../components/ui/Eyebrow';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { t, type TranslationKey } from '../../lib/i18n';
+import { Reveal } from '../../lib/motion/primitives';
 import { useWasteTypes } from '../../hooks';
 
 const WASTE_STREAMS: Record<WasteType, { image: string; altKey: TranslationKey; nameKey: TranslationKey; captionKey: TranslationKey; tint: string; dot: string; border: string }> = {
@@ -71,7 +72,7 @@ export function WasteGuidePage() {
 
   return <div className="bg-white text-ink-900">
     <section aria-labelledby="waste-guide-page-title" className="mx-auto flex min-h-[250px] w-full max-w-[1152px] items-center px-4 py-8 sm:min-h-[280px] sm:px-6 sm:py-10 lg:py-12">
-      <div className="grid w-full items-center gap-5 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-12">
+      <Reveal mount className="grid w-full items-center gap-5 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-12">
         <div>
           <Eyebrow>{t('homeWasteGuideClassification')}</Eyebrow>
           <h1 id="waste-guide-page-title" className="mt-3 max-w-[720px] font-display text-[clamp(2.25rem,4.4vw,3.6rem)] font-semibold leading-[1.02] tracking-[-0.05em] text-ink-900">
@@ -81,7 +82,7 @@ export function WasteGuidePage() {
         <p className="max-w-[300px] text-sm leading-6 text-slate-500 sm:text-base sm:leading-7 lg:mt-4">
           {t('wasteGuidePageDescription')}
         </p>
-      </div>
+      </Reveal>
     </section>
 
     {isLoading

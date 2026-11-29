@@ -16,12 +16,10 @@ describe('official logo lockup', () => {
     expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });
 
-  it('keeps the small-size variant decorative and uses its distinct simplified trace', () => {
+  it('uses the supplied image in the decorative mark', () => {
     const { container } = render(<LogoMark simplified />);
     const mark = container.querySelector('svg');
     expect(mark).toHaveAttribute('aria-hidden', 'true');
-    expect(mark?.querySelector('path')?.getAttribute('d')).not.toEqual(
-      render(<LogoMark />).container.querySelector('svg path')?.getAttribute('d'),
-    );
+    expect(mark?.querySelector('image')).toHaveAttribute('href', '/logo-new.png');
   });
 });

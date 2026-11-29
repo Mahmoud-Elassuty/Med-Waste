@@ -25,19 +25,19 @@ export function Footer({ compact = false }: { compact?: boolean }) {
     </Container>
   </footer>;
 
-  return <footer className="border-t-4 border-t-signal-500 bg-footer text-ink-900">
-    <Container className="grid gap-7 py-7 md:grid-cols-[1.4fr_2fr] md:gap-10 md:py-8">
-      <div className="grid content-start justify-items-start gap-4">
+  return <footer className="border-t border-t-signal-500 bg-footer text-ink-900 md:border-t-4">
+    <Container className="flex items-center justify-between gap-3 py-4 md:grid md:grid-cols-[1.4fr_2fr] md:items-start md:gap-10 md:py-8">
+      <div className="flex w-full min-w-0 items-center justify-between gap-3 md:grid md:w-auto md:content-start md:justify-items-start md:gap-4">
         <Logo tone="onLight" size="sm" />
-        {site.address && <p className="max-w-xs text-sm leading-6 text-slate-500">{site.address}</p>}
-        {socialLinks.some(({ href }) => href) && <nav aria-label={t('footerSocial')} className="flex gap-2.5">
-          {socialLinks.filter(({ href }) => href).map(({ icon, label, href }) => <a key={label} href={href} aria-label={t(label)} rel="noopener noreferrer" target="_blank" className="group grid h-9 w-9 place-items-center rounded-full border border-mist-100 bg-white text-slate-500 transition-[transform,border-color,color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-teal-700 hover:text-teal-700 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-900 motion-reduce:transform-none motion-reduce:transition-none">
+        {site.address && <p className="hidden max-w-xs text-sm leading-6 text-slate-500 md:block">{site.address}</p>}
+        {socialLinks.some(({ href }) => href) && <nav aria-label={t('footerSocial')} className="flex shrink-0 gap-1 md:gap-2.5">
+          {socialLinks.filter(({ href }) => href).map(({ icon, label, href }) => <a key={label} href={href} aria-label={t(label)} rel="noopener noreferrer" target="_blank" className="group grid h-8 w-8 place-items-center rounded-full border border-mist-100 bg-white text-slate-500 transition-[transform,border-color,color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-teal-700 hover:text-teal-700 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-900 motion-reduce:transform-none motion-reduce:transition-none md:h-9 md:w-9">
             <FontAwesomeIcon icon={icon} aria-hidden="true" className="transition-transform duration-200 group-hover:rotate-6 group-hover:scale-110 motion-reduce:transition-none" />
           </a>)}
         </nav>}
       </div>
 
-      <div className="grid grid-cols-2 gap-6 lg:grid-cols-3 lg:gap-8">
+      <div className="hidden grid-cols-2 gap-6 md:grid lg:grid-cols-3 lg:gap-8">
         <FooterColumn title={t('footerQuickLinks')} links={[[t('navPackages'), '/packages'], [t('navShop'), '/shop'], [t('navWasteGuide'), '/waste-guide'], [t('navAbout'), '/about'], [t('navContact'), '/contact']]} />
         <FooterColumn title={t('footerLegal')} links={[[t('footerTerms'), '/terms'], [t('footerPrivacy'), '/privacy'], [t('footerPolicy'), '/medical-waste-policy'], [t('footerVerify'), '/verify']]} />
         <div className="grid content-start gap-4">
@@ -49,7 +49,7 @@ export function Footer({ compact = false }: { compact?: boolean }) {
       </div>
     </Container>
 
-    <Container id="footer-contact" className="border-t border-mist-100 py-4">
+    <Container id="footer-contact" className="hidden border-t border-mist-100 py-4 md:block">
       <div className="flex flex-col gap-3 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
         <span>{formatFooterCopyright()}</span>
         <span>{t('footerSecondary')}</span>

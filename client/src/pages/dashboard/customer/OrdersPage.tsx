@@ -8,6 +8,8 @@ import { useOrders, useProfile } from '../../../hooks/useCustomerData';
 import { formatCustomerDate } from '../../../lib/customer/format';
 import { formatMoneyPiasters } from '@medwaste/shared';
 import { t } from '../../../lib/i18n';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faCircleCheck } from '@fortawesome/free-solid-svg-icons';
 import { orderItemsSummary, orderStatusLabel } from '../../../lib/customer/orders';
 
 const pageSize = 8;
@@ -110,6 +112,7 @@ export function OrderDetailPage() {
 
   return <div className="grid min-w-0 gap-6 sm:gap-7">
     <PageHeader title={t('ordersTitle')} showTitle={false} subtitle={t('ordersDetailSubtitle')} />
+    {(location.state as { demoPaid?: boolean } | null)?.demoPaid && <div role="status" className="flex items-center gap-3 rounded-2xl border border-teal-700/20 bg-mist-100 p-4 text-sm font-semibold text-teal-900"><FontAwesomeIcon icon={faCircleCheck} className="text-xl text-teal-700" aria-hidden="true" />Demo payment completed. No money was charged.</div>}
     <Link to="/app/orders" className="inline-flex min-h-11 w-fit items-center gap-2 rounded-lg px-2 text-sm font-semibold text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500"><span aria-hidden="true">←</span>{t('ordersBackToList')}</Link>
     <Card className="grid min-w-0 gap-5">
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-4">

@@ -134,7 +134,7 @@ describe('Waste Guide scroll stack', () => {
   ])('renders the vertical list for %s viewports/preferences', async (_label, media) => {
     mockMedia(media);
     const { container } = renderWasteGuide();
-    expect(await screen.findAllByRole('heading', { level: 3 })).toHaveLength(6);
+    expect(await screen.findAllByRole('heading', { level: 3 })).toHaveLength(7);
     expect(screen.getByTestId('waste-guide-list')).toBeInTheDocument();
     expect(screen.queryByTestId('waste-guide-stack')).not.toBeInTheDocument();
     if (media.reduced) expect(container.querySelectorAll('[style*="transform"]')).toHaveLength(0);

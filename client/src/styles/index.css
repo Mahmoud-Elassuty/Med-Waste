@@ -8,20 +8,29 @@ body { @apply bg-white-50 text-ink-900; }
 :focus-visible { outline: 3px solid theme('colors.signal.500'); outline-offset: 3px; box-shadow: 0 0 0 2px theme('colors.ink.900'); }
 .hazard-divider { background: repeating-linear-gradient(135deg, theme('colors.signal.500') 0 12px, theme('colors.ink.900') 12px 24px); }
 .ai-launcher { right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); }
-[data-public-motion] { opacity: 1; transform: none; transition: opacity 480ms cubic-bezier(.22,1,.36,1), transform 650ms cubic-bezier(.22,1,.36,1); }
-[data-public-motion-pending] { opacity: .88; }
-[data-public-motion="from-left"][data-public-motion-pending] { transform: translate3d(-24px, 0, 0); }
-[data-public-motion="from-right"][data-public-motion-pending] { transform: translate3d(24px, 0, 0); }
-[data-public-motion-visible] { opacity: 1; transform: none; }
+.brand-letter:hover { transform: translateY(-4px); color: #29aeb3; text-shadow: 0 0 12px rgba(41,174,179,.5); }
+.nav-logo-core { mask-image: radial-gradient(circle, #000 0 76%, transparent 80%); transition: filter .2s ease; }
+.nav-logo-ring { mask-image: radial-gradient(circle, transparent 0 76%, #000 80%); animation: nav-logo-orbit 30s linear infinite; transition: filter .2s ease; }
+.group\/brand:hover .nav-logo-core, .group\/brand:hover .nav-logo-ring { filter: drop-shadow(0 0 5px rgba(54, 190, 187, .48)); }
+.group\/brand:hover .nav-logo-ring { animation-duration: 24s; }
+@keyframes nav-logo-orbit { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .nav-logo-ring { animation: none; } }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .public-hover-lift { transition: transform .2s ease, box-shadow .2s ease; } .public-hover-lift:hover { transform: translateY(-3px); box-shadow: 0 16px 34px rgba(7, 35, 42, .1); } }
+.dashboard-sidebar-drawer[data-state="open"] { animation: dashboard-sidebar-in .46s cubic-bezier(.22,1,.36,1) both; }
+.dashboard-sidebar-drawer[data-state="closed"] { animation: dashboard-sidebar-out .34s cubic-bezier(.4,0,.8,.5) both; }
+.dashboard-sidebar-overlay[data-state="open"] { animation: dashboard-sidebar-fade-in .4s ease both; }
+.dashboard-sidebar-overlay[data-state="closed"] { animation: dashboard-sidebar-fade-out .3s ease both; }
+@keyframes dashboard-sidebar-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@keyframes dashboard-sidebar-out { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+@keyframes dashboard-sidebar-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dashboard-sidebar-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dashboard-sidebar-drawer, .dashboard-sidebar-overlay { animation: none !important; } }
 [data-public-shell] { min-width: 0; overflow-x: clip; }
-[data-public-motion-pending] > * { opacity: .82; transition: opacity 550ms ease; }
-[data-public-motion-visible] > * { opacity: 1; }
 .public-icon-tile { transition: transform 250ms cubic-bezier(.22,1,.36,1), box-shadow 250ms ease; }
 .public-icon-tile:hover { transform: translateY(-3px) rotate(-3deg) scale(1.04); box-shadow: 0 14px 30px rgb(10 31 38 / 16%); }
 .public-icon-tile svg { transition: transform 250ms cubic-bezier(.22,1,.36,1); }
 .public-icon-tile:hover svg { transform: rotate(8deg) scale(1.1); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
-  [data-public-motion], [data-public-motion] > * { opacity: 1 !important; transform: none !important; }
   .public-icon-tile, .public-icon-tile:hover, .public-icon-tile svg, .public-icon-tile:hover svg { transform: none !important; }
 }

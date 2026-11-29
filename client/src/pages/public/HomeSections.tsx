@@ -16,6 +16,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { Eyebrow } from '../../components/ui/Eyebrow';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { LogoMark } from '../../components/brand/LogoMark';
+import { HoverLift, PressScale, Reveal, RevealGroup, RevealItem } from '../../lib/motion/primitives';
 import { PackagePlanCard } from '../../components/packages/PackagePlanCard';
 
 const categoryLabels: Record<ProductCategory, TranslationKey> = {
@@ -52,22 +53,22 @@ export function PackagesSection() {
   return <section id="packages" aria-labelledby="home-packages-heading" className="scroll-mt-20 bg-white py-16 sm:py-20 lg:py-28">
     <Container>
       <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:gap-12 xl:gap-16">
-        <div className="max-w-xl">
+        <Reveal className="max-w-xl">
           <FeatureTile icon={faTruck} tone="teal" />
           <Eyebrow className="mt-5">{t('homePackagesEyebrow')}</Eyebrow>
           <h2 id="home-packages-heading" className="mt-3 max-w-lg font-display text-[clamp(2.4rem,4vw,3.5rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-ink-900">{t('homePackagesTitle')}</h2>
           <p className="mt-5 max-w-lg text-sm leading-6 text-slate-500 sm:text-base sm:leading-7">{t('homePackagesDescription')}</p>
           <Button to="/packages" variant="secondary" trailingIcon={faArrowRight} className="mt-7">{t('homePackagesViewAll')}</Button>
-        </div>
+        </Reveal>
 
         <div className="min-w-0">
           {isLoading && <PackageSkeletons />}
           {isError && <RetryPanel message={t('homePackagesError')} onRetry={() => { void refetch(); }} />}
           {!isLoading && !isError && sortedPackages.length === 0 && <EmptyState icon={faBoxOpen} title={t('homePackagesEmptyTitle')} description={t('homePackagesEmptyDescription')} />}
           {!isLoading && !isError && sortedPackages.length > 0 && <>
-            <div className="grid items-center gap-4 min-[560px]:grid-cols-3">
-              {sortedPackages.map((plan) => <PackagePlanCard key={plan.code} plan={plan} variant="home" />)}
-            </div>
+            <RevealGroup className="grid items-center gap-4 min-[560px]:grid-cols-3">
+              {sortedPackages.map((plan) => <RevealItem key={plan.code}><HoverLift><PackagePlanCard plan={plan} variant="home" /></HoverLift></RevealItem>)}
+            </RevealGroup>
             <div className="mt-6 text-center min-[560px]:text-right">
               <Link to="/contact?topic=custom" className="inline-flex items-center gap-2 rounded px-2 py-2 text-xs font-semibold text-teal-700 transition-colors hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">{t('homePackagesCustomPlan')}<FontAwesomeIcon aria-hidden="true" icon={faArrowRight} /></Link>
             </div>
@@ -94,8 +95,8 @@ export function ShopSection() {
 
   return <section id="shop" aria-labelledby="home-shop-heading" className="scroll-mt-20 bg-white-50 py-16 sm:py-20 lg:py-28">
     <Container>
-      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:gap-12 xl:gap-16">
-        <div className="min-w-0">
+      <div className="grid items-center gap-6 sm:gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:gap-12 xl:gap-16">
+        <div className="order-2 hidden min-w-0 sm:block lg:order-1">
           {isLoading && <ProductSkeletons />}
           {isError && <RetryPanel message={t('homeShopError')} onRetry={() => { void refetch(); }} />}
           {!isLoading && !isError && featuredProducts.length === 0 && <EmptyState icon={faBoxOpen} title={t('homeShopEmptyTitle')} description={t('homeShopEmptyDescription')} />}
@@ -104,7 +105,7 @@ export function ShopSection() {
           </div>}
         </div>
 
-        <div className="max-w-xl lg:justify-self-end">
+        <div className="order-1 max-w-xl lg:order-2 lg:justify-self-end">
           <FeatureTile icon={faBagShopping} tone="signal" />
           <Eyebrow className="mt-5">{t('claim_homeShopCertifiedSupplies')}</Eyebrow>
           <h2 id="home-shop-heading" className="mt-3 max-w-lg font-display text-[clamp(2.4rem,4vw,3.5rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-ink-900">{t('homeShopTitle')}</h2>
@@ -289,29 +290,29 @@ export function CtaSection({
       <div data-testid="packages-photo-cta" className="relative isolate flex min-h-[240px] items-center overflow-hidden rounded-3xl bg-ink-900 sm:min-h-[280px] lg:min-h-[320px]">
         <img src={backgroundImage} alt="" aria-hidden="true" width={1920} height={1080} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center" />
         <div aria-hidden="true" className="absolute inset-0 bg-ink-900/60" />
-        <Container className="relative z-10 grid justify-items-start py-10 sm:py-12 lg:py-14">
+        <Reveal className="relative z-10" ><Container className="grid justify-items-start py-10 sm:py-12 lg:py-14">
           <Eyebrow className="text-signal-500">{t(eyebrowKey)}</Eyebrow>
           <h2 id={headingId} className="mt-2 max-w-[640px] text-left font-display text-[clamp(1.75rem,3.2vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.04em] text-white">{t(headingKey)}</h2>
           {lineKey && <p className="mt-3 text-xs text-teal-300 sm:text-sm">{t(lineKey)}</p>}
           <div className="mt-5 flex flex-wrap items-center justify-start gap-3">
-            <Button to={primaryTo} size="md" variant="primary" trailingIcon={primaryTrailingIcon} className="text-ink-900">{t(primaryLabelKey)}</Button>
+            <PressScale><Button to={primaryTo} size="md" variant="primary" trailingIcon={primaryTrailingIcon} className="text-ink-900">{t(primaryLabelKey)}</Button></PressScale>
             {secondaryLabelKey && <Button to={secondaryTo} size="md" variant="outline" className="border-white/50 text-white hover:bg-white/10">{t(secondaryLabelKey)}</Button>}
           </div>
-        </Container>
+        </Container></Reveal>
       </div>
     </Container>
   </section>;
 
   return <section id={sectionId} aria-labelledby={headingId} className="relative isolate overflow-hidden bg-ink-900 px-5 py-14 text-center text-white lg:py-20">
-    <LogoMark aria-hidden="true" className="pointer-events-none absolute -bottom-20 -right-20 h-[22.5rem] w-[22.5rem] text-white/[0.05] sm:-bottom-24 sm:-right-24" />
-    <Container className="relative z-10 grid justify-items-center">
+    <LogoMark aria-hidden="true" className="pointer-events-none absolute -bottom-20 -right-20 h-[22.5rem] w-[22.5rem] opacity-[0.05] sm:-bottom-24 sm:-right-24" />
+    <Reveal className="relative z-10"><Container className="grid justify-items-center">
       <Eyebrow className="text-signal-500">{t(eyebrowKey)}</Eyebrow>
       <h2 id={headingId} className="mt-2 max-w-[640px] font-display text-[clamp(1.75rem,3.2vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.04em] text-white">{t(headingKey)}</h2>
       {lineKey && <p className="mt-3 text-xs text-teal-300 sm:text-sm">{t(lineKey)}</p>}
       <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-        <Button to={primaryTo} size="md" variant="primary" trailingIcon={primaryTrailingIcon} className="text-ink-900">{t(primaryLabelKey)}</Button>
+        <PressScale><Button to={primaryTo} size="md" variant="primary" trailingIcon={primaryTrailingIcon} className="text-ink-900">{t(primaryLabelKey)}</Button></PressScale>
         {secondaryLabelKey && <Button to={secondaryTo} size="md" variant="outline" className="border-white/50 text-white hover:bg-white/10">{t(secondaryLabelKey)}</Button>}
       </div>
-    </Container>
+    </Container></Reveal>
   </section>;
 }

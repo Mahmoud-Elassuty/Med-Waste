@@ -23,6 +23,7 @@ import { Eyebrow } from '../../components/ui/Eyebrow';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { Breadcrumbs } from '../../components/ui/Breadcrumbs';
 import { CtaSection } from './HomeSections';
+import { HoverLift, Presence, Reveal, RevealGroup, RevealItem } from '../../lib/motion/primitives';
 
 const weekOrder = Array.from({ length: 7 }, (_, offset) => (WEEK_START + offset) % 7);
 const dayInitials = weekdayLabels();
@@ -83,9 +84,9 @@ export function PackagesPage({ now: injectedNow }: { now?: Date }) {
             <section aria-label={t('packagesOptionsLabel')} className="relative pb-20 pt-6 sm:pt-8 lg:pb-24 lg:pt-10">
               <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-2/3 bg-gradient-to-b from-emerald-50/60 to-white" />
               <Container>
-                <div className="grid items-stretch gap-5 lg:grid-cols-3 lg:gap-6">
-                  {sortedPlans.map((plan) => <PackagePlanCard key={plan.code} plan={plan} variant="details" />)}
-                </div>
+                <RevealGroup className="grid items-stretch gap-5 lg:grid-cols-3 lg:gap-6">
+                  {sortedPlans.map((plan) => <RevealItem key={plan.code}><HoverLift><PackagePlanCard plan={plan} variant="details" /></HoverLift></RevealItem>)}
+                </RevealGroup>
               </Container>
             </section>
             <PlanPreview
@@ -131,11 +132,11 @@ function PageHeader() {
       { label: t('packagesBreadcrumbHome'), to: '/' },
       { label: t('packagesBreadcrumbCurrent') },
     ]} />
-    <div className="mt-7 text-center sm:mt-8">
+    <Reveal mount className="mt-7 text-center sm:mt-8">
       <span aria-hidden="true" className="mx-auto mb-5 block h-1 w-16 rounded-full bg-signal-500" />
       <h1 className="mx-auto max-w-3xl font-display text-[clamp(2rem,4.2vw,3.75rem)] font-semibold leading-[1.06] tracking-[-0.05em] text-ink-900">{t('packagesPageTitle')}</h1>
       <p className="mx-auto mt-4 max-w-3xl text-sm leading-6 text-slate-500 sm:text-base">{t('claim_packagesManifestSubline')}</p>
-    </div>
+    </Reveal>
     </Container>
   </section>;
 }
@@ -178,7 +179,7 @@ function PlanPreview({
 
   return <section aria-labelledby="packages-preview-heading" className="bg-[radial-gradient(circle_at_90%_15%,rgba(45,131,130,0.10),transparent_35%),linear-gradient(180deg,#f7faf8,#f1f7f5)] py-14 sm:py-16 lg:py-20">
     <Container>
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+      <Reveal className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div><Eyebrow className="mb-3 text-teal-700">{t('packagesPreviewEyebrow')}</Eyebrow>
           <h2 id="packages-preview-heading" className="font-display text-3xl font-semibold tracking-tight text-ink-900 sm:text-4xl">{t('packagesPreviewTitle')}</h2>
         </div>
@@ -191,7 +192,7 @@ function PlanPreview({
             </label>)}
           </div>
         </fieldset>
-      </div>
+      </Reveal>
 
       <div className="mt-8 grid gap-5 lg:grid-cols-[1.25fr_0.8fr]">
         <Card className="rounded-3xl border-teal-700/15 p-5 shadow-[0_18px_45px_rgba(10,60,56,0.07)] sm:p-8">
@@ -199,7 +200,7 @@ function PlanPreview({
             <h3 className="font-display text-xl font-semibold text-ink-900">{monthTitle}</h3>
             <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-slate-500"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-signal-500" />{monthlyCount}</p>
           </div>
-          <table aria-label={calendarLabel} className="w-full table-fixed border-separate border-spacing-1.5 text-center">
+          <Presence identity={selectedPlan.code}><table aria-label={calendarLabel} className="w-full table-fixed border-separate border-spacing-1.5 text-center">
             <caption className="sr-only">{calendarLabel}</caption>
             <thead><tr>{dayInitials.map((initial, index) => {
               const weekday = weekOrder[index]!;
@@ -215,7 +216,7 @@ function PlanPreview({
                 </div>
                 : <span aria-hidden="true" className="block aspect-square min-h-9" />}
             </td>)}</tr>)}</tbody>
-          </table>
+          </table></Presence>
         </Card>
 
         <Card className="flex flex-col rounded-3xl border-teal-700/15 p-5 shadow-[0_18px_45px_rgba(10,60,56,0.07)] sm:p-8">
@@ -246,7 +247,7 @@ function PlanPreview({
 
       <div className="mt-5 flex items-center justify-between gap-3 rounded-full border border-mist-100 bg-white px-5 py-4 sm:px-8">
         <Eyebrow className="text-teal-700">{t('packagesEstimatedMonthlyCost')}</Eyebrow>
-        <p aria-live="polite" className="font-display text-xl font-semibold text-ink-900 sm:text-3xl"><span>{estimatedCost}</span><span className="ml-2 font-mono text-[10px] font-medium uppercase tracking-widest text-slate-500">{t('packagesCurrency')}</span></p>
+        <p aria-live="polite" className="font-display text-xl font-semibold text-ink-900 sm:text-3xl"><Presence identity={estimatedCost} inline className="inline-block"><span>{estimatedCost}</span></Presence><span className="ml-2 font-mono text-[10px] font-medium uppercase tracking-widest text-slate-500">{t('packagesCurrency')}</span></p>
       </div>
     </Container>
   </section>;

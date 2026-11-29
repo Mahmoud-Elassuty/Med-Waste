@@ -3,7 +3,7 @@ import type { KeyboardEvent, RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowRight, faCheck, faChevronLeft, faChevronRight, faCircleExclamation, faFlask, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
-import { motion, useInView, useMotionValueEvent, useScroll, useSpring, useTransform } from 'motion/react';
+import { m, useInView, useMotionValueEvent, useScroll, useSpring, useTransform } from 'motion/react';
 import type { MotionValue } from 'motion/react';
 import type { RiskLevel, WasteType, WasteTypeDTO } from '@medwaste/shared';
 import { useWasteTypes } from '../../hooks';
@@ -96,7 +96,7 @@ export default function WasteGuideSection() {
             <Button type="button" variant="outline" onClick={() => { void refetch(); }}>{t('homeRetry')}</Button>
           </div>}
           {!isLoading && !isError && wasteTypes.length === 0 && <EmptyState icon={faFlask} title={t('homeWasteGuideEmptyTitle')} description={t('homeWasteGuideEmptyDescription')} />}
-          {!isLoading && !isError && wasteTypes.length > 0 && <WasteGuideList wasteTypes={wasteTypes} reveal={!prefersReducedMotion()} />}
+          {!isLoading && !isError && wasteTypes.length > 0 && <><MobileWasteCarousel wasteTypes={wasteTypes} /><WasteGuideList wasteTypes={wasteTypes} reveal={!prefersReducedMotion()} /></>}
         </div>
       </div>
     </Container>
@@ -239,7 +239,7 @@ export function WasteGuideCardStack({ wasteTypes, position, wrapperRef, inView, 
         </div>
       </div>
       <div className="mt-3 h-1 overflow-hidden rounded-full bg-mist-100" role="progressbar" aria-label={t('homeWasteGuideProgress')} aria-valuemin={1} aria-valuemax={wasteTypes.length} aria-valuenow={activeIndex + 1} aria-valuetext={counterText}>
-        <motion.div className="h-full origin-left rounded-full bg-teal-700" style={{ scaleX: roundedProgress }} />
+        <m.div className="h-full origin-left rounded-full bg-teal-700" style={{ scaleX: roundedProgress }} />
       </div>
       <span className="sr-only" aria-live="polite" aria-atomic="true" data-testid="waste-guide-live-region">
         {announcedIndex === null || !wasteTypes[announcedIndex] ? '' : t('homeWasteGuideLiveAnnouncement')
@@ -265,7 +265,7 @@ function AnimatedWasteCard({ wasteType, index, total, position, isFront, inView,
   const scale = useTransform(position, (value) => cardMotion(index - value).scale);
   const opacity = useTransform(position, (value) => cardMotion(index - value).opacity);
 
-  return <motion.div
+  return <m.div
     role="group"
     aria-roledescription="slide"
     aria-label={t('homeWasteGuideSlideLabel').replace('{number}', String(index + 1)).replace('{count}', String(total))}
@@ -277,17 +277,35 @@ function AnimatedWasteCard({ wasteType, index, total, position, isFront, inView,
     style={{ y, scale, opacity, zIndex: isFront ? total + 1 : total - Math.abs(index - activeIndex), transformOrigin: 'center top' }}
   >
     <WasteGuideCardBody wasteType={wasteType} index={index} total={total} />
-  </motion.div>;
+  </m.div>;
 }
 
 function WasteGuideList({ wasteTypes, reveal }: { wasteTypes: WasteTypeDTO[]; reveal: boolean }) {
-  return <div className="grid gap-5" data-testid="waste-guide-list">
+  return <div className="hidden gap-5 md:grid" data-testid="waste-guide-list">
     {wasteTypes.map((wasteType, index) => {
       const card = <WasteGuideCardBody wasteType={wasteType} index={index} total={wasteTypes.length} />;
       return reveal
-        ? <motion.article key={wasteType.key} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.38, delay: index * 0.055, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden rounded-2xl border border-mist-100 bg-white shadow-sm">{card}</motion.article>
+        ? <m.article key={wasteType.key} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.38, delay: index * 0.055, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden rounded-2xl border border-mist-100 bg-white shadow-sm">{card}</m.article>
         : <article key={wasteType.key} className="overflow-hidden rounded-2xl border border-mist-100 bg-white shadow-sm">{card}</article>;
     })}
+  </div>;
+}
+
+function MobileWasteCarousel({ wasteTypes }: { wasteTypes: WasteTypeDTO[] }) {
+  const [index, setIndex] = useState(0);
+  const current = wasteTypes[index];
+  if (!current) return null;
+  return <div className="md:hidden" role="region" aria-roledescription="carousel" aria-label={t('homeWasteGuideCarouselLabel')}>
+    <m.div key={current.key} initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3 }} className="min-h-72 overflow-hidden rounded-2xl border border-mist-100 bg-white shadow-sm" aria-label={t('homeWasteGuideSlideLabel').replace('{number}', String(index + 1)).replace('{count}', String(wasteTypes.length))}>
+      <WasteGuideCardBody wasteType={current} index={index} total={wasteTypes.length} />
+    </m.div>
+    <div className="mt-4 flex items-center justify-between gap-3">
+      <span className="font-mono text-xs text-teal-700" aria-live="polite">{formatCounter(index, wasteTypes.length)}</span>
+      <div className="flex gap-2">
+        <button type="button" aria-label={t('homeWasteGuidePrevious')} disabled={index === 0} onClick={() => setIndex(index - 1)} className="grid h-11 w-11 place-items-center rounded-full border border-mist-100 disabled:opacity-40"><FontAwesomeIcon icon={faChevronLeft} /></button>
+        <button type="button" aria-label={t('homeWasteGuideNext')} disabled={index === wasteTypes.length - 1} onClick={() => setIndex(index + 1)} className="grid h-11 w-11 place-items-center rounded-full bg-ink-900 text-white disabled:opacity-40"><FontAwesomeIcon icon={faChevronRight} /></button>
+      </div>
+    </div>
   </div>;
 }
 

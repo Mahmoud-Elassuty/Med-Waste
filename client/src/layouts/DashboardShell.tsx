@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowRightFromBracket, faBars, faChevronLeft, faChevronRight, faCircleInfo, faEnvelope } from '@fortawesome/free-solid-svg-icons';
+import { faArrowRightFromBracket, faBars, faCartShopping, faChevronLeft, faChevronRight, faCircleInfo, faEnvelope } from '@fortawesome/free-solid-svg-icons';
 import { Logo } from '../components/brand/Logo';
 import { LogoMark } from '../components/brand/LogoMark';
 import { Container } from '../components/ui/Container';
@@ -10,7 +10,7 @@ import { t } from '../lib/i18n';
 import { dashboardNav, getDashboardPage, type DashboardNavItem } from '../lib/routes/dashboard';
 import type { UserRole } from '../lib/routes';
 import { useAuth } from '../lib/auth/AuthProvider';
-import { useProfile } from '../hooks/useCustomerData';
+import { useCartCount } from '../lib/cart';
 
 const SIDEBAR_STORAGE_KEY = 'medwaste-dashboard-sidebar-collapsed';
 const utilityLinks: readonly DashboardNavItem[] = [
@@ -33,12 +33,12 @@ export function DashboardShell({ role }: { role: UserRole }) {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const { pathname } = useLocation();
   const { user, logout } = useAuth();
-  const profile = useProfile(role === 'customer' && user?.role === 'customer');
+  const cartCount = useCartCount();
   const navItems = dashboardNav[role];
   const homePath = navItems[0]!.to;
   const currentPage = getDashboardPage(role, pathname);
   const navigationLabel = role === 'admin' ? 'navAdmin' : 'navCustomer';
-  const accountName = role === 'admin' ? t('authUserAdmin') : profile.data?.facilityName ?? user?.name ?? t('navCustomer');
+  const accountName = role === 'admin' ? t('authUserAdmin') : user?.name ?? t('navCustomer');
   const closeDrawer = () => {
     if (!open) return;
     setOpen(false);
@@ -81,7 +81,7 @@ export function DashboardShell({ role }: { role: UserRole }) {
     </button>
   </div>;
 
-  return <div className={`min-h-screen overflow-x-clip bg-white-50 transition-[grid-template-columns] duration-surface-enter ease-out motion-reduce:transition-none md:grid ${collapsed ? 'md:grid-cols-[72px_minmax(0,1fr)]' : 'md:grid-cols-[264px_minmax(0,1fr)]'}`}>
+  return <div className={`min-h-screen overflow-x-clip bg-white-50 transition-[grid-template-columns] duration-[520ms] ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none md:grid ${collapsed ? 'md:grid-cols-[72px_minmax(0,1fr)]' : 'md:grid-cols-[264px_minmax(0,1fr)]'}`}>
     <aside aria-label={t('dashboardSidebar')} className="sticky top-0 hidden h-screen min-h-screen w-full min-w-0 flex-col border-r border-mist-100 bg-white md:flex">
       <div className={`flex items-center border-b border-mist-100 ${collapsed ? 'min-h-24 flex-col justify-center gap-1 px-1' : 'min-h-16 justify-between gap-2 px-4'}`}>
         <Link to="/" aria-label={t('logoHome')} title={collapsed ? t('appName') : undefined} className="flex min-w-0 items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">
@@ -98,16 +98,17 @@ export function DashboardShell({ role }: { role: UserRole }) {
     </aside>
     <div className="min-w-0">
       <header className="sticky top-0 z-30 border-b border-mist-100 bg-white">
-        <Container className="flex min-h-16 items-center gap-4">
-          <button ref={menuButtonRef} type="button" aria-label={t('navOpenMenu')} aria-expanded={open} onClick={() => setOpen(true)} className="grid h-11 w-11 place-items-center rounded-full text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 md:hidden">
+        <Container className="flex min-h-16 min-w-0 items-center gap-2 sm:gap-4">
+          <h1 className="min-w-0 flex-1 truncate font-display text-lg text-ink-900 sm:text-xl">{t(currentPage.label)}</h1>
+          {role === 'customer' && <Link to="/shop" state={{ openCart: true }} aria-label={cartCount ? `${t('navCart')}, ${cartCount}` : t('navCart')} className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full text-teal-700 hover:bg-mist-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 md:hidden"><FontAwesomeIcon icon={faCartShopping} aria-hidden="true" />{cartCount > 0 && <span aria-hidden="true" className="absolute right-0 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-signal-500 px-1 text-[10px] font-bold text-ink-900">{cartCount}</span>}</Link>}
+          <button ref={menuButtonRef} type="button" aria-label={t('navOpenMenu')} aria-expanded={open} onClick={() => setOpen(true)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 md:hidden">
             <FontAwesomeIcon icon={faBars} aria-hidden="true" />
           </button>
-          <h1 className="font-display text-xl text-ink-900">{t(currentPage.label)}</h1>
         </Container>
       </header>
       <main id="main-content" tabIndex={-1} className="min-h-[calc(100vh-4rem)] p-4 sm:p-6 lg:p-8"><Outlet context={role} /></main>
     </div>
-    <Drawer open={open} onOpenChange={handleDrawerOpenChange} title={t(navigationLabel)} side="left">
+    <Drawer open={open} onOpenChange={handleDrawerOpenChange} title={t(navigationLabel)} side="left" className="dashboard-sidebar-drawer" overlayClassName="dashboard-sidebar-overlay">
       <div className="grid min-h-full content-between gap-6">
         <div className="grid gap-5">
           <Link to="/" aria-label={t('logoHome')} onClick={closeDrawer} className="mb-2"><Logo size="sm" /></Link>

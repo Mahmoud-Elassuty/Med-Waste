@@ -54,7 +54,7 @@ describe('router smoke', () => {
     expect(document.title).toBe('MedWaste | From pickup to proof.');
     expect(document.querySelector('link[rel="canonical"]')).toHaveAttribute('href', new URL('/', window.location.origin).href);
     expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute('content', '#0A1F26');
-    expect(document.querySelector('link[rel="icon"]')).toHaveAttribute('href', '/favicon.svg');
+    expect(document.querySelector('link[rel="icon"]')).toHaveAttribute('href', '/logo-new.png');
     expect(document.querySelector('meta[property="og:title"]')).toHaveAttribute('content', 'MedWaste | From pickup to proof.');
     expect(document.querySelector('meta[property="og:image"]')).toHaveAttribute('content', new URL('/media/hero-poster.webp', window.location.origin).href);
     expect(document.querySelector('meta[name="twitter:image"]')).toHaveAttribute('content', new URL('/media/hero-poster.webp', window.location.origin).href);

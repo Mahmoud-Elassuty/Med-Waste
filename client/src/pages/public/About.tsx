@@ -7,6 +7,7 @@ import { Breadcrumbs } from '../../components/ui/Breadcrumbs';
 import { Container } from '../../components/ui/Container';
 import { CtaSection } from './HomeSections';
 import { LogoMark } from '../../components/brand/LogoMark';
+import { Reveal, RevealGroup, RevealItem } from '../../lib/motion/primitives';
 
 const pillarIcons = [faFileCircleCheck, faShield, faCalendarCheck] as const;
 
@@ -30,13 +31,13 @@ export function AboutPage() {
           { label: t('aboutBreadcrumbCurrent') },
         ]} />
         <div className="mt-10 grid gap-8 lg:mt-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
-          <div>
+          <Reveal mount>
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-teal-700">{t('aboutEyebrow')}</p>
             <h1 className="mt-4 max-w-2xl font-display text-[clamp(2.5rem,5vw,4.5rem)] font-semibold leading-[0.98] tracking-[-0.055em]">
               {t('claim_aboutHeadingStart')} <em className="text-teal-700">{t('aboutHeadingAccent')}</em>
             </h1>
             <div aria-hidden="true" className="mt-7 flex items-center gap-3"><span className="h-1 w-20 rounded-full bg-signal-500" /><span className="h-1 w-4 rounded-full bg-teal-700" /><span className="h-1 w-2 rounded-full bg-teal-700/40" /></div>
-          </div>
+          </Reveal>
           <div className="grid content-start gap-5 text-sm leading-7 text-slate-500 sm:text-base">
             <p>{aboutStory.claim_aboutStoryBeginning}</p>
             <p>{aboutStory.claim_aboutObservedGaps}</p>
@@ -50,7 +51,7 @@ export function AboutPage() {
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-900/35 via-transparent to-white/10 opacity-60 transition-opacity duration-500 group-hover:opacity-90 motion-reduce:transition-none" />
             <div aria-hidden="true" className="pointer-events-none absolute bottom-5 left-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/50 bg-white/20 text-white shadow-lg backdrop-blur-sm transition-transform duration-500 group-hover:-translate-y-1 group-hover:rotate-12 motion-reduce:transform-none motion-reduce:transition-none"><LogoMark className="h-9 w-9" /></div>
           </figure>
-          <aside aria-labelledby="about-milestones-title" className="relative overflow-hidden rounded-3xl border border-teal-700/10 bg-gradient-to-br from-white via-white-50 to-teal-700/10 p-5 shadow-sm sm:p-6">
+          <Reveal><aside aria-labelledby="about-milestones-title" className="relative overflow-hidden rounded-3xl border border-teal-700/10 bg-gradient-to-br from-white via-white-50 to-teal-700/10 p-5 shadow-sm sm:p-6">
             <h2 id="about-milestones-title" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-teal-700">{t('aboutMilestonesTitle')}</h2>
             <ol className="mt-5 grid gap-5">
               {aboutMilestones.map((milestone, index) => <li key={milestone.key} className="group relative grid grid-cols-[12px_1fr] gap-3 rounded-xl p-2 transition-[background-color,transform] duration-300 hover:translate-x-1 hover:bg-white/80 motion-reduce:transform-none motion-reduce:transition-none">
@@ -61,7 +62,7 @@ export function AboutPage() {
                 </div>
               </li>)}
             </ol>
-          </aside>
+          </aside></Reveal>
         </div>
       </Container>
     </section>
@@ -75,8 +76,8 @@ export function AboutPage() {
           </div>
           <p className="max-w-xl text-sm leading-6 text-slate-500">{t('claim_aboutPillarsIntro')}</p>
         </div>
-        <div aria-label={t('aboutPillarsListLabel')} className="mt-8 grid gap-4 md:grid-cols-3">
-          {aboutPillars.map((pillar, index) => <article key={pillar.key} className="group relative grid content-start overflow-hidden rounded-3xl border border-mist-100 bg-white p-5 shadow-sm transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-2 hover:border-teal-700/30 hover:shadow-[0_20px_42px_-24px_rgba(11,38,45,0.4)] motion-reduce:transform-none motion-reduce:transition-none sm:p-6">
+        <RevealGroup className="mt-8 grid gap-4 md:grid-cols-3">
+          {aboutPillars.map((pillar, index) => <RevealItem key={pillar.key}><article className="group relative grid content-start overflow-hidden rounded-3xl border border-mist-100 bg-white p-5 shadow-sm transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-2 hover:border-teal-700/30 hover:shadow-[0_20px_42px_-24px_rgba(11,38,45,0.4)] motion-reduce:transform-none motion-reduce:transition-none sm:p-6">
             <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-teal-700 via-signal-500 to-teal-700 transition-transform duration-500 group-hover:scale-x-100 motion-reduce:transition-none" />
             <div className="flex items-center justify-between">
               <span className="grid h-10 w-10 place-items-center rounded-xl border border-mist-100 text-teal-700 transition-[transform,background-color,color] duration-300 group-hover:rotate-[-8deg] group-hover:bg-teal-700 group-hover:text-white motion-reduce:transform-none motion-reduce:transition-none"><FontAwesomeIcon aria-hidden="true" icon={pillarIcons[index] ?? faShield} /></span>
@@ -85,8 +86,8 @@ export function AboutPage() {
             <h3 className="mt-6 font-display text-xl font-semibold">{t(pillar.titleKey)}</h3>
             <p className="mt-3 min-h-16 text-sm leading-6 text-slate-500">{t(pillar.descriptionKey)}</p>
             <p className="mt-5 border-t border-mist-100 pt-4 font-mono text-[9px] font-semibold tracking-[0.12em] text-teal-700">{t(pillar.tagKey)}</p>
-          </article>)}
-        </div>
+          </article></RevealItem>)}
+        </RevealGroup>
       </Container>
     </section>
 
@@ -102,8 +103,8 @@ export function AboutPage() {
             <span aria-hidden="true" className="mr-2 h-2 w-2 rounded-full bg-signal-500" />{t(claim_aboutBuiltInEgypt)}
           </span>
         </div>
-        <div aria-label={t('aboutTeamListLabel')} className="mt-8 grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-          {teamMembers.map((member) => <article key={member.id} data-testid="about-team-member" tabIndex={0} className="group min-w-0 rounded-2xl outline-none transition-transform duration-300 hover:-translate-y-1 focus-visible:ring-2 focus-visible:ring-signal-500 focus-visible:ring-offset-4 motion-reduce:transform-none motion-reduce:transition-none">
+        <RevealGroup stagger={0.08} className="mt-8 grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+          {teamMembers.map((member) => <RevealItem key={member.id}><article data-testid="about-team-member" tabIndex={0} className="group min-w-0 rounded-2xl outline-none transition-transform duration-300 hover:-translate-y-1 focus-visible:ring-2 focus-visible:ring-signal-500 focus-visible:ring-offset-4 motion-reduce:transform-none motion-reduce:transition-none">
             <div className="relative isolate overflow-hidden rounded-2xl">
               <div className="transition-transform duration-500 group-hover:scale-[1.04] group-focus-within:scale-[1.04] motion-reduce:transition-none"><TeamPortrait name={member.name} portrait={member.portrait} /></div>
               <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-ink-900/80 p-4 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 motion-reduce:transition-none">
@@ -116,8 +117,8 @@ export function AboutPage() {
               {member.isLead && <span className="sr-only">{t('aboutTeamLeader')}</span>}
             </div>
             <h3 className="mt-3 font-display text-lg font-semibold">{member.name}</h3>
-          </article>)}
-        </div>
+          </article></RevealItem>)}
+        </RevealGroup>
       </Container>
     </section>
 

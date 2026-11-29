@@ -1,16 +1,15 @@
 import type { SVGProps } from 'react';
-import { logoMarkPath, logoMarkSimplifiedPath } from './LogoMarkPaths';
 
 export interface LogoMarkProps extends SVGProps<SVGSVGElement> {
-  /** Slightly widens the negative gaps and removes tiny details for small sizes. */
+  /** Kept for existing small-icon callers; the supplied artwork scales at every size. */
   simplified?: boolean;
 }
 
-/** Official MedWaste mark. Use the simplified trace for render sizes at or below 20px. */
+/** Supplied MedWaste mark, shared by every page and embedded icon. */
 export function LogoMark({ className, simplified = false, ...props }: LogoMarkProps) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 100 100" fill="currentColor" className={className} {...props}>
-      <path d={simplified ? logoMarkSimplifiedPath : logoMarkPath} fillRule="evenodd" />
+    <svg aria-hidden="true" viewBox="0 0 100 100" className={className} data-simplified={simplified || undefined} {...props}>
+      <image href="/logo-new.png" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid meet" />
     </svg>
   );
 }

@@ -60,7 +60,7 @@ export function Styleguide() {
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="grid justify-items-center gap-3 p-6"><AppIconPrimary className="h-24 w-24" /><Eyebrow>{t('appIconPrimary')}</Eyebrow></Card>
         <Card className="grid justify-items-center gap-3 p-6"><AppIconAlternate className="h-24 w-24" /><Eyebrow>{t('appIconAlternate')}</Eyebrow></Card>
-        <Card className="grid justify-items-center gap-4 p-6"><Eyebrow>Favicon · simplified</Eyebrow><div className="flex items-center gap-5"><img src="/favicon.svg" width="16" height="16" alt="MedWaste favicon at 16 pixels" /><img src="/favicon.svg" width="32" height="32" alt="MedWaste favicon at 32 pixels" /></div><div className="flex items-center gap-3"><LogoMark simplified className="h-4 w-4 text-signal-500" /><LogoMark simplified className="h-5 w-5 text-signal-500" /><LogoMark className="h-8 w-8 text-ink-900" /></div></Card>
+        <Card className="grid justify-items-center gap-4 p-6"><Eyebrow>Favicon · supplied logo</Eyebrow><div className="flex items-center gap-5"><img src="/logo-new.png" width="16" height="16" alt="MedWaste favicon at 16 pixels" /><img src="/logo-new.png" width="32" height="32" alt="MedWaste favicon at 32 pixels" /></div><div className="flex items-center gap-3"><LogoMark simplified className="h-4 w-4" /><LogoMark simplified className="h-5 w-5" /><LogoMark className="h-8 w-8" /></div></Card>
         <Card className="grid justify-items-center gap-3 bg-ink-900 p-6"><LogoMark simplified className="h-12 w-12 text-signal-500" /><Eyebrow className="text-signal-500">Simplified mark</Eyebrow></Card>
       </div>
     </Container>

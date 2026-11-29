@@ -14,6 +14,7 @@ import { Card } from '../../components/ui/Card';
 import { Container } from '../../components/ui/Container';
 import { Input } from '../../components/ui/Input';
 import { NoIndexSeo } from './HomeSeo';
+import { Presence, Reveal } from '../../lib/motion/primitives';
 
 export function normalizeManifestCode(code: string): string {
   return code.trim().replace(/\s+/g, '').toUpperCase();
@@ -103,9 +104,9 @@ export function VerifyManifestPage() {
         { label: t('verifyBreadcrumbCurrent') },
       ]} />
       <div className="mx-auto mt-10 max-w-3xl lg:mt-14">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-teal-700">{t('verifyEyebrow')}</p>
+        <Reveal mount><p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-teal-700">{t('verifyEyebrow')}</p>
         <h1 className="mt-3 font-display text-4xl font-semibold tracking-[-0.045em] text-ink-900 sm:text-5xl">{t('verifyHeading')}</h1>
-        <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-500 sm:text-base">{t('verifyIntro')}</p>
+        <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-500 sm:text-base">{t('verifyIntro')}</p></Reveal>
         <form className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={submit} noValidate>
           <div className="min-w-0 flex-1">
             <Input label={t('verifyCodeLabel')} value={code} onChange={(event) => { setCode(event.target.value); setInputError(false); }} placeholder={t('verifyCodePlaceholder')} autoComplete="off" spellCheck={false} error={inputError ? t('verifyInvalid') : undefined} />
@@ -114,7 +115,7 @@ export function VerifyManifestPage() {
         </form>
 
         {query.isLoading && <div role="status" className="mt-8 rounded-3xl border border-mist-100 bg-white p-6 text-sm text-slate-500">{t('verifyLoading')}</div>}
-        {query.isSuccess && <ManifestResult manifest={query.data} />}
+        {query.isSuccess && <Presence identity={query.data.manifestNumber}><ManifestResult manifest={query.data} /></Presence>}
         {query.isError && (notFound || rateLimited) && <div role="status" className="mt-8 rounded-3xl border border-mist-100 bg-white p-6">
           <h2 className="font-display text-2xl font-semibold text-ink-900">{notFound ? t('verifyNotFoundTitle') : t('verifyRateLimited')}</h2>
           {notFound && <p className="mt-2 text-sm leading-6 text-slate-500">{t('verifyNotFoundDescription')}</p>}
