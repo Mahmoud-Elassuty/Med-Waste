@@ -1,5 +1,4 @@
 import type { UserRole } from '../routes';
-import { getDashboardPath } from '../routes';
 
 const redirectOrigin = 'https://medwaste.invalid';
 
@@ -22,7 +21,7 @@ export function getPostAuthPath(role: UserRole, search: string): string {
   if (next) return next;
   const plan = params.get('plan');
   if (role === 'customer' && plan) return `/app/subscription?${new URLSearchParams({ plan }).toString()}`;
-  return getDashboardPath(role);
+  return '/';
 }
 
 export function getPreservedAuthSearch(search: string): string {

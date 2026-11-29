@@ -68,7 +68,7 @@ function DeferredHomeSection({ id, label, size, children }: { id: string; label:
       if (!entry?.isIntersecting) return;
       setNearViewport(true);
       observer.disconnect();
-    }, { rootMargin: '0px 0px 180px 0px' });
+    }, { rootMargin: '0px 0px 600px 0px' });
     observer.observe(element);
     return () => observer.disconnect();
   }, []);

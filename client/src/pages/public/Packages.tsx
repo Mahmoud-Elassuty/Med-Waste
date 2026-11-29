@@ -70,7 +70,7 @@ export function PackagesPage({ now: injectedNow }: { now?: Date }) {
     : 0;
   const currencyAmount = new Intl.NumberFormat('en-US').format(estimatedCost);
 
-  return <div className="bg-white text-ink-900">
+  return <div className="overflow-x-clip bg-white text-ink-900">
     <PageHeader />
 
     {effectiveLoading
@@ -80,7 +80,8 @@ export function PackagesPage({ now: injectedNow }: { now?: Date }) {
         : effectiveEmpty
           ? <PackagesEmpty />
           : selectedPlan && <>
-            <section aria-label={t('packagesOptionsLabel')} className="pb-20 pt-6 sm:pt-8 lg:pb-24 lg:pt-10">
+            <section aria-label={t('packagesOptionsLabel')} className="relative pb-20 pt-6 sm:pt-8 lg:pb-24 lg:pt-10">
+              <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-2/3 bg-gradient-to-b from-emerald-50/60 to-white" />
               <Container>
                 <div className="grid items-stretch gap-5 lg:grid-cols-3 lg:gap-6">
                   {sortedPlans.map((plan) => <PackagePlanCard key={plan.code} plan={plan} variant="details" />)}
@@ -123,16 +124,20 @@ export function PackagesPage({ now: injectedNow }: { now?: Date }) {
 }
 
 function PageHeader() {
-  return <Container className="pb-4 pt-10 sm:pt-12 lg:pt-14">
+  return <section className="relative isolate overflow-hidden bg-[radial-gradient(circle_at_10%_30%,rgba(45,131,130,0.14),transparent_32%),radial-gradient(circle_at_90%_75%,rgba(248,199,54,0.14),transparent_28%),linear-gradient(180deg,#f7fbf9,#ffffff)]">
+    <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-32 -z-10 h-96 w-96 rounded-full border-[32px] border-teal-700/[0.04]" />
+    <Container className="pb-8 pt-10 sm:pt-12 lg:pb-10 lg:pt-14">
     <Breadcrumbs label={t('packagesBreadcrumbLabel')} items={[
       { label: t('packagesBreadcrumbHome'), to: '/' },
       { label: t('packagesBreadcrumbCurrent') },
     ]} />
     <div className="mt-7 text-center sm:mt-8">
+      <span aria-hidden="true" className="mx-auto mb-5 block h-1 w-16 rounded-full bg-signal-500" />
       <h1 className="mx-auto max-w-3xl font-display text-[clamp(2rem,4.2vw,3.75rem)] font-semibold leading-[1.06] tracking-[-0.05em] text-ink-900">{t('packagesPageTitle')}</h1>
       <p className="mx-auto mt-4 max-w-3xl text-sm leading-6 text-slate-500 sm:text-base">{t('claim_packagesManifestSubline')}</p>
     </div>
-  </Container>;
+    </Container>
+  </section>;
 }
 
 function PlanPreview({
@@ -171,7 +176,7 @@ function PlanPreview({
     ? t('packagesOverPlan').replace('{kg}', String(overage))
     : t('packagesFitsPlan').replace('{kg}', String(includedKg - expectedKg));
 
-  return <section aria-labelledby="packages-preview-heading" className="bg-white-50 py-14 sm:py-16 lg:py-20">
+  return <section aria-labelledby="packages-preview-heading" className="bg-[radial-gradient(circle_at_90%_15%,rgba(45,131,130,0.10),transparent_35%),linear-gradient(180deg,#f7faf8,#f1f7f5)] py-14 sm:py-16 lg:py-20">
     <Container>
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div><Eyebrow className="mb-3 text-teal-700">{t('packagesPreviewEyebrow')}</Eyebrow>
@@ -189,7 +194,7 @@ function PlanPreview({
       </div>
 
       <div className="mt-8 grid gap-5 lg:grid-cols-[1.25fr_0.8fr]">
-        <Card className="rounded-3xl p-5 sm:p-8">
+        <Card className="rounded-3xl border-teal-700/15 p-5 shadow-[0_18px_45px_rgba(10,60,56,0.07)] sm:p-8">
           <div className="mb-5 flex items-center justify-between gap-3">
             <h3 className="font-display text-xl font-semibold text-ink-900">{monthTitle}</h3>
             <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-slate-500"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-signal-500" />{monthlyCount}</p>
@@ -213,7 +218,7 @@ function PlanPreview({
           </table>
         </Card>
 
-        <Card className="flex flex-col rounded-3xl p-5 sm:p-8">
+        <Card className="flex flex-col rounded-3xl border-teal-700/15 p-5 shadow-[0_18px_45px_rgba(10,60,56,0.07)] sm:p-8">
           <div className="flex items-start justify-between gap-4">
             <div><Eyebrow className="mb-1 text-teal-700">{t('packagesExpectedLabel')}</Eyebrow>
               <p className="font-display text-4xl font-semibold text-ink-900">{expectedKg}<span className="ml-1 text-base font-sans font-medium text-slate-500">{t('packagesKgUnit')}</span></p>
@@ -282,12 +287,12 @@ function PackagesEmpty() {
 }
 
 function StepsStrip() {
-  return <section aria-labelledby="packages-steps-heading" className="py-12 sm:py-16">
+  return <section aria-labelledby="packages-steps-heading" className="bg-white py-12 sm:py-16">
     <Container>
       <h2 id="packages-steps-heading" className="sr-only">{t('packagesStepsHeading')}</h2>
-      <ol className="grid border-y border-mist-100 sm:grid-cols-3">
-        {steps.map(({ key, icon }, index) => <li key={key} className={`flex min-h-24 items-center justify-center gap-4 px-3 py-5 ${index < steps.length - 1 ? 'border-b border-mist-100 sm:border-b-0 sm:border-r' : ''}`}>
-          <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl ${index === 2 ? 'bg-signal-500 text-ink-900' : 'bg-white-50 text-teal-700'}`}><FontAwesomeIcon icon={icon} aria-hidden="true" /></span>
+      <ol className="grid gap-4 sm:grid-cols-3">
+        {steps.map(({ key, icon }, index) => <li key={key} className="group flex min-h-28 items-center justify-center gap-4 rounded-2xl border border-teal-700/15 bg-white px-3 py-5 shadow-sm transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-teal-700/35 hover:shadow-xl motion-reduce:transform-none motion-reduce:transition-none">
+          <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl transition-transform duration-300 group-hover:scale-110 motion-reduce:transform-none ${index === 2 ? 'bg-signal-500 text-ink-900' : 'bg-emerald-50 text-teal-700'}`}><FontAwesomeIcon icon={icon} aria-hidden="true" /></span>
           <span className="font-display text-lg font-semibold text-ink-900">{t(key)}</span>
         </li>)}
       </ol>

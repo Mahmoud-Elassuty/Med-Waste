@@ -8,19 +8,20 @@ body { @apply bg-white-50 text-ink-900; }
 :focus-visible { outline: 3px solid theme('colors.signal.500'); outline-offset: 3px; box-shadow: 0 0 0 2px theme('colors.ink.900'); }
 .hazard-divider { background: repeating-linear-gradient(135deg, theme('colors.signal.500') 0 12px, theme('colors.ink.900') 12px 24px); }
 .ai-launcher { right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); }
-[data-public-motion="from-left"], [data-public-motion="from-right"] { opacity: 0; transition: opacity 420ms cubic-bezier(.22,1,.36,1), transform 420ms cubic-bezier(.22,1,.36,1); will-change: opacity, transform; }
-[data-public-motion="from-left"] { transform: translate3d(-28px, 0, 0); }
-[data-public-motion="from-right"] { transform: translate3d(28px, 0, 0); }
-[data-public-motion-visible] { opacity: 1; transform: translate3d(0, 0, 0); will-change: auto; }
+[data-public-motion] { opacity: 1; transform: none; transition: opacity 480ms cubic-bezier(.22,1,.36,1), transform 650ms cubic-bezier(.22,1,.36,1); }
+[data-public-motion-pending] { opacity: .88; }
+[data-public-motion="from-left"][data-public-motion-pending] { transform: translate3d(-24px, 0, 0); }
+[data-public-motion="from-right"][data-public-motion-pending] { transform: translate3d(24px, 0, 0); }
+[data-public-motion-visible] { opacity: 1; transform: none; }
 [data-public-shell] { min-width: 0; overflow-x: clip; }
-[data-public-cta] { opacity: 0; transform: translate3d(0, 6px, 0); transition: opacity 220ms ease, transform 220ms cubic-bezier(.22,1,.36,1); }
-[data-public-motion-visible] [data-public-cta] { opacity: 1; transform: translate3d(0, 0, 0); }
+[data-public-motion-pending] > * { opacity: .82; transition: opacity 550ms ease; }
+[data-public-motion-visible] > * { opacity: 1; }
 .public-icon-tile { transition: transform 250ms cubic-bezier(.22,1,.36,1), box-shadow 250ms ease; }
 .public-icon-tile:hover { transform: translateY(-3px) rotate(-3deg) scale(1.04); box-shadow: 0 14px 30px rgb(10 31 38 / 16%); }
 .public-icon-tile svg { transition: transform 250ms cubic-bezier(.22,1,.36,1); }
 .public-icon-tile:hover svg { transform: rotate(8deg) scale(1.1); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
-  [data-public-motion], [data-public-cta] { opacity: 1 !important; transform: none !important; will-change: auto !important; }
+  [data-public-motion], [data-public-motion] > * { opacity: 1 !important; transform: none !important; }
   .public-icon-tile, .public-icon-tile:hover, .public-icon-tile svg, .public-icon-tile:hover svg { transform: none !important; }
 }

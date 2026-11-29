@@ -55,20 +55,27 @@ function usePublicScrollMotion(pathname: string) {
     const sections = new WeakSet<Element>();
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
-        entry.target.toggleAttribute('data-public-motion-visible', entry.isIntersecting);
+        if (!entry.isIntersecting) continue;
+        entry.target.removeAttribute('data-public-motion-pending');
+        entry.target.setAttribute('data-public-motion-visible', '');
+        observer.unobserve(entry.target);
       }
-    }, { threshold: 0.02, rootMargin: '120px 0px 160px 0px' });
+    }, { threshold: 0.04, rootMargin: '0px 0px 120px 0px' });
 
     const decorateSections = () => {
       const sectionsOnPage = Array.from(main.querySelectorAll('section')).filter((section) => (
-        !section.parentElement?.closest('section') && section.id !== 'top'
+        !section.parentElement?.closest('section') && section.id !== 'top' && !section.hasAttribute('data-reserves-space')
       ));
       sectionsOnPage.forEach((section, index) => {
         if (sections.has(section)) return;
         sections.add(section);
         section.setAttribute('data-public-motion', index % 2 === 0 ? 'from-left' : 'from-right');
-        section.querySelectorAll('a, button').forEach((action) => action.setAttribute('data-public-cta', ''));
-        observer.observe(section);
+        if (section.getBoundingClientRect().top > window.innerHeight + 80) {
+          section.setAttribute('data-public-motion-pending', '');
+          observer.observe(section);
+        } else {
+          section.setAttribute('data-public-motion-visible', '');
+        }
       });
     };
 
@@ -77,7 +84,11 @@ function usePublicScrollMotion(pathname: string) {
     mutations.observe(main, { childList: true, subtree: true });
     const revealFocusedSection = (event: FocusEvent) => {
       const target = event.target;
-      if (target instanceof Element) target.closest('section[data-public-motion]')?.setAttribute('data-public-motion-visible', '');
+      if (target instanceof Element) {
+        const section = target.closest('section[data-public-motion]');
+        section?.removeAttribute('data-public-motion-pending');
+        section?.setAttribute('data-public-motion-visible', '');
+      }
     };
     main.addEventListener('focusin', revealFocusedSection);
 

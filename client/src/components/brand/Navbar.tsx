@@ -36,7 +36,7 @@ export function Navbar({ isAuthenticated, role, cartCount, accountName, accountE
   const dashboardPath = isAuthenticated ? getDashboardPath(role) : '/login?next=/app';
   const items = sharedItems.map((item) => item.label === 'navDashboard' ? { ...item, to: dashboardPath } : item);
   const foreground = solid ? 'text-teal-700' : 'text-white';
-  const linkClasses = `rounded px-1 py-2 text-[10px] font-semibold uppercase tracking-[0.1em] transition-colors hover:text-signal-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 ${foreground}`;
+  const linkClasses = `rounded px-1 py-2 text-[11px] font-semibold uppercase tracking-[0.08em] transition-colors hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 ${foreground}`;
 
   useEffect(() => {
     const updateCompactState = () => setCompact(window.scrollY > 24);
@@ -64,8 +64,8 @@ export function Navbar({ isAuthenticated, role, cartCount, accountName, accountE
     }} className="sr-only z-[60] rounded-full bg-signal-500 px-4 py-2 font-semibold text-ink-900 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">{t('navSkip')}</a>
     <header className={`border-b border-transparent transition-[min-height,box-shadow] duration-300 motion-reduce:transition-none ${compact ? 'min-h-16' : 'min-h-20'} ${solid ? 'border-mist-100 bg-white shadow-sm' : 'bg-ink-900/25 backdrop-blur-sm'}`} data-nav-state={solid ? 'solid' : 'transparent'} data-nav-compact={compact}>
       <Container className={`grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 transition-[min-height] duration-300 motion-reduce:transition-none xl:gap-4 ${compact ? 'min-h-16' : 'min-h-20'}`}>
-        <Link to="/" aria-label={t('logoHome')} className="group/brand min-w-0 justify-self-start rounded transition-transform duration-300 hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:scale-100"><Logo tone={solid ? 'onLight' : 'onDark'} size={compact ? 'sm' : 'responsive'} className="transition-[gap] duration-300 motion-reduce:transition-none" /></Link>
-        <nav aria-label={t('navPrimary')} className="hidden items-center gap-2 lg:flex xl:gap-3">{renderLinks()}</nav>
+        <Link to="/" aria-label={t('logoHome')} className="group/brand min-w-0 justify-self-start rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500"><Logo tone={solid ? 'onLight' : 'onDark'} size={compact ? 'sm' : 'responsive'} className="transition-[gap] duration-300 motion-reduce:transition-none" /></Link>
+        <nav aria-label={t('navPrimary')} className="hidden items-center gap-1 lg:flex xl:gap-2">{renderLinks()}</nav>
         <div className="flex min-w-0 items-center justify-self-end gap-1.5 sm:gap-2 lg:gap-3">
           <CartButton label={t('navCart')} count={cartCount} dark={!solid} />
           {isAuthenticated

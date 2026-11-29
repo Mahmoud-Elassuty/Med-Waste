@@ -18,7 +18,7 @@ export function Logo({ tone = 'onLight', variant = 'primary', size = 'md', class
   const markColor = variant === 'reverse' ? 'text-signal-500' : tone === 'onDark' ? 'text-white' : 'text-ink-900';
   const wordColor = variant === 'reverse' || tone === 'onDark' ? 'text-white' : 'text-ink-900';
   return <span role="img" aria-label={t('appName')} className={`inline-flex items-center ${size === 'sm' ? 'gap-2' : 'gap-3'} ${className}`}>
-    <LogoMark className={`${dimensions[size].mark} ${markColor} transition-[width,height,transform] duration-300 group-hover/brand:rotate-[-8deg] group-hover/brand:scale-105 motion-reduce:transition-none`} />
-    <Wordmark className={`${dimensions[size].word} ${wordColor} transition-[font-size] duration-300 motion-reduce:transition-none`} />
+    <LogoMark className={`${dimensions[size].mark} ${markColor} transition-[width,height,transform,color] duration-300 group-hover/brand:translate-x-0.5 group-hover/brand:scale-105 group-hover/brand:text-teal-700 motion-reduce:transition-none`} />
+    <Wordmark className={`${dimensions[size].word} ${wordColor} transition-[font-size,transform,color] duration-300 group-hover/brand:-translate-x-0.5 group-hover/brand:text-teal-700 motion-reduce:transition-none`} />
   </span>;
 }

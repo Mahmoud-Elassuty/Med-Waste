@@ -71,12 +71,14 @@ export function WasteTypePage() {
   const neverHere = wasteType.neverHere ?? [t('wasteGuideDetailOtherStreams')];
   const handlingSteps = wasteType.handling.split(/\r?\n/).filter((step) => step.trim().length > 0);
 
-  return <div className="bg-white text-ink-900">
+  return <div className="overflow-x-clip bg-white text-ink-900">
     <section aria-labelledby="waste-type-title" className={`relative isolate min-h-[500px] overflow-hidden border-b-4 ${presentation.border} bg-ink-900 text-white sm:min-h-[540px] lg:min-h-[490px]`}>
       <img src={categoryImage[wasteType.key]} alt="" aria-hidden="true" width={382} height={512} fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover object-center" />
       <div aria-hidden="true" className={`absolute inset-0 -z-10 ${presentation.tint}`} />
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-ink-900/95 via-ink-900/75 to-ink-900/50" />
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-ink-900/55 via-transparent to-ink-900/15" />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-28 -top-28 h-[32rem] w-[32rem] rounded-full border-[40px] border-white/[0.06]" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-44 left-1/3 h-80 w-80 rounded-full border border-white/15" />
       <Container className="grid grid-cols-1 min-h-[500px] content-between gap-8 py-10 sm:min-h-[540px] sm:py-12 lg:min-h-[490px] lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-14">
         <div className="relative z-10 min-w-0 max-w-2xl">
           <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-2">
@@ -94,13 +96,14 @@ export function WasteTypePage() {
           <h1 id="waste-type-title" className={`mt-4 max-w-full whitespace-nowrap font-display ${presentation.headingSize} font-semibold leading-[0.88] tracking-[-0.065em] text-white`}>{t(presentation.nameKey)}</h1>
           <p className="mt-4 w-full max-w-xl text-sm leading-6 text-white/80 sm:text-base sm:leading-7">{wasteType.description}</p>
         </div>
-        <div data-testid="waste-container-illustration" className="relative flex h-56 items-center justify-center sm:h-64 lg:h-[300px] lg:translate-x-8">
+        <div data-testid="waste-container-illustration" className="group relative flex h-56 items-center justify-center sm:h-64 lg:h-[300px] lg:translate-x-8">
+          <div aria-hidden="true" className="absolute h-56 w-56 rounded-full border border-white/25 bg-white/[0.04] shadow-[0_0_80px_rgba(255,255,255,0.1)] transition-[transform,box-shadow] duration-500 group-hover:scale-110 group-hover:shadow-[0_0_100px_rgba(255,255,255,0.2)] motion-reduce:transition-none sm:h-64 sm:w-64" />
           <WasteContainerIllustration wasteType={wasteType} className={presentation.ink} />
         </div>
       </Container>
     </section>
 
-    <section aria-label={t('wasteGuideDetailSafeExamples')} className="bg-white py-10 sm:py-14 lg:py-16">
+    <section aria-label={t('wasteGuideDetailSafeExamples')} className="bg-[radial-gradient(circle_at_10%_10%,rgba(45,131,130,0.08),transparent_30%),linear-gradient(180deg,#ffffff,#f7faf8)] py-10 sm:py-14 lg:py-16">
       <Container>
         <div className="mb-5 flex justify-end">
           <Button to="/register" variant="primary" size="sm" leadingIcon={faTruck} className="shadow-lg shadow-ink-900/10">{t('wasteGuideDetailSchedule')}</Button>
@@ -109,7 +112,7 @@ export function WasteTypePage() {
           <ExampleList title={t('wasteGuideDetailGoesHere')} items={safeExamples} accent={presentation.accent} />
           <ExampleList title={t('wasteGuideDetailNeverHere')} items={neverHere} />
         </div>
-        <div className="mt-7 border-t border-mist-100 pt-5">
+        <div className="mt-8 rounded-3xl border border-teal-700/15 bg-white/85 p-5 shadow-[0_18px_40px_rgba(10,60,56,0.06)] sm:p-7">
           <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-teal-700">{t('wasteGuideDetailHandling')}</h2>
           <ul className="mt-3 grid gap-2 text-sm leading-6 text-slate-600">
             {handlingSteps.map((step) => <li key={step} className="flex gap-3"><span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-700" /><span>{step}</span></li>)}
@@ -120,14 +123,14 @@ export function WasteTypePage() {
       </Container>
     </section>
 
-    <section aria-labelledby="waste-type-steps-title" className="bg-white-50 py-12 sm:py-16 lg:py-20">
+    <section aria-labelledby="waste-type-steps-title" className="bg-[linear-gradient(135deg,#edf7f2,#f8faf8)] py-12 sm:py-16 lg:py-20">
       <Container>
         <h2 id="waste-type-steps-title" className="font-display text-3xl font-semibold leading-tight tracking-[-0.035em] text-ink-900 sm:text-4xl">{t('wasteGuideDetailStepsHeading')}</h2>
         <div className="relative mt-9">
           <div aria-hidden="true" className="absolute left-[12.5%] right-[12.5%] top-7 hidden border-t border-mist-100 lg:block" />
           <ol className="relative grid gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
-            {wasteTypeSteps[wasteType.key].map((stepKey, stepIndex) => <li key={`${wasteType.key}-${stepIndex}`} className="relative z-10 grid justify-items-center gap-3 text-center">
-              <span className={`grid h-14 w-14 place-items-center rounded-full text-lg shadow-sm ${stepIndex === 3 ? 'bg-signal-500 text-ink-900' : 'bg-white text-waste-sharps'}`}><FontAwesomeIcon aria-hidden="true" icon={stepIcons[stepIndex]!} /></span>
+            {wasteTypeSteps[wasteType.key].map((stepKey, stepIndex) => <li key={`${wasteType.key}-${stepIndex}`} className="group relative z-10 grid justify-items-center gap-3 rounded-2xl border border-teal-700/10 bg-white/85 px-4 py-6 text-center shadow-sm transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-xl motion-reduce:transform-none motion-reduce:transition-none">
+              <span className={`grid h-14 w-14 place-items-center rounded-full text-lg shadow-sm transition-transform duration-300 group-hover:scale-110 motion-reduce:transform-none ${stepIndex === 3 ? 'bg-signal-500 text-ink-900' : 'bg-emerald-50 text-teal-700'}`}><FontAwesomeIcon aria-hidden="true" icon={stepIcons[stepIndex]!} /></span>
               <span className="font-mono text-[9px] font-medium text-slate-500">{String(stepIndex + 1).padStart(2, '0')}</span>
               <span className="font-display text-base font-semibold text-ink-900 sm:text-lg">{t(stepKey)}</span>
             </li>)}
@@ -144,7 +147,7 @@ export function WasteTypePage() {
 }
 
 function ExampleList({ title, items, accent }: { title: string; items: string[]; accent?: { border: string; text: string; background: string } }) {
-  return <div>
+  return <div className="group rounded-3xl border border-teal-700/15 bg-white p-5 shadow-sm transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-teal-700/35 hover:shadow-xl motion-reduce:transform-none motion-reduce:transition-none sm:p-7">
     <h2 className={`border-b-4 pb-3 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] ${accent ? `${accent.border} ${accent.text}` : 'border-waste-infectious text-waste-infectious'}`}>{title}</h2>
     <ul className="divide-y divide-mist-100">
       {items.map((item) => <li key={item} className="flex min-h-[56px] items-center gap-4 py-2.5">
