@@ -41,7 +41,7 @@ type ForcedState = 'loading' | 'empty' | 'error';
 export function PackagesPage({ now: injectedNow }: { now?: Date }) {
   const [searchParams] = useSearchParams();
   const { data, isLoading, isError, refetch } = usePackages();
-  const forcedState = import.meta.env.DEV ? searchParams.get('state') as ForcedState | null : null;
+  const forcedState = import.meta.env.VITE_USE_MOCK === 'true' ? searchParams.get('state') as ForcedState | null : null;
   const plans = data ?? [];
   const currentMonth = injectedNow ?? new Date();
   const requestedPlanCode = searchParams.get('plan');

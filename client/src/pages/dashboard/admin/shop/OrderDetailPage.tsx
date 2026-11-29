@@ -19,7 +19,7 @@ export function AdminOrderDetailPage() {
   const query = useAdminOrder(id);
   const customerQuery = useAdminCustomer(query.data?.customerId ?? '');
   const [action, setAction] = useState<OrderAction | null>(null);
-  const state = import.meta.env.DEV ? params.get('state') : null;
+  const state = import.meta.env.VITE_USE_MOCK === 'true' ? params.get('state') : null;
   if (state === 'loading' || query.isLoading || (query.data?.customerId && customerQuery.isLoading)) return <DashboardSkeleton variant="overview" label={t('ordersDetailLoading')} />;
   if (state === 'empty' || query.error instanceof ApiError && query.error.code === 'NOT_FOUND') return <Card><EmptyState headingLevel={2} title={t('adminShopOrderNotFound')} description={t('adminShopOrderNotFoundDescription')} action={<Button to="/admin/shop/orders">{t('adminShopBack')}</Button>} /></Card>;
   if (state === 'error' || query.isError || (query.data?.customerId && customerQuery.isError) || !query.data) return <ErrorState title={t('ordersDetailErrorTitle')} description={t('adminShopErrorDescription')} onRetry={() => void Promise.all([query.refetch(), customerQuery.refetch()])} />;

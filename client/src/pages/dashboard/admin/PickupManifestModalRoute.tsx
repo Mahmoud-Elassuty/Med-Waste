@@ -19,7 +19,7 @@ const wasteLabels: Record<WasteType, TranslationKey> = {
   infectious: 'wasteInfectious', sharps: 'wasteSharps', pathological: 'wastePathological',
   pharmaceutical: 'wastePharmaceutical', chemical: 'wasteChemical', general: 'wasteGeneral',
 };
-const mockMode = import.meta.env.VITE_USE_MOCK === 'true' || (import.meta.env.DEV && import.meta.env.VITE_USE_MOCK !== 'false');
+const mockMode = import.meta.env.VITE_USE_MOCK === 'true';
 
 export function PickupManifestModalRoute() {
   const { number = '' } = useParams();

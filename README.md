@@ -1,12 +1,12 @@
 # MedWaste
 
-MedWaste is a medical waste management platform with public pages, a customer dashboard, and an admin dashboard. This npm-workspaces monorepo contains a React/Vite client, an Express API scaffold, shared TypeScript constants and Zod schemas, reusable brand and UI components, and browser-only mock workflows for development.
+MedWaste is a medical waste management platform with public pages, a customer dashboard, and an admin dashboard. This npm-workspaces monorepo contains a React/Vite client, an Express API backed by PostgreSQL/Supabase, shared TypeScript constants and Zod schemas, reusable brand and UI components, and an optional browser-only mock mode for demos.
 
 ## Prerequisites
 
 - Node.js 20.19 or newer (Node 24 was used for initial validation; Vite 7 requires Node 20.19+).
 - npm 10 or newer.
-- PostgreSQL/Supabase is optional for local development. Without database variables, the health endpoint reports `db: "unconfigured"`.
+- A configured PostgreSQL/Supabase database is required for the real API. Without database variables, the health endpoint reports `db: "unconfigured"`.
 
 ## Setup
 
@@ -22,7 +22,7 @@ For Supabase, use the project's **Connect** panel: `DATABASE_URL` uses the trans
 
 ## Environment variables
 
-`NODE_ENV`, `PORT`, and `CLIENT_ORIGIN` control the server runtime. `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` configure Supabase Auth; keep the secret key and database URLs server-side. B2 uses Supabase Auth, so custom JWT signing secrets are not needed. `client/.env.example` documents `VITE_API_URL`, the optional origin for a separately deployed API; leave it blank for the local proxy or same-origin Vercel `/api` rewrite. `VITE_API_ORIGIN` remains a deprecated alias during migration. Development uses MSW by default; set `VITE_USE_MOCK=false` to exercise the real B2 auth API locally. Keep `VITE_USE_MOCK=false` in production. The remaining domain screens still need their backend phases. The example server URL in `client/vercel.json` must be replaced with the actual deployed server URL when connecting the two projects. Never commit real `.env` files or credentials.
+`NODE_ENV`, `PORT`, and `CLIENT_ORIGIN` control the server runtime. `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` configure Supabase Auth; keep the secret key and database URLs server-side. B2 uses Supabase Auth, so custom JWT signing secrets are not needed. `client/.env.example` documents `VITE_API_URL`, the optional origin for a separately deployed API; leave it blank for the local proxy or same-origin Vercel `/api` rewrite. `VITE_API_ORIGIN` remains a deprecated alias during migration. Development uses the real API by default through Vite's `/api` proxy. Set `VITE_USE_MOCK=true` only for an intentional browser-only demo; keep it false in production. `VITE_API_PROXY_TARGET` can point the local Vite proxy at a different API port. The example server URL in `client/vercel.json` must be replaced with the actual deployed server URL when connecting the two projects. Never commit real `.env` files or credentials.
 
 ## Scripts
 
@@ -43,6 +43,9 @@ For Supabase, use the project's **Connect** panel: `DATABASE_URL` uses the trans
 - `npm run seed --workspace server -- --catalog` — insert missing catalog/settings/counter records without resetting existing edits or stock.
 - `npm run seed --workspace server -- --demo` — seed existing mock fixtures only into an empty localhost `medwaste_test` or `medwaste_demo` database. Hosted/production targets are rejected.
 - `npm run test:db` — migration, seed, constraints, RLS and counter integration tests against an explicit disposable `TEST_DATABASE_URL`.
+- `npm run test:e2e` — Playwright Chromium checks against a real API and the same disposable local test database. Install Chromium once with `npx playwright install chromium`; use a fresh `medwaste_test` database and run `npm run test:db` first.
+
+See [B8 real API integration](docs/backend/b8-real-backend.md) for the isolated database and browser test scope.
 
 Run CI checks with `npm run lint && npm run typecheck && npm run test && npm run build`.
 

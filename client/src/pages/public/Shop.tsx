@@ -32,13 +32,13 @@ export function ShopPage() {
   const [cartOpen, setCartOpen] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const filters = parseShopFilters(searchParams);
-  const devState = import.meta.env.DEV ? searchParams.get('state') : null;
+  const devState = import.meta.env.VITE_USE_MOCK === 'true' ? searchParams.get('state') : null;
   const forcedLoading = devState === 'loading';
   const forcedEmpty = devState === 'empty';
   const forcedError = devState === 'error';
 
   useEffect(() => {
-    const normalized = normalizeShopSearchParams(searchParams, import.meta.env.DEV);
+    const normalized = normalizeShopSearchParams(searchParams, import.meta.env.VITE_USE_MOCK === 'true');
     if (normalized.toString() !== searchParams.toString()) setSearchParams(normalized, { replace: true });
   }, [searchParams, setSearchParams]);
 

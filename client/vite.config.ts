@@ -8,7 +8,7 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
   plugins: [react()],
   resolve: { alias: { '@': path.resolve(root, 'src'), '@medwaste/shared': path.resolve(root, '../shared/src/index.ts') } },
-  server: { port: 5173, proxy: { '/api': 'http://localhost:4000' } },
+  server: { port: 5173, proxy: { '/api': process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:4000' } },
   build: {
     rollupOptions: {
       output: {

@@ -130,7 +130,7 @@ export function normalizeAdminPickupSearch(search: string): string {
   if (state.on) params.set('on', state.on);
   if (state.page > 1) params.set('page', String(state.page));
   const forcedState = source.get('state');
-  if (import.meta.env.DEV && (forcedState === 'loading' || forcedState === 'empty' || forcedState === 'error')) params.set('state', forcedState);
+  if (import.meta.env.VITE_USE_MOCK === 'true' && (forcedState === 'loading' || forcedState === 'empty' || forcedState === 'error')) params.set('state', forcedState);
   return params.toString();
 }
 

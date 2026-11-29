@@ -17,7 +17,7 @@ import { packageToDto } from '../../../lib/customer/logic';
 const profileFields: FieldPath<CustomerProfileFormInput>[] = ['facilityName', 'contactName', 'phone', 'email', 'address', 'city'];
 
 function forcedState(search: string): 'loading' | 'empty' | 'error' | null {
-  if (!import.meta.env.DEV) return null;
+  if (import.meta.env.VITE_USE_MOCK !== 'true') return null;
   const state = new URLSearchParams(search).get('state');
   return state === 'loading' || state === 'empty' || state === 'error' ? state : null;
 }

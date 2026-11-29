@@ -213,8 +213,8 @@ export function OverviewPage() {
   const pickupsQuery = usePickups();
   const manifestsQuery = useManifests();
   const plansQuery = usePlans();
-  const stateOverride = import.meta.env.DEV ? searchParams.get('state') : null;
-  const subscriptionOverride = import.meta.env.DEV ? searchParams.get('sub') : null;
+  const stateOverride = import.meta.env.VITE_USE_MOCK === 'true' ? searchParams.get('state') : null;
+  const subscriptionOverride = import.meta.env.VITE_USE_MOCK === 'true' ? searchParams.get('sub') : null;
   const loading = profileQuery.isLoading || subscriptionQuery.isLoading || pickupsQuery.isLoading || manifestsQuery.isLoading || plansQuery.isLoading;
   const error = profileQuery.isError || subscriptionQuery.isError || pickupsQuery.isError || manifestsQuery.isError || plansQuery.isError;
   const effectiveLoading = stateOverride === 'loading' || (stateOverride !== 'empty' && stateOverride !== 'error' && loading);

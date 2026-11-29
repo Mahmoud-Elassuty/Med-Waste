@@ -14,7 +14,7 @@ import { ToastProvider } from './components/ui/Toast';
 const queryClient = new QueryClient();
 
 async function startApp() {
-  if (import.meta.env.VITE_USE_MOCK === 'true' || (import.meta.env.DEV && import.meta.env.VITE_USE_MOCK !== 'false')) {
+  if (import.meta.env.VITE_USE_MOCK === 'true') {
     const { worker } = await import('./mocks/browser');
     await worker.start({ onUnhandledRequest: 'bypass' });
     if (import.meta.env.DEV) {

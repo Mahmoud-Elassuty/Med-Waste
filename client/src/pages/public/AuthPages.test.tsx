@@ -144,7 +144,7 @@ describe('authentication forms', () => {
     await user.type(getField(t('authEmail')), credentials.customer.email);
     await user.type(getField(t('authPassword')), credentials.customer.password);
     await user.click(screen.getByRole('button', { name: t('authLoginAction') }));
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/app'), { timeout: 2_000 });
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/), { timeout: 2_000 });
 
     cleanup();
     localStorage.clear();

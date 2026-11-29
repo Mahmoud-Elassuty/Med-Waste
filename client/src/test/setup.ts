@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { afterAll, afterEach, beforeAll, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest';
 import { server } from '../mocks/server';
 import { resetMockApi } from '../mocks/handlers';
 import { setAuthToken } from '../lib/api';
@@ -11,6 +11,7 @@ if (testNow && !Number.isNaN(testNow.valueOf())) {
 }
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'bypass' }));
+beforeEach(() => vi.stubEnv('VITE_USE_MOCK', 'true'));
 afterEach(() => {
   server.resetHandlers();
   resetMockApi();

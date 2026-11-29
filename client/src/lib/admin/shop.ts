@@ -23,7 +23,7 @@ export function adminShopParams(filters: ProductFilters | OrderFilters, state: s
     if (key === 'page' && value === 1 || key === 'status' && value === 'placed' || key === 'range' && value === 'all' || value === '') continue;
     result.set(key, String(value));
   }
-  if (import.meta.env.DEV && state && ['loading', 'empty', 'error', 'no-results'].includes(state)) result.set('state', state);
+  if (import.meta.env.VITE_USE_MOCK === 'true' && state && ['loading', 'empty', 'error', 'no-results'].includes(state)) result.set('state', state);
   return result;
 }
 export function filterAdminProducts(products: readonly Product[], filters: ProductFilters, lowStockThreshold = LOW_STOCK_THRESHOLD): Product[] {

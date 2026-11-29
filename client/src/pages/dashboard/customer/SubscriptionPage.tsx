@@ -120,8 +120,8 @@ export function SubscriptionPage() {
   const [highlightedPlan, setHighlightedPlan] = useState<string | null>(null);
   const planCardRefs = useRef(new Map<string, HTMLElement>());
   const handoffOpened = useRef<string | null>(null);
-  const stateOverride = import.meta.env.DEV ? searchParams.get('state') : null;
-  const subscriptionOverride = import.meta.env.DEV ? searchParams.get('sub') : null;
+  const stateOverride = import.meta.env.VITE_USE_MOCK === 'true' ? searchParams.get('state') : null;
+  const subscriptionOverride = import.meta.env.VITE_USE_MOCK === 'true' ? searchParams.get('sub') : null;
   const planParam = searchParams.get('plan');
   const plans = stateOverride === 'empty' ? [] : plansQuery.data ?? [];
   const profile = profileQuery.data;

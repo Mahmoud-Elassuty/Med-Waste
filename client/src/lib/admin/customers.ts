@@ -111,7 +111,7 @@ export function normalizeCustomerSearch(search: string, validPackageIds?: readon
   if (state.pill) params.set('pill', state.pill);
   if (state.page > 1) params.set('page', String(state.page));
   const forced = source.get('state');
-  if (import.meta.env.DEV && ['loading', 'empty', 'error'].includes(forced ?? '')) params.set('state', forced!);
+  if (import.meta.env.VITE_USE_MOCK === 'true' && ['loading', 'empty', 'error'].includes(forced ?? '')) params.set('state', forced!);
   return params.toString();
 }
 

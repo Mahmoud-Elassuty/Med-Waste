@@ -23,13 +23,13 @@ import { t, type TranslationKey } from '../../../lib/i18n';
 type ForcedView = 'loading' | 'empty' | 'error' | null;
 
 function forcedView(search: string): ForcedView {
-  if (!import.meta.env.DEV) return null;
+  if (import.meta.env.VITE_USE_MOCK !== 'true') return null;
   const state = new URLSearchParams(search).get('state');
   return state === 'loading' || state === 'empty' || state === 'error' ? state : null;
 }
 
 function forcedSubscription(search: string, subscription: Subscription | null | undefined): Subscription | null | undefined {
-  if (!import.meta.env.DEV) return subscription;
+  if (import.meta.env.VITE_USE_MOCK !== 'true') return subscription;
   const status = new URLSearchParams(search).get('sub');
   if (status === 'none') return null;
   if (status === 'pending' || status === 'active' || status === 'expired' || status === 'cancelled') {

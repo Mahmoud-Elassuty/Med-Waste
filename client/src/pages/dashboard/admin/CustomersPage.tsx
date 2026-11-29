@@ -107,7 +107,7 @@ export function AdminCustomersPage() {
   const rows = useMemo(() => buildCustomerRows(customersQuery.data ?? [], subscriptions, plansQuery.data ?? [], pickupsQuery.data ?? [], new Date(), renewalWindowDays), [customersQuery.data, subscriptions, plansQuery.data, pickupsQuery.data, renewalWindowDays]);
   const filteredRows = useMemo(() => sortCustomerRows(filterCustomerRows(rows, state), state.pill), [rows, state]);
   const page = useMemo(() => paginateCustomerRows(filteredRows, state.page), [filteredRows, state.page]);
-  const forced = import.meta.env.DEV ? searchParams.get('state') : null;
+  const forced = import.meta.env.VITE_USE_MOCK === 'true' ? searchParams.get('state') : null;
   const loading = forced === 'loading' || (forced !== 'error' && forced !== 'empty' && (customersQuery.isLoading || plansQuery.isLoading || pickupsQuery.isLoading || subscriptionsQuery.isLoading || settingsQuery.isLoading));
   const error = forced === 'error' || customersQuery.isError || plansQuery.isError || pickupsQuery.isError || subscriptionsQuery.isError || settingsQuery.isError;
   const pendingCount = rows.filter(({ status }) => status === 'pending').length;

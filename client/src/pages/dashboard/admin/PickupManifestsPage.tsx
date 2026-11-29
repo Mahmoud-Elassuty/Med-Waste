@@ -19,7 +19,7 @@ type IssuedRange = 'month' | '7days' | 'all';
 interface ManifestRow { manifest: import('@medwaste/shared').Manifest; facilityName: string; city: string; pickupNumber: string; }
 
 function forceState(search: string): 'loading' | 'empty' | 'error' | null {
-  if (!import.meta.env.DEV) return null;
+  if (import.meta.env.VITE_USE_MOCK !== 'true') return null;
   const state = new URLSearchParams(search).get('state');
   return state === 'loading' || state === 'empty' || state === 'error' ? state : null;
 }

@@ -22,7 +22,7 @@ export function useShopFilters<T extends ProductFilters | OrderFilters>(parse: (
   const [params, setParams] = useSearchParams();
   const filters = parse(params);
   const rawState = params.get('state');
-  const state = import.meta.env.DEV ? rawState : null;
+  const state = import.meta.env.VITE_USE_MOCK === 'true' ? rawState : null;
   const normalized = adminShopParams(filters, state).toString();
   useEffect(() => { if (normalized !== params.toString()) setParams(normalized, { replace: true }); }, [normalized, params, setParams]);
   const update = (next: Partial<T>) => setParams(adminShopParams({ ...filters, page: 1, ...next }, state), { replace: true });

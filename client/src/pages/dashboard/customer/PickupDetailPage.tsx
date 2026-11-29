@@ -14,7 +14,7 @@ import { buildPickupTimeline } from '../../../lib/customer/pickups';
 import { t } from '../../../lib/i18n';
 
 function forcedState(search: string): 'loading' | 'empty' | 'error' | null {
-  if (!import.meta.env.DEV) return null;
+  if (import.meta.env.VITE_USE_MOCK !== 'true') return null;
   const state = new URLSearchParams(search).get('state');
   return state === 'loading' || state === 'empty' || state === 'error' ? state : null;
 }

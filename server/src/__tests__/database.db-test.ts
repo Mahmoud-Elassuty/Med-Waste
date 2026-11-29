@@ -1,7 +1,12 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { PrismaClient } from '@prisma/client';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import request from 'supertest';
+import {
+  adminOverviewSchema, customerSchema, packageArraySchema,
+  productArraySchema, publicManifestSchema,
+} from '@medwaste/shared';
 import { assertDemoDatabase, loadCatalog, loadDemoData, type SeedData } from '../seed/data.js';
 import { seedCatalog, seedDemo } from '../seed/persist.js';
 
@@ -12,17 +17,59 @@ if (!url) throw new Error('TEST_DATABASE_URL is required for the isolated databa
 assertDemoDatabase(url, process.env.NODE_ENV ?? 'test');
 const db = new PrismaClient({ datasources: { db: { url } } });
 let data: SeedData;
+const testTokens = vi.hoisted(() => new Map<string, { id: string; email: string }>());
+vi.mock('../auth/supabase.js', () => ({
+  publicAuth: () => ({ auth: { getUser: async (token: string) => ({ data: { user: testTokens.get(token) ?? null }, error: null }) } }),
+  adminAuth: () => { throw new Error('Remote Supabase Auth is disabled in database contract tests.'); },
+}));
+let app: Awaited<ReturnType<typeof import('../app.js')['createApp']>>;
 
 beforeAll(async () => {
   await db.$executeRawUnsafe(`DO $$ BEGIN
     IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF;
     IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
   END $$`);
+  // Supabase supplies this table in production. The disposable PostgreSQL test
+  // database needs its minimal shape for the already-applied Storage migration.
+  await db.$executeRawUnsafe('CREATE SCHEMA IF NOT EXISTS storage');
+  await db.$executeRawUnsafe(`CREATE TABLE IF NOT EXISTS storage.buckets (
+    id text PRIMARY KEY, name text NOT NULL, public boolean NOT NULL,
+    file_size_limit bigint, allowed_mime_types text[]
+  )`);
   execFileSync(process.execPath, [path.resolve('node_modules/prisma/build/index.js'), 'migrate', 'deploy', '--schema', 'server/prisma/schema.prisma'], {
     env: { ...process.env, DATABASE_URL: url, DIRECT_URL: url }, stdio: 'pipe', timeout: 40_000,
   });
   data = await loadDemoData();
-  await seedDemo(db, data);
+  if (await db.user.count() === 0) await seedDemo(db, data);
+  process.env.DATABASE_URL = url;
+  const { createApp } = await import('../app.js');
+  app = createApp({ requireDatabase: false });
+  for (const user of data.users) testTokens.set(`${user.role}-contract`, { id: user.id, email: user.email });
+});
+
+describe('B8 API contracts against migrated PostgreSQL', () => {
+  it('serves the catalog through the shared public schemas', async () => {
+    const packages = await request(app).get('/api/packages').expect(200);
+    const products = await request(app).get('/api/products?limit=3').expect(200);
+    expect(packageArraySchema.parse(packages.body.data)).toHaveLength(3);
+    expect(productArraySchema.parse(products.body.data)).toHaveLength(3);
+  });
+
+  it('serves a customer profile and the administrator overview with their shared schemas', async () => {
+    const customer = await request(app).get('/api/me/profile').set('Authorization', 'Bearer customer-contract').expect(200);
+    const overview = await request(app).get('/api/admin/overview').set('Authorization', 'Bearer admin-contract').expect(200);
+    expect(customerSchema.parse(customer.body.data).id).toBeTruthy();
+    expect(adminOverviewSchema.parse(overview.body.data)).toBeTruthy();
+  });
+
+  it('rejects cross-role access and exposes only public manifest verification fields', async () => {
+    await request(app).get('/api/admin/overview').set('Authorization', 'Bearer customer-contract').expect(403);
+    await request(app).get('/api/me/profile').set('Authorization', 'Bearer admin-contract').expect(403);
+    const manifest = data.manifests[0]!;
+    const response = await request(app).get(`/api/manifests/verify/${manifest.verifyCode}`).expect(200);
+    expect(publicManifestSchema.parse(response.body.data)).toBeTruthy();
+    expect(JSON.stringify(response.body.data)).not.toContain(manifest.customerId);
+  });
 });
 afterAll(async () => { await db.$disconnect(); });
 

@@ -255,7 +255,7 @@ export async function createInquiry(input: CreateInquiryInput): Promise<Inquiry>
 export async function verifyManifest(code: string): Promise<PublicManifest> { return getValidated(`/manifests/verify/${encodeURIComponent(code)}`, publicManifestSchema); }
 
 export async function getAdminOverview(scenario: 'busy' | 'quiet' = 'busy'): Promise<AdminOverview> {
-  const query = import.meta.env.DEV && scenario === 'quiet' ? '?scenario=quiet' : '';
+  const query = import.meta.env.VITE_USE_MOCK === 'true' && scenario === 'quiet' ? '?scenario=quiet' : '';
   return getValidated(`/admin/overview${query}`, adminOverviewSchema);
 }
 export async function getAdminCustomers(): Promise<Customer[]> { return getValidated('/admin/customers', customerArraySchema); }

@@ -15,10 +15,12 @@ afterEach(() => {
   cleanup();
   setAuthToken(null);
   cartStore.clear();
+  cartStore.setOwner(null);
 });
 
 beforeEach(() => {
   setAuthToken(null);
+  cartStore.setOwner(null);
   cartStore.clear();
   resetMockDb();
 });
@@ -26,6 +28,7 @@ beforeEach(() => {
 describe('demo checkout', () => {
   it('creates a placed mock order with delivery details, clears the cart, and never asks for payment data', async () => {
     await login({ email: 'mariam@nileclinic.medwaste.test', password: 'DemoCustomer123!' });
+    cartStore.setOwner(mockDb.users.find(({ email }) => email === 'mariam@nileclinic.medwaste.test')!.id);
     const product = mockDb.products.find(({ isActive, stock }) => isActive && stock > 0)!;
     cartStore.add(product.sku, 2);
     const orderCount = mockDb.orders.length;

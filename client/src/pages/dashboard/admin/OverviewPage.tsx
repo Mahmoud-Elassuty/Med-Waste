@@ -24,13 +24,13 @@ const accessibleWeekDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', mo
 const clockTime = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Africa/Cairo' });
 
 function forcedState(search: string): 'loading' | 'error' | null {
-  if (!import.meta.env.DEV) return null;
+  if (import.meta.env.VITE_USE_MOCK !== 'true') return null;
   const value = new URLSearchParams(search).get('state');
   return value === 'loading' || value === 'error' ? value : null;
 }
 
 function forceScenario(search: string): 'busy' | 'quiet' {
-  return import.meta.env.DEV && new URLSearchParams(search).get('scenario') === 'quiet' ? 'quiet' : 'busy';
+  return import.meta.env.VITE_USE_MOCK === 'true' && new URLSearchParams(search).get('scenario') === 'quiet' ? 'quiet' : 'busy';
 }
 
 function dateForCalendar(date: string): Date {
