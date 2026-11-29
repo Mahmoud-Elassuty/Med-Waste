@@ -200,7 +200,7 @@ function LatestManifestCard({ manifest }: { manifest: ReturnType<typeof latestMa
     </div>
     <div className="grid gap-2 sm:grid-cols-2">
       <Button to={`/app/pickups/${encodeURIComponent(manifest.pickupId)}`} variant="outline" size="md">{t('customerView')}</Button>
-      <ManifestPdfButton number={manifest.manifestNumber} role="customer" label={t('customerDownloadPdf')} mockCaption={t('customerPdfExportComingSoon')} />
+      <ManifestPdfButton number={manifest.manifestNumber} role="customer" label={t('customerDownloadPdf')} />
     </div>
   </Card></section>;
 }

@@ -51,8 +51,7 @@ describe('customer Overview', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Latest manifest' })).toBeInTheDocument();
     const latestManifestCard = screen.getByRole('region', { name: 'Latest manifest' });
     expect(within(latestManifestCard).getByRole('link', { name: 'Verify' })).toHaveAttribute('href', expect.stringMatching(/^\/verify\//));
-    expect(screen.getByRole('button', { name: 'Download PDF' })).toBeDisabled();
-    expect(screen.getByText('PDF export coming soon')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download PDF' })).toBeEnabled();
     expect(screen.getAllByRole('row')).toHaveLength(6);
   });
 

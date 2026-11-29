@@ -85,6 +85,7 @@ import {
   type User,
 } from '@medwaste/shared';
 import { mockDb, getCustomerByUserId, getSubscriptionForCustomer, resetMockDb } from './db';
+import { createDemoManifestPdf } from './manifestPdf';
 import {
   activateSubscription, assignSubscription, cancelSubscription, changeSubscriptionPackage,
   expireSubscription, extendSubscription,
@@ -474,6 +475,18 @@ export const handlers = [
     return ok(manifestArraySchema, mockDb.manifests.filter(({ customerId: owner }) => owner === customerId));
   }),
 
+  http.get('/api/me/manifests/:number/pdf', async ({ request, params }) => {
+    const user = await authorize(request, ['customer']);
+    if (isResponse(user)) return user;
+    const manifest = mockDb.manifests.find(({ manifestNumber, customerId }) => manifestNumber === params.number && customerId === user.customerId);
+    if (!manifest) return fail('NOT_FOUND', 'Manifest was not found.', 404);
+    const facility = mockDb.customers.find(({ id }) => id === manifest.customerId)?.facilityName ?? 'Facility';
+    const pdf = await createDemoManifestPdf(manifest, facility);
+    return new HttpResponse(new Uint8Array(pdf).buffer, {
+      headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${manifest.manifestNumber}.pdf"` },
+    });
+  }),
+
   http.get('/api/me/orders', async ({ request }) => {
     const user = await authorize(request);
     if (isResponse(user)) return user;
@@ -850,6 +863,18 @@ export const handlers = [
   http.get('/api/admin/manifests', async ({ request }) => {
     const user = await authorize(request, ['admin']);
     return isResponse(user) ? user : ok(manifestArraySchema, mockDb.manifests);
+  }),
+
+  http.get('/api/admin/manifests/:number/pdf', async ({ request, params }) => {
+    const user = await authorize(request, ['admin']);
+    if (isResponse(user)) return user;
+    const manifest = mockDb.manifests.find(({ manifestNumber }) => manifestNumber === params.number);
+    if (!manifest) return fail('NOT_FOUND', 'Manifest was not found.', 404);
+    const facility = mockDb.customers.find(({ id }) => id === manifest.customerId)?.facilityName ?? 'Facility';
+    const pdf = await createDemoManifestPdf(manifest, facility);
+    return new HttpResponse(new Uint8Array(pdf).buffer, {
+      headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${manifest.manifestNumber}.pdf"` },
+    });
   }),
 
   http.get('/api/admin/orders', async ({ request }) => {

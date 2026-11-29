@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { writeFile } from 'node:fs/promises';
 import request from 'supertest';
 import { todayInCairo, pickupSchema } from '@medwaste/shared';
 import { createApp } from '../app.js';
@@ -100,6 +101,7 @@ try {
   await request(app).get(`/api/manifests/verify/${manifest.verifyCode}/qr`).expect(200).expect('Content-Type', /image\/png/);
   const pdf = await request(app).get(`/api/me/manifests/${manifest.manifestNumber}/pdf`).set(customerAuth).expect(200).expect('Content-Type', /application\/pdf/);
   if (!pdf.body || !Buffer.isBuffer(pdf.body) || pdf.body.subarray(0, 4).toString() !== '%PDF') throw new Error('PDF response is invalid.');
+  if (process.env.MANIFEST_PDF_PREVIEW_PATH) await writeFile(process.env.MANIFEST_PDF_PREVIEW_PATH, pdf.body);
   await request(app).post(`/api/admin/pickups/${confirmed.id}/complete`).set(adminAuthHeader).send({}).expect(200);
   console.log('B5 check passed: atomic collection, weights, duplicate rejection, private PDF, QR, public minimal verification, completion, and role guard.');
 } finally {
