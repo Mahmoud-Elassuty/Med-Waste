@@ -1,0 +1,14 @@
+.git
+.scratch
+.codex-*
+.edge-*
+.vercel
+**/.vercel
+**/node_modules
+**/dist
+**/coverage
+**/test-results
+**/playwright-report
+**/.env*
+**/*.log
+docs/design
