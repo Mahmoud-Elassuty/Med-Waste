@@ -31,4 +31,6 @@ After both projects are ready and the migration workflow succeeds:
 5. Sign in with the real admin account, confirm admin-only pages load, then log out. Do not enter credentials in this document or a chat.
 6. Inspect browser network traffic: auth calls must target the **client** `/api/auth/*`; the refresh cookie should be stored for the client host with `HttpOnly`, `Secure`, `SameSite=Lax` and `/api/auth` path.
 
+The existing disposable customer check can verify the live same-origin path and remove its temporary account afterward: `npm run check:auth --workspace server -- https://med-waste-client.vercel.app`. With the real admin credentials only in ignored `server/.env`, run `npm run check:admin --workspace server -- https://med-waste-client.vercel.app` to check login and role guards through the same client URL. Both commands use the `/api` rewrite; neither prints a password.
+
 The client and server projects may each build from the same Git commit. Production deployments follow the repository's configured production branch, so merge the tested deployment branch to that branch only after the environment variables, migration and checks are ready.

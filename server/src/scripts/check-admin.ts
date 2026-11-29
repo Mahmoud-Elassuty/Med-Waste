@@ -6,7 +6,7 @@ const password = process.env.ADMIN_PASSWORD;
 if (!email || !password)
   throw new Error('ADMIN_EMAIL and ADMIN_PASSWORD are required for this check.');
 
-const app = createApp({ requireDatabase: true });
+const app = process.argv[2] ?? createApp({ requireDatabase: true });
 const login = await request(app).post('/api/auth/login').send({ email, password }).expect(200);
 const token = login.body?.data?.token as string | undefined;
 if (!token || login.body?.data?.user?.role !== 'admin')
