@@ -11,6 +11,7 @@
     "seed": "tsx src/seed/index.ts",
     "check:supabase": "tsx src/scripts/check-supabase.ts",
     "admin:create": "tsx src/scripts/create-admin.ts",
+    "admin:reset-password": "tsx src/scripts/reset-admin-password.ts",
     "check:auth": "tsx src/scripts/check-auth.ts",
     "check:admin": "tsx src/scripts/check-admin.ts",
     "check:subscriptions": "tsx src/scripts/check-subscriptions.ts",
