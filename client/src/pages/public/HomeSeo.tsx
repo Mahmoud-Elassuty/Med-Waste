@@ -55,7 +55,7 @@ export function HomeSeo() {
     const created: Element[] = [];
     const previousValues = new Map<Element, string | null>();
     const canonicalUrl = new URL('/', window.location.origin).href;
-    const imageUrl = new URL('/media/hero-poster.webp', window.location.origin).href;
+    const imageUrl = new URL('/media/medwaste-social-cover-v1.jpg', window.location.origin).href;
     const title = t('homeSeoTitle');
     const description = t('homeSeoDescription');
 
@@ -69,14 +69,16 @@ export function HomeSeo() {
       ['meta[property="og:url"]', 'property', 'og:url', canonicalUrl],
       ['meta[property="og:site_name"]', 'property', 'og:site_name', t('appName')],
       ['meta[property="og:image"]', 'property', 'og:image', imageUrl],
-      ['meta[property="og:image:type"]', 'property', 'og:image:type', 'image/webp'],
-      ['meta[property="og:image:width"]', 'property', 'og:image:width', '1600'],
-      ['meta[property="og:image:height"]', 'property', 'og:image:height', '873'],
+      ['meta[property="og:image:secure_url"]', 'property', 'og:image:secure_url', imageUrl],
+      ['meta[property="og:image:type"]', 'property', 'og:image:type', 'image/jpeg'],
+      ['meta[property="og:image:width"]', 'property', 'og:image:width', '1200'],
+      ['meta[property="og:image:height"]', 'property', 'og:image:height', '627'],
       ['meta[property="og:image:alt"]', 'property', 'og:image:alt', t('homeSeoImageAlt')],
       ['meta[name="twitter:card"]', 'name', 'twitter:card', 'summary_large_image'],
       ['meta[name="twitter:title"]', 'name', 'twitter:title', title],
       ['meta[name="twitter:description"]', 'name', 'twitter:description', description],
       ['meta[name="twitter:image"]', 'name', 'twitter:image', imageUrl],
+      ['meta[name="twitter:image:alt"]', 'name', 'twitter:image:alt', t('homeSeoImageAlt')],
     ];
     for (const [selector, keyAttribute, keyValue, value] of metas) upsertHeadElement('meta', selector, keyAttribute, keyValue, 'content', value, created, previousValues);
     upsertHeadElement('link', 'link[rel="canonical"]', 'rel', 'canonical', 'href', canonicalUrl, created, previousValues);

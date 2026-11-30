@@ -56,8 +56,8 @@ describe('router smoke', () => {
     expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute('content', '#0A1F26');
     expect(document.querySelector('link[rel="icon"]')).toHaveAttribute('href', '/logo-new.png');
     expect(document.querySelector('meta[property="og:title"]')).toHaveAttribute('content', 'MedWaste | From pickup to proof.');
-    expect(document.querySelector('meta[property="og:image"]')).toHaveAttribute('content', new URL('/media/hero-poster.webp', window.location.origin).href);
-    expect(document.querySelector('meta[name="twitter:image"]')).toHaveAttribute('content', new URL('/media/hero-poster.webp', window.location.origin).href);
+    expect(document.querySelector('meta[property="og:image"]')).toHaveAttribute('content', new URL('/media/medwaste-social-cover-v1.jpg', window.location.origin).href);
+    expect(document.querySelector('meta[name="twitter:image"]')).toHaveAttribute('content', new URL('/media/medwaste-social-cover-v1.jpg', window.location.origin).href);
     expect(document.querySelector('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
     expect(document.querySelector('script[type="application/ld+json"]')).not.toBeInTheDocument();
     expect((await axe(container)).violations).toEqual([]);
