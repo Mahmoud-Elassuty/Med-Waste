@@ -41,13 +41,18 @@ export function createChatRouter() {
     }
 
     try {
+      const latestQuestion = parsed.data.messages.at(-1)?.content ?? '';
+      const replyLanguage = /[\u0600-\u06FF]/u.test(latestQuestion) ? 'Arabic' : 'English';
+      const languageRule = replyLanguage === 'Arabic'
+        ? 'For this turn, answer entirely in Arabic. Do not use an English sentence unless it is a proper name or a website path.'
+        : 'For this turn, answer entirely in English. Do not use Arabic script, even if earlier messages or the knowledge base mention Arabic.';
       const upstream = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: { Authorization: `Bearer ${env.GROQ_API_KEY}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           model: env.GROQ_MODEL,
-          messages: [{ role: 'system', content: medwasteSystemPrompt }, ...parsed.data.messages.slice(-10)],
-          temperature: 0.2,
+          messages: [{ role: 'system', content: `${medwasteSystemPrompt}\n\n${languageRule}` }, ...parsed.data.messages.slice(-10)],
+          temperature: 0,
           max_completion_tokens: 240,
           stream: false,
         }),
