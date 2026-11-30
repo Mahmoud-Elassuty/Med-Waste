@@ -9,7 +9,6 @@ import { useAuth } from '../lib/auth/AuthProvider';
 import { OPEN_CART_EVENT, useCart, useCartCount } from '../lib/cart';
 import type { ProductPublicDTO } from '@medwaste/shared';
 import { MotionProvider } from '../lib/motion/MotionProvider';
-import { AiLauncher } from '../components/assistant/AiAssistant';
 
 /** Public shell with route-declared hero navigation state and full footer. */
 export function PublicLayout() {
@@ -49,7 +48,6 @@ export function PublicLayout() {
       ? <main id="main-content" data-public-shell tabIndex={-1}><Outlet /></main>
       : <MotionProvider><m.main key={location.pathname} id="main-content" data-public-shell tabIndex={-1} initial={reducedMotion ? false : { opacity: 0.96 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}><Outlet /></m.main></MotionProvider>}
     <Footer />
-    <MotionProvider><AiLauncher /></MotionProvider>
     {cartOpen && <PublicCartDrawer onOpenChange={setCartOpen} />}
   </>;
 }

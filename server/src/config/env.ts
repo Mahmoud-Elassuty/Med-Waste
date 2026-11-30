@@ -17,6 +17,8 @@ const envSchema = z.object({
   XAI_API_KEY: z.string().trim().default(''),
   XAI_CHAT_MODEL: z.string().trim().default('grok-4.7'),
   XAI_IMAGE_MODEL: z.string().trim().default('grok-imagine-image-2.0'),
+  GROQ_API_KEY: z.string().trim().default(''),
+  GROQ_MODEL: z.string().trim().default('openai/gpt-oss-20b'),
 });
 
 export const env = envSchema.parse(process.env);
