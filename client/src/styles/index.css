@@ -9,6 +9,7 @@ body { @apply bg-white-50 text-ink-900; }
 .hazard-divider { background: repeating-linear-gradient(135deg, theme('colors.signal.500') 0 12px, theme('colors.ink.900') 12px 24px); }
 .ai-launcher { right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); }
 .assistant-composer textarea:focus-visible { outline: none; box-shadow: none; }
+.support-chat-composer textarea:focus-visible { outline: none; box-shadow: none; }
 .assistant-image-prompt:focus-visible { outline: 2px solid theme('colors.teal.700'); outline-offset: 1px; box-shadow: none; }
 .brand-letter:hover { transform: translateY(-4px); color: #29aeb3; text-shadow: 0 0 12px rgba(41,174,179,.5); }
 .nav-logo-core { mask-image: radial-gradient(circle, #000 0 76%, transparent 80%); transition: filter .2s ease; }
