@@ -151,7 +151,7 @@ function ProductCard({ product }: { product: ProductPublicDTO }) {
       <h3 className="mt-1 min-h-10 font-display text-[11px] font-semibold leading-tight text-ink-900 sm:mt-3 sm:min-h-12 sm:text-lg"><Link to={`/shop/${product.slug}`} className="rounded transition-colors hover:text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">{product.name}</Link></h3>
       <p className="mt-1 break-all font-mono text-[9px] font-semibold text-ink-900 sm:mt-3 sm:text-xs">{formatMoney(product.price)}</p>
       <div className="mt-auto pt-2 sm:pt-5">
-        <button type="button" disabled={product.stock === 0} onClick={addToCart} aria-label={`${t('homeShopAddToCart')}: ${product.name}`} className="grid h-8 w-full place-items-center rounded-lg bg-ink-900 text-white disabled:opacity-40 sm:hidden"><FontAwesomeIcon icon={added ? faCheck : faPlus} aria-hidden="true" /></button>
+        <button type="button" disabled={product.stock === 0} onClick={addToCart} aria-label={`${t('homeShopAddToCart')}: ${product.name}`} className="grid h-8 w-full place-items-center rounded-lg bg-signal-500 text-ink-900 transition-colors hover:bg-signal-500/80 disabled:opacity-40 sm:hidden"><FontAwesomeIcon icon={added ? faCheck : faPlus} aria-hidden="true" /></button>
         <Button
           type="button"
           variant={added ? 'secondary' : 'primary'}

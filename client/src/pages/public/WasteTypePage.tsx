@@ -183,10 +183,10 @@ function RelatedSupplies({ wasteType }: { wasteType: WasteType }) {
         <h2 id="waste-type-supplies-title" className="font-display text-3xl font-semibold leading-tight tracking-[-0.035em] text-ink-900 sm:text-4xl">{t('wasteGuideDetailSuppliesHeading')}</h2>
         <Link to="/shop" className="mb-1 inline-flex shrink-0 items-center gap-2 rounded px-2 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-teal-700 transition-colors hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">{t('wasteGuideDetailAllSupplies')}<FontAwesomeIcon aria-hidden="true" icon={faArrowRight} /></Link>
       </div>
-      {isLoading && <div role="status" aria-label={t('wasteGuideDetailLoading')} aria-busy="true" className="grid gap-4 sm:grid-cols-3">{Array.from({ length: 3 }, (_, index) => <div key={index} className="rounded-2xl border border-mist-100 p-3"><Skeleton className="aspect-square w-full rounded-xl" /><Skeleton shape="text" className="mt-4 w-3/4" /><Skeleton shape="text" className="mt-3 w-1/3" /></div>)}</div>}
+      {isLoading && <div role="status" aria-label={t('wasteGuideDetailLoading')} aria-busy="true" className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4">{Array.from({ length: 3 }, (_, index) => <div key={index} className="rounded-2xl border border-mist-100 p-3"><Skeleton className="aspect-square w-full rounded-xl" /><Skeleton shape="text" className="mt-4 w-3/4" /><Skeleton shape="text" className="mt-3 w-1/3" /></div>)}</div>}
       {isError && <div role="alert" className="grid justify-items-center gap-4 rounded-2xl border border-mist-100 px-5 py-8 text-center"><p className="text-sm text-slate-500">{t('wasteGuideDetailError')}</p><Button type="button" variant="outline" onClick={() => { void refetch(); }}>{t('homeRetry')}</Button></div>}
       {!isLoading && !isError && products.length === 0 && <EmptyState title={t('wasteGuideDetailEmptyTitle')} description={t('wasteGuideDetailEmptyDescription')} />}
-      {!isLoading && !isError && products.length > 0 && <div className="grid items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3">{products.slice(0, 3).map((product) => <RelatedProductCard key={product.sku} product={product} />)}</div>}
+      {!isLoading && !isError && products.length > 0 && <div className="grid grid-cols-2 items-stretch gap-2 sm:gap-4 lg:grid-cols-3">{products.slice(0, 3).map((product) => <RelatedProductCard key={product.sku} product={product} />)}</div>}
     </Container>
   </section>;
 }
@@ -214,12 +214,12 @@ function RelatedProductCard({ product }: { product: ProductPublicDTO }) {
         ? <img src={source} alt={product.name} width={512} height={384} loading="lazy" onError={() => setImageFailed(source)} className="block h-full w-full object-contain transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none" />
         : <ProductArtwork category={product.category} name={product.name} />}
     </Link>
-    <div className="flex flex-1 items-center gap-3 p-4">
+    <div className="flex flex-1 items-center gap-1.5 p-2 sm:gap-3 sm:p-4">
       <div className="min-w-0 flex-1">
-        <h3 className="line-clamp-2 font-display text-sm font-semibold leading-5 text-ink-900 sm:text-base"><Link to={`/shop/${product.slug}`} className="rounded transition-colors hover:text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">{product.name}</Link></h3>
-        <p className="mt-1 font-mono text-[10px] font-semibold text-slate-500">{formatMoney(product.price)}</p>
+        <h3 className="line-clamp-2 font-display text-[11px] font-semibold leading-4 text-ink-900 sm:text-base sm:leading-5"><Link to={`/shop/${product.slug}`} className="rounded transition-colors hover:text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">{product.name}</Link></h3>
+        <p className="mt-1 font-mono text-[9px] font-semibold text-slate-500 sm:text-[10px]">{formatMoney(product.price)}</p>
       </div>
-      <button type="button" aria-label={`${product.stock === 0 ? t('homeShopOutOfStock') : added ? t('wasteGuideDetailProductAdded') : t('homeShopAddToCart')}: ${product.name}`} disabled={product.stock === 0} onClick={addToCart} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-signal-500 bg-signal-500 text-ink-900 transition-[color,background-color,border-color,transform] hover:-translate-y-0.5 hover:bg-signal-500/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transform-none motion-reduce:transition-none">
+      <button type="button" aria-label={`${product.stock === 0 ? t('homeShopOutOfStock') : added ? t('wasteGuideDetailProductAdded') : t('homeShopAddToCart')}: ${product.name}`} disabled={product.stock === 0} onClick={addToCart} className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-signal-500 bg-signal-500 text-ink-900 transition-[color,background-color,border-color,transform] hover:-translate-y-0.5 hover:bg-signal-500/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transform-none motion-reduce:transition-none sm:h-10 sm:w-10">
         <FontAwesomeIcon aria-hidden="true" icon={product.stock === 0 ? faBox : added ? faCheck : faPlus} />
       </button>
       <span className="sr-only" aria-live="polite" aria-atomic="true">{status}</span>
