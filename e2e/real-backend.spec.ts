@@ -5,7 +5,7 @@ test('public pages load catalog data from the real API', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'MedWaste', level: 1 })).toBeVisible();
   await page.goto('/packages');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.getByText('Standard', { exact: true }).first()).toBeVisible();
+  await expect(page.locator('[data-testid="package-plan-card"][data-plan-code="standard"]')).toBeVisible();
   await page.goto('/shop');
   await expect(page.locator('[data-product-sku="MW-DEMO-SHARP-001"]')).toBeVisible();
   await page.goto('/waste-guide/sharps');
