@@ -7,7 +7,7 @@ import { Container } from '../../components/ui/Container';
 import { t } from '../../lib/i18n';
 
 const heroMp4 = '/media/hero.mp4';
-const heroPoster = '/media/hero-poster.webp';
+const heroPoster = '/media/hero-poster.jpg';
 
 type NavigatorWithConnection = Navigator & {
   connection?: EventTarget & { saveData?: boolean };

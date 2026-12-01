@@ -23,11 +23,6 @@ async function replaceWithOptimized(source, encode) {
   }
 }
 
-const poster = path.join(root, 'scripts', 'assets', 'hero-poster-source.jpg');
-const posterOutput = path.join(publicDir, 'media', 'hero-poster.webp');
-const posterInfo = await sharp(poster).rotate().resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 78, effort: 5 }).toFile(posterOutput);
-console.log(`client/public/media/hero-poster.webp: ${posterInfo.width}×${posterInfo.height}, ${posterInfo.size} bytes`);
-
 for (const relative of ['shop-banner.jpg', 'about-corridor.webp']) {
   const file = path.join(publicDir, relative);
   try {

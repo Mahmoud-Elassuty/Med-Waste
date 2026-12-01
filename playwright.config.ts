@@ -13,7 +13,7 @@ export default defineConfig({
   timeout: 30_000,
   expect: { timeout: 10_000 },
   use: { ...devices['Desktop Chrome'], baseURL: 'http://127.0.0.1:5178', trace: 'retain-on-failure' },
-  reporter: 'list',
+  reporter: process.env.CI ? [['list'], ['github']] : 'list',
   webServer: [
     {
       command: 'npx tsx server/src/index.ts',

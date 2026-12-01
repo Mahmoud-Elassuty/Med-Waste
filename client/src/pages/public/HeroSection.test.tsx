@@ -32,7 +32,7 @@ describe('Home hero', () => {
     expect(container.querySelector('video')).not.toBeInTheDocument();
     expect(container.querySelector('[data-testid="hero-poster"]')).not.toBeInTheDocument();
     expect(getByTestId('hero-gradient-fallback')).toBeInTheDocument();
-    expect(getByTestId('hero-gradient-fallback').getAttribute('style')).toContain('/media/hero-poster.webp');
+    expect(getByTestId('hero-gradient-fallback').getAttribute('style')).toContain('/media/hero-poster.jpg');
   });
 
   it('falls back to the ink gradient when hero media fails', () => {
@@ -48,7 +48,7 @@ describe('Home hero', () => {
     expect(video).toHaveProperty('muted', true);
     expect(video).toHaveAttribute('playsinline');
     expect(video).toHaveAttribute('preload', 'metadata');
-    expect(video).toHaveAttribute('poster', '/media/hero-poster.webp');
+    expect(video).toHaveAttribute('poster', '/media/hero-poster.jpg');
     expect(queryByTestId('hero-poster')).not.toBeInTheDocument();
     fireEvent.error(video);
 

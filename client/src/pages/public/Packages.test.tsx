@@ -77,7 +77,7 @@ describe('Packages page', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Basic' }));
     expect(screen.getByText('4 pickups')).toBeInTheDocument();
-    expect(screen.getAllByText('40 kg')).toHaveLength(2);
+    expect(screen.getAllByText('40 kg')).toHaveLength(3);
     expect(screen.getByText('Fits your plan · 8 kg to spare')).toBeInTheDocument();
     expect(screen.getAllByText('1,450')).toHaveLength(3);
 
