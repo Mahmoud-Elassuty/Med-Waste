@@ -33,7 +33,7 @@ export function CartDrawer({ open, onOpenChange, items, products, onAdd, onSetQu
   return <Dialog.Root open={open} onOpenChange={onOpenChange}>
     <Dialog.Portal>
       <Dialog.Overlay className="fixed inset-0 z-50 bg-ink-900/50 backdrop-blur-[2px]" />
-      <Dialog.Content className="fixed inset-y-0 right-0 z-50 flex h-[100dvh] w-full max-w-[480px] flex-col border-l border-mist-100 bg-white shadow-xl focus:outline-none">
+      <Dialog.Content data-cart-drawer className="fixed inset-y-0 right-0 z-50 flex h-[100dvh] w-full max-w-[480px] flex-col border-l border-mist-100 bg-white shadow-xl focus:outline-none">
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-mist-100 px-5 py-5 sm:px-6">
           <div>
             <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500">{t('shopBannerEyebrow')}</p>

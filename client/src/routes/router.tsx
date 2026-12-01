@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from 'react';
 import { createBrowserRouter, useLocation } from 'react-router-dom';
 import { Skeleton } from '../components/ui/Skeleton';
+import { DashboardLoading } from '../components/ui/DashboardLoading';
 import { RouteChunkBoundary } from './RouteChunkBoundary';
 import { createDashboardChildRoutes } from './dashboardRoutes';
 import { AuthProviderRoute } from './AuthProviderRoute';
@@ -48,6 +49,8 @@ const RegisterPage = lazy(() => import('../pages/public/AuthPages').then(({ Regi
 const CheckoutPage = lazy(() => import('../pages/public/Checkout').then(({ CheckoutPage: Component }) => ({ default: Component })));
 
 function RouteFallback() {
+  const { pathname } = useLocation();
+  if (pathname.startsWith('/app') || pathname.startsWith('/admin')) return <DashboardLoading />;
   return <div role="status" aria-label="Loading page" className="min-h-[60vh] bg-white-50 px-5 py-12"><div className="mx-auto grid max-w-6xl gap-5"><Skeleton shape="text" className="w-1/4" /><Skeleton shape="text" className="h-12 w-2/3" /><Skeleton className="h-64 w-full" /></div></div>;
 }
 

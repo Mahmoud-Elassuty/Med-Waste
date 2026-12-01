@@ -124,7 +124,7 @@ function scrollToSection(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: isReducedMotion() ? 'instant' : 'smooth', block: 'start' });
 }
 
-export function HeroSection() {
+export function HeroSection({ onContentReady }: { onContentReady?: () => void }) {
   const motionPreference = useReducedMotion();
   const reducedMotion = motionPreference ?? isReducedMotion();
   const scrollActions = [
@@ -136,10 +136,10 @@ export function HeroSection() {
   return <section id="top" aria-labelledby="home-hero-heading" className="relative isolate grid w-full overflow-hidden bg-ink-900" style={{ height: 'calc(100svh - 5rem)', minHeight: '24rem' }}>
     <HeroBackground />
     <Container className="relative z-10 flex min-h-0 flex-col items-center justify-center pb-20 pt-20 text-center text-white">
-      <m.h1 id="home-hero-heading" initial={reducedMotion ? false : { opacity: 0, y: 18 }} animate={reducedMotion ? { opacity: 1, y: 0 } : { opacity: 1, y: 0, backgroundPosition: ['0% 50%', '100% 50%', '0% 50%'] }} transition={{ opacity: { duration: 0.4 }, y: { duration: 0.48 }, backgroundPosition: { duration: 12, repeat: Infinity, ease: 'easeInOut' } }} className="max-w-full bg-gradient-to-r from-white via-signal-500 to-teal-300 bg-[length:200%_100%] bg-clip-text font-display text-[clamp(3.5rem,13vw,12rem)] font-semibold leading-[0.88] tracking-[-0.07em] text-transparent">
+      <m.h1 id="home-hero-heading" initial={reducedMotion ? false : { opacity: 0, y: 18 }} animate={reducedMotion ? { opacity: 1, y: 0 } : { opacity: 1, y: 0, backgroundPosition: ['0% 50%', '100% 50%', '0% 50%'] }} transition={{ opacity: { duration: 0.4 }, y: { duration: 0.48 }, backgroundPosition: { duration: 12, repeat: Infinity, ease: 'easeInOut' } }} className="max-w-full bg-gradient-to-r from-white via-signal-500 to-teal-300 bg-[length:200%_100%] bg-clip-text px-2 pb-2 font-display text-[clamp(2.65rem,11vw,12rem)] font-semibold leading-[1.06] tracking-[-0.045em] text-transparent sm:leading-[0.98] sm:tracking-[-0.06em]">
         {t('homeHeroTitle')}
       </m.h1>
-      <m.p initial={reducedMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.42, delay: 0.08 }} className="mt-4 font-display text-xl italic text-signal-500 sm:mt-5 sm:text-3xl lg:text-4xl">{t('tagline')}</m.p>
+      <m.p initial={reducedMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} onAnimationComplete={onContentReady} transition={{ duration: 0.42, delay: 0.08 }} className="mt-4 font-display text-xl italic text-signal-500 sm:mt-5 sm:text-3xl lg:text-4xl">{t('tagline')}</m.p>
       <m.p initial={reducedMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.42, delay: 0.12 }} className="mt-5 w-full max-w-2xl px-2 text-sm leading-6 text-white sm:text-base sm:leading-7">
         {t('homeHeroDescriptionStart')}<span>{t('claim_heroLicensedPickups')}</span>{t('homeHeroDescriptionMiddle')}<span>{t('claim_heroCertifiedSupplies')}</span>{t('homeHeroDescriptionEnd')}
       </m.p>

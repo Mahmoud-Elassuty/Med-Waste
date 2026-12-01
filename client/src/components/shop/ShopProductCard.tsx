@@ -44,19 +44,19 @@ export function ShopProductCard({ product, quantity, onAdd, onSetQuantity }: {
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-white-50">
         <ProductImage product={product} decorative />
-        <span className="absolute left-3 top-3 inline-flex min-h-8 items-center gap-2 rounded-full border border-mist-100 bg-white/95 px-3 py-1 text-xs font-semibold text-ink-900 shadow-sm">
+        <span className="absolute left-2 top-2 hidden min-h-8 items-center gap-2 rounded-full border border-mist-100 bg-white/95 px-3 py-1 text-xs font-semibold text-ink-900 shadow-sm sm:inline-flex">
           <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${stream ? wasteMeta[stream].dot : 'bg-teal-700'}`} />
           <span>{streamLabel(product)}</span>
         </span>
       </div>
-      <span className="block space-y-2 p-4 pb-0">
-        <span className="block font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-slate-500">{product.sku}</span>
-        <span role="heading" aria-level={2} className="block font-display text-xl font-semibold leading-tight text-ink-900 group-hover:text-teal-700">{product.name}</span>
-        <span className="block min-h-10 text-sm leading-5 text-slate-500">{product.description}</span>
+      <span className="block space-y-1.5 p-2.5 pb-0 sm:space-y-2 sm:p-4 sm:pb-0">
+        <span className="hidden font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-slate-500 sm:block">{product.sku}</span>
+        <span role="heading" aria-level={2} className="block min-h-9 font-display text-sm font-semibold leading-tight text-ink-900 group-hover:text-teal-700 sm:min-h-0 sm:text-xl">{product.name}</span>
+        <span className="hidden min-h-10 text-sm leading-5 text-slate-500 sm:block">{product.description}</span>
       </span>
     </Link>
-    <div className="mt-auto flex items-center justify-between gap-3 p-4 pt-3">
-      <span className="font-mono text-sm font-semibold tabular-nums text-ink-900">{formatShopMoney(product.price)}</span>
+    <div className="mt-auto flex flex-col gap-2 p-2.5 pt-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:p-4 sm:pt-3">
+      <span className="break-all font-mono text-[11px] font-semibold tabular-nums text-ink-900 sm:text-sm">{formatShopMoney(product.price)}</span>
       <CartQuantityControl product={product} quantity={quantity} onAdd={onAdd} onSetQuantity={onSetQuantity} compact />
     </div>
   </article>;

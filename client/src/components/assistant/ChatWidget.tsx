@@ -34,6 +34,7 @@ export function ChatWidget({ storageKey }: { storageKey: string }) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const pendingRef = useRef<AbortController | null>(null);
+  const [mobileViewport, setMobileViewport] = useState<{ top: number; height: number; keyboardOpen: boolean } | null>(null);
 
   useEffect(() => {
     try {
@@ -44,7 +45,7 @@ export function ChatWidget({ storageKey }: { storageKey: string }) {
 
   useEffect(() => {
     if (!open) return;
-    inputRef.current?.focus();
+    if (window.matchMedia('(min-width: 640px)').matches) inputRef.current?.focus();
     let active = true;
     void api<{ available: boolean }>('/chat/status')
       .then((result) => { if (active) setAvailable(result.available); })
@@ -54,6 +55,22 @@ export function ChatWidget({ storageKey }: { storageKey: string }) {
     };
     window.addEventListener('keydown', onEscape);
     return () => { active = false; window.removeEventListener('keydown', onEscape); };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || !window.visualViewport) return;
+    const viewport = window.visualViewport;
+    const initialHeight = window.innerHeight;
+    const update = () => {
+      if (window.matchMedia('(min-width: 640px)').matches) { setMobileViewport(null); return; }
+      setMobileViewport({ top: viewport.offsetTop, height: viewport.height, keyboardOpen: viewport.height < initialHeight - 120 });
+      window.requestAnimationFrame(() => scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight }));
+    };
+    update();
+    viewport.addEventListener('resize', update);
+    viewport.addEventListener('scroll', update);
+    window.addEventListener('resize', update);
+    return () => { viewport.removeEventListener('resize', update); viewport.removeEventListener('scroll', update); window.removeEventListener('resize', update); };
   }, [open]);
 
   useEffect(() => {
@@ -106,10 +123,10 @@ export function ChatWidget({ storageKey }: { storageKey: string }) {
   };
 
   return <>
-    <button ref={launcherRef} type="button" onClick={() => setOpen(true)} tabIndex={open ? -1 : 0} aria-label="Open MedWaste support chat" aria-expanded={open} className={`fixed bottom-5 end-5 z-[90] grid h-14 w-14 place-items-center rounded-full border border-white/20 bg-ink-900 text-signal-500 shadow-[0_14px_38px_rgba(10,31,38,0.3)] transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-[0_18px_42px_rgba(10,31,38,0.4)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 focus-visible:ring-offset-2 motion-reduce:transform-none sm:bottom-6 sm:end-6 ${open ? 'pointer-events-none opacity-0' : ''}`}>
+    <button ref={launcherRef} type="button" onClick={() => setOpen(true)} tabIndex={open ? -1 : 0} aria-label="Open MedWaste support chat" aria-expanded={open} className={`support-chat-widget fixed bottom-5 end-5 z-[90] grid h-14 w-14 place-items-center rounded-full border border-white/20 bg-ink-900 text-signal-500 shadow-[0_14px_38px_rgba(10,31,38,0.3)] transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-[0_18px_42px_rgba(10,31,38,0.4)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 focus-visible:ring-offset-2 motion-reduce:transform-none sm:bottom-6 sm:end-6 ${open ? 'pointer-events-none opacity-0' : ''}`}>
       <FontAwesomeIcon icon={faComments} aria-hidden="true" className="text-xl" />
     </button>
-    {open && <section role="dialog" aria-label="MedWaste customer support chat" aria-modal="false" className="fixed inset-0 z-[90] flex flex-col overflow-hidden bg-white shadow-[0_24px_70px_rgba(10,31,38,0.25)] sm:inset-auto sm:bottom-6 sm:end-6 sm:h-[min(620px,calc(100dvh-3rem))] sm:w-[min(420px,calc(100vw-3rem))] sm:rounded-3xl sm:border sm:border-mist-100">
+    {open && <section role="dialog" aria-label="MedWaste customer support chat" aria-modal="false" style={mobileViewport ? { top: mobileViewport.top, height: mobileViewport.height, bottom: 'auto' } : undefined} className="support-chat-widget fixed inset-0 z-[90] flex flex-col overflow-hidden bg-white shadow-[0_24px_70px_rgba(10,31,38,0.25)] sm:inset-auto sm:bottom-6 sm:end-6 sm:h-[min(620px,calc(100dvh-3rem))] sm:w-[min(420px,calc(100vw-3rem))] sm:rounded-3xl sm:border sm:border-mist-100">
       <header className="flex items-center gap-3 bg-ink-900 px-4 py-4 text-white">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-signal-500 text-ink-900"><FontAwesomeIcon icon={faComments} aria-hidden="true" /></span>
         <div className="min-w-0 flex-1"><h2 className="font-display text-lg font-semibold">MedWaste support</h2><p className="text-xs text-white/70">Ask about pickups, plans and supplies</p></div>
@@ -125,12 +142,12 @@ export function ChatWidget({ storageKey }: { storageKey: string }) {
         {busy && <div role="status" aria-label="Assistant is typing" className="flex w-fit gap-1 self-start rounded-2xl border border-mist-100 bg-white px-4 py-3 shadow-sm"><span className="h-2 w-2 animate-bounce rounded-full bg-teal-700" /><span className="h-2 w-2 animate-bounce rounded-full bg-teal-700 [animation-delay:150ms]" /><span className="h-2 w-2 animate-bounce rounded-full bg-teal-700 [animation-delay:300ms]" /></div>}
         {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       </div>
-      <div className="border-t border-mist-100 bg-white p-4">
+      <div className={`shrink-0 border-t border-mist-100 bg-white ${mobileViewport?.keyboardOpen ? 'p-2' : 'p-4'}`}>
         <form onSubmit={submit} className="support-chat-composer flex items-end gap-2 rounded-2xl border border-teal-700/25 bg-white p-2 shadow-sm focus-within:border-teal-700 focus-within:ring-2 focus-within:ring-teal-700/10">
           <textarea ref={inputRef} dir="auto" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={onInputKeyDown} maxLength={1000} rows={2} disabled={available !== true || busy} aria-label="Your message" placeholder="Ask MedWaste a question…" className="max-h-28 min-h-11 flex-1 resize-none bg-transparent px-2 py-2 text-sm text-ink-900 outline-none placeholder:text-slate-500 disabled:cursor-not-allowed" />
           <button type="submit" disabled={!draft.trim() || available !== true || busy} aria-label="Send message" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-signal-500 text-ink-900 transition-colors hover:bg-signal-500/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 disabled:cursor-not-allowed disabled:opacity-50"><FontAwesomeIcon icon={faArrowUp} aria-hidden="true" /></button>
         </form>
-        <p className="mt-2 text-center text-[11px] leading-4 text-slate-500">For general guidance only. Don’t share patient details. <Link to="/contact" onClick={() => setOpen(false)} className="font-semibold text-teal-700 underline">Contact Us</Link></p>
+        {!mobileViewport?.keyboardOpen && <p className="mt-2 text-center text-[11px] leading-4 text-slate-500">For general guidance only. Don’t share patient details. <Link to="/contact" onClick={() => setOpen(false)} className="font-semibold text-teal-700 underline">Contact Us</Link></p>}
       </div>
     </section>}
   </>;

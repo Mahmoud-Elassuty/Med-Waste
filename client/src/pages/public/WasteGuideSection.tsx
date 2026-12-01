@@ -13,6 +13,7 @@ import { Container } from '../../components/ui/Container';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Eyebrow } from '../../components/ui/Eyebrow';
 import { Skeleton } from '../../components/ui/Skeleton';
+import { Reveal } from '../../lib/motion/primitives';
 
 const CARD_COUNT = 6;
 const HEADER_CLASSES: Record<WasteType, string> = {
@@ -62,7 +63,12 @@ export function cardMotion(distance: number): CardMotion {
 /** Maps scroll progress to the continuous card position, preserving readable holds at both ends. */
 export function progressToCardPosition(progress: number, cardCount: number): number {
   if (cardCount <= 1) return 0;
-  return clamp((progress - 0.04) / 0.88, 0, 1) * (cardCount - 1);
+  const rawPosition = clamp((progress - 0.04) / 0.88, 0, 1) * (cardCount - 1);
+  const card = Math.floor(rawPosition);
+  const fraction = rawPosition - card;
+  // A short hold at each card gives its content time to be read while scrolling.
+  const transition = clamp((fraction - 0.12) / 0.76, 0, 1);
+  return Math.min(card + transition * transition * (3 - 2 * transition), cardCount - 1);
 }
 
 /** Calculates the document scroll target for one card using useScroll's start/start, end/end range. */
@@ -106,13 +112,13 @@ export default function WasteGuideSection() {
 function PinnedWasteGuide({ wasteTypes, isLoading }: { wasteTypes: WasteTypeDTO[]; isLoading: boolean }) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: wrapperRef, offset: ['start start', 'end end'] });
-  const smoothProgress = useSpring(scrollYProgress, { stiffness: 120, damping: 28, mass: 0.4 });
+  const smoothProgress = useSpring(scrollYProgress, { stiffness: 105, damping: 30, mass: 0.45 });
   const cardCount = wasteTypes.length || CARD_COUNT;
   const position = useTransform(smoothProgress, (progress) => progressToCardPosition(progress, cardCount));
   const inView = useInView(wrapperRef, { amount: 0.01 });
 
   return <section id="waste-guide" aria-labelledby="home-waste-guide-heading" className="bg-white">
-    <div ref={wrapperRef} className="relative" style={{ height: `calc(100svh + ${(cardCount - 1) * 55}vh)` }}>
+    <div ref={wrapperRef} className="relative" style={{ height: `calc(100svh + ${(cardCount - 1) * 44}vh)` }}>
       <div className="sticky top-24 flex h-[calc(100svh-7rem)] items-center">
         <Container>
           <div className="grid items-center gap-8 md:grid-cols-[minmax(14rem,0.82fr)_minmax(0,1.18fr)] lg:gap-12 xl:gap-16">
@@ -154,15 +160,15 @@ function matchesPinnedMode(): boolean {
 }
 
 function WasteGuideIntro() {
-  return <div className="max-w-xl">
-    <div aria-hidden="true" className="public-icon-tile grid h-12 w-12 place-items-center rounded-2xl bg-waste-infectious text-white shadow-sm">
-      <FontAwesomeIcon icon={faFlask} className="text-xl" />
+  return <Reveal className="max-w-xl">
+    <div aria-hidden="true" className="public-icon-tile grid h-12 w-12 place-items-center rounded-2xl bg-waste-infectious text-white shadow-sm md:h-16 md:w-16">
+      <FontAwesomeIcon icon={faFlask} className="text-xl md:text-2xl" />
     </div>
     <Eyebrow className="mt-4">{t('homeWasteGuideEyebrow')}</Eyebrow>
     <h2 id="home-waste-guide-heading" className="mt-2 max-w-lg font-display text-[clamp(1.85rem,2.8vw,2.6rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-ink-900">{t('homeWasteGuideTitle')}</h2>
     <p className="mt-3 max-w-lg text-sm leading-6 text-slate-500 sm:text-base sm:leading-7">{t('homeWasteGuideDescription')}</p>
     <Button to="/waste-guide" variant="secondary" trailingIcon={faArrowRight} className="mt-4">{t('homeWasteGuideExplore')}</Button>
-  </div>;
+  </Reveal>;
 }
 
 interface WasteGuideCardStackProps {
@@ -262,6 +268,8 @@ function AnimatedWasteCard({ wasteType, index, total, position, isFront, inView,
   activeIndex: number;
 }) {
   const y = useTransform(position, (value) => cardMotion(index - value).translateY);
+  const x = useTransform(position, (value) => value > index ? -24 * Math.min(value - index, 1) : 0);
+  const rotate = useTransform(position, (value) => value > index ? -1.6 * Math.min(value - index, 1) : 0);
   const scale = useTransform(position, (value) => cardMotion(index - value).scale);
   const opacity = useTransform(position, (value) => cardMotion(index - value).opacity);
 
@@ -274,7 +282,7 @@ function AnimatedWasteCard({ wasteType, index, total, position, isFront, inView,
     data-testid="waste-guide-card"
     data-card-index={index}
     className={`absolute inset-x-0 top-0 flex h-full flex-col overflow-hidden rounded-2xl border border-mist-100 bg-white shadow-[0_10px_28px_rgba(10,31,38,0.08)] ${inView ? 'will-change-transform' : ''}`}
-    style={{ y, scale, opacity, zIndex: isFront ? total + 1 : total - Math.abs(index - activeIndex), transformOrigin: 'center top' }}
+    style={{ x, y, rotate, scale, opacity, zIndex: isFront ? total + 1 : total - Math.abs(index - activeIndex), transformOrigin: 'center top' }}
   >
     <WasteGuideCardBody wasteType={wasteType} index={index} total={total} />
   </m.div>;
@@ -285,7 +293,7 @@ function WasteGuideList({ wasteTypes, reveal }: { wasteTypes: WasteTypeDTO[]; re
     {wasteTypes.map((wasteType, index) => {
       const card = <WasteGuideCardBody wasteType={wasteType} index={index} total={wasteTypes.length} />;
       return reveal
-        ? <m.article key={wasteType.key} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.38, delay: index * 0.055, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden rounded-2xl border border-mist-100 bg-white shadow-sm">{card}</m.article>
+        ? <m.article key={wasteType.key} initial={{ opacity: 0, x: 24 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.38, delay: index * 0.055, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden rounded-2xl border border-mist-100 bg-white shadow-sm">{card}</m.article>
         : <article key={wasteType.key} className="overflow-hidden rounded-2xl border border-mist-100 bg-white shadow-sm">{card}</article>;
     })}
   </div>;

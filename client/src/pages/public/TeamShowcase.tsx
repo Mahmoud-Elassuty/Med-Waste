@@ -35,11 +35,11 @@ export function TeamShowcase() {
   };
 
   return <section aria-labelledby="about-team-title" className="bg-white text-ink-900">
-    <Container className="py-12 text-center sm:py-16">
+    <Container className="py-6 text-center sm:py-16">
       <p className="font-mono text-[11px] font-bold uppercase tracking-[0.24em] text-teal-700">{t('aboutTeamEyebrow')}</p>
       <h2 id="about-team-title" className="mt-3 font-display text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">{t('aboutTeamHeading')}</h2>
-      <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-500">{t('claim_aboutTeamIntro')}</p>
-      <span aria-hidden="true" className="mx-auto mt-5 block h-0.5 w-16 bg-signal-500" />
+      <p className="mx-auto mt-3 hidden max-w-lg text-sm leading-6 text-slate-500 sm:block">{t('claim_aboutTeamIntro')}</p>
+      <span aria-hidden="true" className="mx-auto mt-3 block h-0.5 w-16 bg-signal-500 sm:mt-5" />
     </Container>
 
     <div className="relative isolate overflow-hidden bg-ink-900 text-white">
@@ -47,7 +47,7 @@ export function TeamShowcase() {
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-teal-700 via-signal-500 to-teal-700" />
       <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-8 hidden -translate-x-1/2 whitespace-nowrap font-display text-[clamp(7rem,17vw,18rem)] font-black uppercase leading-none tracking-[-0.095em] text-white/[0.055] lg:block">Our team</span>
 
-      <Container className="relative max-w-[1500px] pb-8 pt-10 sm:pt-14 lg:min-h-[760px] lg:pb-0 lg:pt-0">
+      <Container className="relative max-w-[1500px] pb-4 pt-5 sm:pb-8 sm:pt-14 lg:min-h-[760px] lg:pb-0 lg:pt-0">
         <AnimatePresence mode="wait" initial={false}>
           <m.article
             key={active.id}
@@ -57,25 +57,25 @@ export function TeamShowcase() {
             animate={{ opacity: 1, x: 0 }}
             exit={reducedMotion ? undefined : { opacity: 0, x: direction * -22 }}
             transition={{ duration: reducedMotion ? 0 : 0.44, ease: [0.22, 1, 0.36, 1] }}
-            className="relative grid gap-7 pb-8 lg:min-h-[760px] lg:block"
+            className="relative grid gap-4 pb-4 sm:gap-7 sm:pb-8 lg:min-h-[760px] lg:block"
           >
             <div className="relative z-10 order-2 max-w-xl lg:absolute lg:bottom-36 lg:left-0 lg:w-[28%] lg:max-w-[350px]">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-teal-300">MedWaste team</p>
-              {(active.isLead || active.isProjectManager) && <div className="mt-4 flex flex-wrap items-center gap-2">
+              {(active.isLead || active.isProjectManager) && <div className="mt-2 flex flex-wrap items-center gap-2 sm:mt-4">
                 {active.isLead && <span className="inline-flex items-center gap-2 rounded-full border border-signal-500/50 bg-signal-500/10 px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.13em] text-signal-500"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-signal-500" />{t('aboutTeamLeader')}</span>}
                 {active.isProjectManager && <span className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-signal-500 to-amber-300 px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-ink-900 shadow-[0_5px_20px_rgba(246,198,37,0.22)]"><FontAwesomeIcon aria-hidden="true" icon={faDiagramProject} />Project Manager</span>}
               </div>}
-              <h3 className="mt-4 font-display text-[clamp(2.5rem,4.2vw,4.8rem)] font-semibold leading-[0.95] tracking-[-0.055em]">{active.name}</h3>
-              <p className="mt-3 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-teal-300 sm:text-[11px]">{active.title}</p>
-              <span aria-hidden="true" className="mt-5 block h-0.5 w-16 bg-signal-500" />
-              <p className="mt-5 text-sm leading-6 text-white/75">{active.bio}</p>
+              <h3 className="mt-2 font-display text-[clamp(2rem,4.2vw,4.8rem)] font-semibold leading-[0.95] tracking-[-0.055em] sm:mt-4">{active.name}</h3>
+              <p className="mt-2 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-teal-300 sm:mt-3 sm:text-[11px]">{active.title}</p>
+              <span aria-hidden="true" className="mt-5 hidden h-0.5 w-16 bg-signal-500 sm:block" />
+              <p className="mt-5 hidden text-sm leading-6 text-white/75 sm:block">{active.bio}</p>
             </div>
 
             <button type="button" onClick={() => showMember(activeIndex - 1, -1)} aria-label={`Previous: ${previous.name}`} className="group absolute bottom-[15%] left-[25%] hidden w-[11%] overflow-hidden rounded-2xl border border-white/15 bg-white/5 shadow-lg transition-[opacity,transform] duration-300 hover:-translate-y-2 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 motion-reduce:transform-none xl:block">
               <img src={previous.portrait} alt="" loading="lazy" decoding="async" className="aspect-[3/4] w-full object-cover opacity-55 transition-opacity group-hover:opacity-100" />
             </button>
 
-            <div className="relative z-10 order-1 mx-auto w-full max-w-[430px] lg:absolute lg:left-1/2 lg:top-1/2 lg:w-[32%] lg:max-w-none lg:-translate-x-1/2 lg:-translate-y-1/2">
+            <div className="relative z-10 order-1 mx-auto w-full max-w-[min(54vw,240px)] sm:max-w-[430px] lg:absolute lg:left-1/2 lg:top-1/2 lg:w-[32%] lg:max-w-none lg:-translate-x-1/2 lg:-translate-y-1/2">
               <div aria-hidden="true" className="absolute -inset-2 rounded-[2rem] border border-teal-300/20" />
               <div className="relative overflow-hidden rounded-[1.5rem] border border-white/15 bg-teal-700/20 shadow-[0_32px_80px_-30px_rgba(0,0,0,0.75)]">
                 <img src={active.portrait} alt={active.name} loading="lazy" decoding="async" className="aspect-[3/4] w-full object-cover object-center" />
@@ -90,7 +90,7 @@ export function TeamShowcase() {
           </m.article>
         </AnimatePresence>
 
-        <div className="relative z-20 flex flex-wrap items-center justify-between gap-5 border-t border-white/15 pt-6 lg:absolute lg:bottom-10 lg:left-5 lg:right-5 lg:border-0 lg:pt-0 xl:left-6 xl:right-6">
+        <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-3 sm:gap-5 sm:pt-6 lg:absolute lg:bottom-10 lg:left-5 lg:right-5 lg:border-0 lg:pt-0 xl:left-6 xl:right-6">
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => showMember(activeIndex - 1, -1)} aria-label="Previous team member" className="grid h-12 w-12 place-items-center rounded-full border border-white/25 text-white transition-colors hover:border-signal-500 hover:bg-signal-500 hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500"><FontAwesomeIcon aria-hidden="true" icon={faArrowLeft} /></button>
             <button type="button" onClick={() => showMember(activeIndex + 1, 1)} aria-label="Next team member" className="grid h-12 w-12 place-items-center rounded-full border border-white/25 text-white transition-colors hover:border-signal-500 hover:bg-signal-500 hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500"><FontAwesomeIcon aria-hidden="true" icon={faArrowRight} /></button>

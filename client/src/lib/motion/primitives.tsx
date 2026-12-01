@@ -22,10 +22,12 @@ export function RevealGroup({ children, className, mount = false, stagger = moti
 }
 
 /** A child of RevealGroup; its element stays in the accessibility tree. */
-export function RevealItem({ children, className }: BaseProps) {
+export function RevealItem({ children, className, direction = 'up' }: BaseProps & { direction?: Direction }) {
   const reduced = useReducedMotion();
   if (import.meta.env.MODE === 'test' || reduced) return <div className={className}>{children}</div>;
-  return <m.div className={className} variants={{ hidden: { opacity: 0, y: revealDistance() }, shown: { opacity: 1, y: 0, transition: { duration: motionDuration, ease: motionEase } } }}>{children}</m.div>;
+  const distance = revealDistance();
+  const offset = direction === 'left' ? { x: -distance } : direction === 'right' ? { x: distance } : { y: distance };
+  return <m.div className={className} variants={{ hidden: { opacity: 0, ...offset }, shown: { opacity: 1, x: 0, y: 0, transition: { duration: motionDuration, ease: motionEase } } }}>{children}</m.div>;
 }
 
 /** Small lift for interactive cards on devices that support hover. */

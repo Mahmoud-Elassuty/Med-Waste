@@ -83,8 +83,8 @@ export function DashboardShell({ role }: { role: UserRole }) {
 
   return <div className={`min-h-screen overflow-x-clip bg-white-50 transition-[grid-template-columns] duration-[520ms] ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none md:grid ${collapsed ? 'md:grid-cols-[72px_minmax(0,1fr)]' : 'md:grid-cols-[264px_minmax(0,1fr)]'}`}>
     <aside aria-label={t('dashboardSidebar')} className="sticky top-0 hidden h-screen min-h-screen w-full min-w-0 flex-col border-r border-mist-100 bg-white md:flex">
-      <div className={`flex items-center border-b border-mist-100 ${collapsed ? 'min-h-24 flex-col justify-center gap-1 px-1' : 'min-h-16 justify-between gap-2 px-4'}`}>
-        <Link to="/" aria-label={t('logoHome')} title={collapsed ? t('appName') : undefined} className="flex min-w-0 items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">
+      <div className={`flex items-center overflow-hidden border-b border-mist-100 ${collapsed ? 'min-h-24 flex-col justify-center gap-1 px-1' : 'min-h-16 justify-between gap-2 px-4'}`}>
+        <Link to="/" aria-label={t('logoHome')} title={collapsed ? t('appName') : undefined} className="flex min-w-0 shrink-0 items-center justify-center overflow-hidden whitespace-nowrap rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">
           {collapsed ? <LogoMark className="h-8 w-8 shrink-0 text-ink-900" /> : <Logo size="sm" />}
         </Link>
         <button type="button" aria-label={t(collapsed ? 'dashboardExpandSidebar' : 'dashboardCollapseSidebar')} aria-expanded={!collapsed} title={t(collapsed ? 'dashboardExpandSidebar' : 'dashboardCollapseSidebar')} onClick={() => setCollapsed((value) => !value)} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-teal-700 hover:bg-mist-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">

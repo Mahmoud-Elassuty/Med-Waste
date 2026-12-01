@@ -18,6 +18,7 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { LogoMark } from '../../components/brand/LogoMark';
 import { HoverLift, PressScale, Reveal, RevealGroup, RevealItem } from '../../lib/motion/primitives';
 import { PackagePlanCard } from '../../components/packages/PackagePlanCard';
+import { CompactPlanCard } from '../../components/packages/CompactPlanCard';
 
 const categoryLabels: Record<ProductCategory, TranslationKey> = {
   containers: 'shopCategoryContainers',
@@ -50,15 +51,15 @@ export function PackagesSection() {
   const { data, isLoading, isError, refetch } = usePackages();
   const sortedPackages = [...(data ?? [])].sort((first, second) => first.sortOrder - second.sortOrder);
 
-  return <section id="packages" aria-labelledby="home-packages-heading" className="scroll-mt-20 bg-white py-16 sm:py-20 lg:py-28">
+  return <section id="packages" aria-labelledby="home-packages-heading" className="scroll-mt-20 bg-white py-8 sm:py-20 lg:py-28">
     <Container>
-      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:gap-12 xl:gap-16">
+      <div className="grid items-center gap-5 sm:gap-10 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:gap-12 xl:gap-16">
         <Reveal className="max-w-xl">
-          <FeatureTile icon={faTruck} tone="teal" />
+          <div className="hidden sm:block"><FeatureTile icon={faTruck} tone="teal" /></div>
           <Eyebrow className="mt-5">{t('homePackagesEyebrow')}</Eyebrow>
-          <h2 id="home-packages-heading" className="mt-3 max-w-lg font-display text-[clamp(2.4rem,4vw,3.5rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-ink-900">{t('homePackagesTitle')}</h2>
-          <p className="mt-5 max-w-lg text-sm leading-6 text-slate-500 sm:text-base sm:leading-7">{t('homePackagesDescription')}</p>
-          <Button to="/packages" variant="secondary" trailingIcon={faArrowRight} className="mt-7">{t('homePackagesViewAll')}</Button>
+          <h2 id="home-packages-heading" className="mt-2 max-w-lg font-display text-[clamp(1.9rem,4vw,3.5rem)] font-semibold leading-[1.04] tracking-[-0.04em] text-ink-900 sm:mt-3 sm:leading-[0.98]">{t('homePackagesTitle')}</h2>
+          <p className="mt-3 hidden max-w-lg text-sm leading-6 text-slate-500 sm:mt-5 sm:block sm:text-base sm:leading-7">{t('homePackagesDescription')}</p>
+          <Button to="/packages" variant="secondary" trailingIcon={faArrowRight} className="mt-4 sm:mt-7">{t('homePackagesViewAll')}</Button>
         </Reveal>
 
         <div className="min-w-0">
@@ -66,10 +67,10 @@ export function PackagesSection() {
           {isError && <RetryPanel message={t('homePackagesError')} onRetry={() => { void refetch(); }} />}
           {!isLoading && !isError && sortedPackages.length === 0 && <EmptyState icon={faBoxOpen} title={t('homePackagesEmptyTitle')} description={t('homePackagesEmptyDescription')} />}
           {!isLoading && !isError && sortedPackages.length > 0 && <>
-            <RevealGroup className="grid items-center gap-4 min-[560px]:grid-cols-3">
-              {sortedPackages.map((plan) => <RevealItem key={plan.code}><HoverLift><PackagePlanCard plan={plan} variant="home" /></HoverLift></RevealItem>)}
+            <RevealGroup className="grid grid-cols-3 items-stretch gap-2 sm:gap-4">
+              {sortedPackages.map((plan) => <RevealItem key={plan.code} direction="right" className="min-w-0"><div className="h-full sm:hidden"><CompactPlanCard plan={plan} /></div><div className="hidden sm:block"><HoverLift><PackagePlanCard plan={plan} variant="home" /></HoverLift></div></RevealItem>)}
             </RevealGroup>
-            <div className="mt-6 text-center min-[560px]:text-right">
+            <div className="mt-4 text-center sm:mt-6 sm:text-right">
               <Link to="/contact?topic=custom" className="inline-flex items-center gap-2 rounded px-2 py-2 text-xs font-semibold text-teal-700 transition-colors hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">{t('homePackagesCustomPlan')}<FontAwesomeIcon aria-hidden="true" icon={faArrowRight} /></Link>
             </div>
           </>}
@@ -80,8 +81,8 @@ export function PackagesSection() {
 }
 
 function PackageSkeletons() {
-  return <div role="status" aria-label={t('homePackagesLoading')} aria-busy="true" className="grid gap-4 min-[560px]:grid-cols-3">
-    {Array.from({ length: 3 }, (_, index) => <div key={index} className="grid min-h-[20rem] content-start gap-5 rounded-3xl border border-mist-100 bg-white p-5 shadow-sm">
+  return <div role="status" aria-label={t('homePackagesLoading')} aria-busy="true" className="grid grid-cols-3 gap-2 sm:gap-4">
+    {Array.from({ length: 3 }, (_, index) => <div key={index} className="grid min-h-44 content-start gap-2 rounded-2xl border border-mist-100 bg-white p-2 shadow-sm sm:min-h-[20rem] sm:gap-5 sm:rounded-3xl sm:p-5">
       <Skeleton shape="text" className="w-2/3" /><Skeleton shape="text" className="h-12 w-full" />
       <div className="flex gap-2"><Skeleton shape="circle" className="h-4 w-4" /><Skeleton shape="circle" className="h-4 w-4" /><Skeleton shape="circle" className="h-4 w-4" /><Skeleton shape="circle" className="h-4 w-4" /></div>
       <Skeleton shape="text" className="w-3/4" /><Skeleton shape="text" className="mt-4 h-10 w-2/3" />
@@ -93,25 +94,25 @@ export function ShopSection() {
   const { data, isLoading, isError, refetch } = useFeaturedProducts();
   const featuredProducts = data ?? [];
 
-  return <section id="shop" aria-labelledby="home-shop-heading" className="scroll-mt-20 bg-white-50 py-16 sm:py-20 lg:py-28">
+  return <section id="shop" aria-labelledby="home-shop-heading" className="scroll-mt-20 bg-white-50 py-8 sm:py-20 lg:py-28">
     <Container>
-      <div className="grid items-center gap-6 sm:gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:gap-12 xl:gap-16">
-        <div className="order-2 hidden min-w-0 sm:block lg:order-1">
+      <div className="grid items-center gap-5 sm:gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:gap-12 xl:gap-16">
+        <div className="order-2 min-w-0 lg:order-1">
           {isLoading && <ProductSkeletons />}
           {isError && <RetryPanel message={t('homeShopError')} onRetry={() => { void refetch(); }} />}
           {!isLoading && !isError && featuredProducts.length === 0 && <EmptyState icon={faBoxOpen} title={t('homeShopEmptyTitle')} description={t('homeShopEmptyDescription')} />}
-          {!isLoading && !isError && featuredProducts.length > 0 && <div className="grid items-stretch gap-4 min-[560px]:grid-cols-3">
-            {featuredProducts.map((product) => <ProductCard key={product.sku} product={product} />)}
-          </div>}
+          {!isLoading && !isError && featuredProducts.length > 0 && <RevealGroup className="grid grid-cols-3 items-stretch gap-2 sm:gap-4">
+            {featuredProducts.slice(0, 3).map((product) => <RevealItem key={product.sku} direction="left" className="min-w-0"><ProductCard product={product} /></RevealItem>)}
+          </RevealGroup>}
         </div>
 
-        <div className="order-1 max-w-xl lg:order-2 lg:justify-self-end">
-          <FeatureTile icon={faBagShopping} tone="signal" />
+        <Reveal className="order-1 max-w-xl lg:order-2 lg:justify-self-end">
+          <div className="hidden sm:block"><FeatureTile icon={faBagShopping} tone="signal" /></div>
           <Eyebrow className="mt-5">{t('claim_homeShopCertifiedSupplies')}</Eyebrow>
-          <h2 id="home-shop-heading" className="mt-3 max-w-lg font-display text-[clamp(2.4rem,4vw,3.5rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-ink-900">{t('homeShopTitle')}</h2>
-          <p className="mt-5 max-w-lg text-sm leading-6 text-slate-500 sm:text-base sm:leading-7">{t('claim_homeShopMinistryCompliant')} {t('homeShopDescriptionMiddle')} {t('claim_homeShop48HourDelivery')}</p>
-          <Button to="/shop" variant="secondary" trailingIcon={faArrowRight} className="mt-7">{t('homeShopViewAll')}</Button>
-        </div>
+          <h2 id="home-shop-heading" className="mt-2 max-w-lg font-display text-[clamp(1.9rem,4vw,3.5rem)] font-semibold leading-[1.04] tracking-[-0.04em] text-ink-900 sm:mt-3 sm:leading-[0.98]">{t('homeShopTitle')}</h2>
+          <p className="mt-5 hidden max-w-lg text-sm leading-6 text-slate-500 sm:block sm:text-base sm:leading-7">{t('claim_homeShopMinistryCompliant')} {t('homeShopDescriptionMiddle')} {t('claim_homeShop48HourDelivery')}</p>
+          <Button to="/shop" variant="secondary" trailingIcon={faArrowRight} className="mt-4 sm:mt-7">{t('homeShopViewAll')}</Button>
+        </Reveal>
       </div>
     </Container>
   </section>;
@@ -142,14 +143,15 @@ function ProductCard({ product }: { product: ProductPublicDTO }) {
     <Link to={`/shop/${product.slug}`} aria-label={`${t('shopViewProduct')}: ${product.name}`} className="block overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-signal-500">
       <div className="transition-transform duration-300 group-hover:scale-[1.035] motion-reduce:transition-none"><ProductImage product={product} /></div>
     </Link>
-    <div className="flex flex-1 flex-col p-4 sm:p-5">
-      <div className="flex items-center gap-2">
+    <div className="flex flex-1 flex-col p-2 sm:p-5">
+      <div className="hidden items-center gap-2 sm:flex">
         <span data-testid="product-waste-dot" aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${firstWasteType ? wasteDotClasses[firstWasteType] : 'bg-slate-500'}`} />
         <p className="font-mono text-[8px] font-medium uppercase tracking-[0.16em] text-slate-500">{t(categoryLabels[product.category])}</p>
       </div>
-      <h3 className="mt-3 min-h-12 font-display text-base font-semibold leading-[1.2] text-ink-900 sm:text-lg"><Link to={`/shop/${product.slug}`} className="rounded transition-colors hover:text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">{product.name}</Link></h3>
-      <p className="mt-3 font-mono text-xs font-semibold text-ink-900">{formatMoney(product.price)}</p>
-      <div className="mt-auto pt-5">
+      <h3 className="mt-1 min-h-10 font-display text-[11px] font-semibold leading-tight text-ink-900 sm:mt-3 sm:min-h-12 sm:text-lg"><Link to={`/shop/${product.slug}`} className="rounded transition-colors hover:text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">{product.name}</Link></h3>
+      <p className="mt-1 break-all font-mono text-[9px] font-semibold text-ink-900 sm:mt-3 sm:text-xs">{formatMoney(product.price)}</p>
+      <div className="mt-auto pt-2 sm:pt-5">
+        <button type="button" disabled={product.stock === 0} onClick={addToCart} aria-label={`${t('homeShopAddToCart')}: ${product.name}`} className="grid h-8 w-full place-items-center rounded-lg bg-ink-900 text-white disabled:opacity-40 sm:hidden"><FontAwesomeIcon icon={added ? faCheck : faPlus} aria-hidden="true" /></button>
         <Button
           type="button"
           variant={added ? 'secondary' : 'primary'}
@@ -157,7 +159,7 @@ function ProductCard({ product }: { product: ProductPublicDTO }) {
           disabled={product.stock === 0}
           leadingIcon={product.stock === 0 ? undefined : added ? faCheck : faPlus}
           onClick={addToCart}
-          className="min-h-10 w-full px-3 text-xs"
+          className="hidden min-h-10 w-full px-3 text-xs sm:inline-flex"
         >{product.stock === 0 ? t('homeShopOutOfStock') : added ? t('homeShopAdded') : t('homeShopAddToCart')}</Button>
         <span className="sr-only" aria-live="polite" aria-atomic="true">{statusMessage}</span>
       </div>

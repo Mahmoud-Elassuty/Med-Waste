@@ -30,8 +30,8 @@ export function ShopFilters({ filters, categoryCounts, onCategoryChange, onStrea
 }) {
   return <section aria-label={t('shopCategoryFilterLabel')} className="border-b border-mist-100 bg-white">
     <div className="mx-auto grid max-w-[1200px] gap-2 px-4 py-2 sm:px-6">
-      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-        <div role="group" aria-label={t('shopCategoryFilterLabel')} className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="grid min-w-0 gap-1 sm:flex sm:items-center sm:gap-3">
+        <div role="group" aria-label={t('shopCategoryFilterLabel')} className="order-2 flex min-w-0 max-w-full items-center gap-1.5 overflow-x-auto py-1 sm:order-1 sm:flex-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {categories.map(({ id, label }) => <button
             key={id}
             type="button"
@@ -40,7 +40,7 @@ export function ShopFilters({ filters, categoryCounts, onCategoryChange, onStrea
             className={`min-h-8 shrink-0 rounded-full border px-2.5 text-[9px] font-medium uppercase tracking-[0.06em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 focus-visible:ring-offset-2 motion-reduce:transition-none sm:px-3 sm:text-[10px] ${filters.category === id ? 'border-ink-900 bg-ink-900 text-white' : 'border-mist-100 bg-white-50 text-slate-500 hover:border-teal-700 hover:text-ink-900'}`}
           >{t(label)} <span className="ml-1 tabular-nums">({categoryCounts[id]})</span></button>)}
         </div>
-        <div className="relative w-[136px] shrink-0 sm:w-[220px] lg:w-64">
+        <div className="relative order-1 w-full min-w-0 sm:order-2 sm:w-[220px] sm:shrink-0 lg:w-64">
           <label className="sr-only" htmlFor="shop-search">{t('shopSearchLabel')}</label>
           <FontAwesomeIcon icon={faMagnifyingGlass} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-500" />
           <input

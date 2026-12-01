@@ -15,6 +15,7 @@ import { usePackages } from '../../hooks';
 import { formatMonthTitle, buildMonthGrid, countMonthlyPickups, getPackagePickupWeekdays } from '../../lib/packagesCalendar';
 import { calculateEstimatedMonthlyCost } from '../../lib/pricing';
 import { PackagePlanCard } from '../../components/packages/PackagePlanCard';
+import { CompactPlanCard } from '../../components/packages/CompactPlanCard';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Container } from '../../components/ui/Container';
@@ -84,8 +85,8 @@ export function PackagesPage({ now: injectedNow }: { now?: Date }) {
             <section aria-label={t('packagesOptionsLabel')} className="relative pb-20 pt-6 sm:pt-8 lg:pb-24 lg:pt-10">
               <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-2/3 bg-gradient-to-b from-emerald-50/60 to-white" />
               <Container>
-                <RevealGroup className="grid items-stretch gap-5 lg:grid-cols-3 lg:gap-6">
-                  {sortedPlans.map((plan) => <RevealItem key={plan.code}><HoverLift><PackagePlanCard plan={plan} variant="details" /></HoverLift></RevealItem>)}
+                <RevealGroup className="grid grid-cols-3 items-stretch gap-2 sm:gap-5 lg:gap-6">
+                  {sortedPlans.map((plan) => <RevealItem key={plan.code} direction="right" className="min-w-0"><div className="h-full sm:hidden"><CompactPlanCard plan={plan} subscribe /></div><div className="hidden h-full sm:block"><HoverLift><PackagePlanCard plan={plan} variant="details" /></HoverLift></div></RevealItem>)}
                 </RevealGroup>
               </Container>
             </section>
@@ -257,7 +258,7 @@ function PackagesLoading() {
   return <section aria-label={t('packagesLoadingLabel')} className="py-12 sm:py-16">
     <div role="status" aria-label={t('packagesLoadingLabel')} aria-busy="true">
       <Container>
-        <div className="grid gap-5 lg:grid-cols-3">{Array.from({ length: 3 }, (_, index) => <Card key={index} aria-hidden="true" className="grid min-h-[504px] content-start gap-5 p-7 sm:min-h-[528px]">
+        <div className="grid grid-cols-3 gap-2 sm:gap-5 lg:gap-6">{Array.from({ length: 3 }, (_, index) => <Card key={index} aria-hidden="true" className="grid min-h-44 content-start gap-2 p-2.5 sm:min-h-[528px] sm:gap-5 sm:p-7">
           <Skeleton shape="text" className="w-1/3" /><Skeleton shape="text" className="h-9 w-2/3" /><Skeleton shape="text" className="h-14 w-3/4" />
           <div className="flex justify-between">{Array.from({ length: 7 }, (_, day) => <Skeleton key={day} shape="circle" className="h-4 w-4" />)}</div>
           <Skeleton shape="rect" className="h-28" /><Skeleton shape="rect" className="mt-4 h-11 rounded-full" />

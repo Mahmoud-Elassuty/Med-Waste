@@ -126,7 +126,7 @@ export function ShopPage() {
           description={t('shopNoMatchesDescription')}
           action={<Button type="button" variant="outline" onClick={clearFilters}>{t('shopClearFilters')}</Button>}
         />}
-        {!showLoading && !showError && !showEmptyCatalog && !showNoMatches && <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+        {!showLoading && !showError && !showEmptyCatalog && !showNoMatches && <div className="grid grid-cols-2 items-stretch gap-2 sm:gap-4 lg:grid-cols-3 lg:gap-6">
           {filteredProducts.map((product) => <ShopProductCard
             key={product.sku}
             product={product}
@@ -177,7 +177,7 @@ function useNavbarHeight(): number {
 }
 
 function ProductSkeletons() {
-  return <div role="status" aria-label={t('shopLoading')} aria-busy="true" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+  return <div role="status" aria-label={t('shopLoading')} aria-busy="true" className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3 lg:gap-6">
     {Array.from({ length: 6 }, (_, index) => <div key={index} className="overflow-hidden rounded-2xl border border-mist-100 bg-white p-4 shadow-sm">
       <Skeleton className="aspect-[4/3] w-full rounded-xl" />
       <Skeleton shape="text" className="mt-4 w-1/3" />

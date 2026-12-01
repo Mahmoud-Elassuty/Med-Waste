@@ -82,13 +82,18 @@ export function Navbar({ isAuthenticated, authLoading = false, role, cartCount, 
         </div>
       </Container>
     </header>
-    <Drawer open={menuOpen} onOpenChange={setMenuOpen} title={t('navMenu')} side="right">
-      <div className="flex h-[calc(100vh-7rem)] flex-col">
+    <Drawer open={menuOpen} onOpenChange={setMenuOpen} title={t('navMenu')} side="right" className="grid-rows-[auto_minmax(0,1fr)]">
+      <div className="flex min-h-0 flex-col overflow-y-auto">
         <nav aria-label={t('navMobile')} className="grid gap-2">{renderLinks(true)}</nav>
         {authLoading
           ? <div aria-hidden="true" className="mt-auto h-11 rounded-full bg-mist-100" />
           : isAuthenticated
-          ? <div className="mt-auto border-t border-mist-100 pt-4"><AccountMenu className="w-full" role={role} name={accountName} email={accountEmail} onSignOut={() => { setMenuOpen(false); onSignOut?.(); }} /></div>
+          ? <div className="mt-auto grid gap-1 border-t border-mist-100 pt-3">
+              <p className="truncate px-3 text-sm font-semibold text-ink-900">{accountName ?? t('navAccount')}</p>
+              {accountEmail && <p className="truncate px-3 text-[11px] text-slate-500">{accountEmail}</p>}
+              <Link to={role === 'admin' ? '/admin/settings' : '/app/settings'} onClick={() => setMenuOpen(false)} className="flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm text-ink-900 hover:bg-white-50"><FontAwesomeIcon icon={faGear} aria-hidden="true" />{t('navProfileSettings')}</Link>
+              <button type="button" onClick={() => { setMenuOpen(false); onSignOut?.(); }} className="flex min-h-10 items-center gap-2 rounded-xl px-3 text-left text-sm text-ink-900 hover:bg-white-50"><FontAwesomeIcon icon={faRightFromBracket} aria-hidden="true" />{t('navSignOut')}</button>
+            </div>
           : <div className="mt-auto grid gap-2 border-t border-mist-100 pt-4">
             <Link onClick={() => setMenuOpen(false)} to="/login" className="rounded-xl px-4 py-3 text-sm font-semibold text-ink-900">{t('navLogin')}</Link>
             <Button to="/register" onClick={() => setMenuOpen(false)}>{t('navGetStarted')}</Button>
