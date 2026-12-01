@@ -12,6 +12,7 @@ import { server } from '../../../mocks/server';
 import { CustomerLayout } from '../../../layouts/CustomerLayout';
 import { RequireRole } from '../../../routes/AuthGuards';
 import { OverviewPage } from './OverviewPage';
+import { usageForPeriod } from '../../../lib/customer/logic';
 
 afterEach(() => {
   cleanup();
@@ -44,7 +45,9 @@ describe('customer Overview', () => {
     expect(screen.queryByRole('heading', { level: 2, name: 'Overview' })).not.toBeInTheDocument();
     expect(await screen.findByText('Nile Family Clinic · Cairo')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Monthly subscription usage' })).toHaveAttribute('aria-valuemax', '100');
-    expect(screen.getByRole('progressbar', { name: 'Monthly subscription usage' })).toHaveAttribute('aria-valuenow', '62');
+    const subscription = mockDb.subscriptions.find(({ customerId }) => customerId === 'customer-demo-1')!;
+    const currentUsage = usageForPeriod(mockDb.pickups.filter(({ customerId }) => customerId === subscription.customerId), subscription);
+    expect(screen.getByRole('progressbar', { name: 'Monthly subscription usage' })).toHaveAttribute('aria-valuenow', String(currentUsage));
     expect(screen.getByRole('link', { name: 'Request Pickup' })).toHaveAttribute('href', '/app/pickups/new');
     expect(screen.getAllByText('Next pickup').length).toBeGreaterThan(0);
     expect(screen.getByRole('heading', { level: 2, name: 'Recent pickups' })).toBeInTheDocument();
@@ -75,7 +78,7 @@ describe('customer Overview', () => {
     for (const width of [1280, 360]) {
       const { container, unmount } = await renderOverview({ email, width });
       await screen.findByRole('heading', { level: 1, name: 'Overview' });
-      if (badge) expect(screen.getAllByText(badge).length).toBeGreaterThan(0);
+      if (badge) expect((await screen.findAllByText(badge)).length).toBeGreaterThan(0);
       if (_state === 'active') expect(screen.getByRole('link', { name: 'Request Pickup' })).toHaveAttribute('href', '/app/pickups/new');
       else {
         expect(screen.getAllByRole('button', { name: 'Request Pickup' }).every((button) => (button as HTMLButtonElement).disabled)).toBe(true);

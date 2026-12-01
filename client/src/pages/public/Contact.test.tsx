@@ -57,7 +57,7 @@ describe('Contact page', () => {
     const user = userEvent.setup();
     renderContact();
     await user.click(screen.getByRole('button', { name: 'Send message' }));
-    expect(screen.getByRole('alert', { name: 'Please review the following fields.' })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('alert', { name: 'Please review the following fields.' })).toHaveFocus());
     expect(screen.getAllByText('Enter a name between 2 and 80 characters.')).toHaveLength(2);
     expect(mockDb.inquiries).toHaveLength(6);
     expect((await axe(document.body)).violations).toEqual([]);

@@ -30,7 +30,7 @@ export function Footer({ compact = false }: { compact?: boolean }) {
       <Logo tone="onLight" size="xs" />
       <p className="text-[11px] text-slate-500">Egypt · <Link to="/contact" className="font-semibold text-teal-700 underline underline-offset-2">{t('navContact')}</Link></p>
       <p className="text-[11px] text-slate-500">{t('tagline')}</p>
-      <nav aria-label={t('footerSocial')} className="flex gap-2">{socialLinks.filter(({ href }) => href).map(({ icon, label, href }) => <a key={label} href={href} aria-label={t(label)} rel="noopener noreferrer" target="_blank" className="grid h-8 w-8 place-items-center rounded-full border border-mist-100 bg-white text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"><FontAwesomeIcon icon={icon} aria-hidden="true" /></a>)}</nav>
+      <div role="group" aria-label={t('footerSocial')} className="flex gap-2">{socialLinks.filter(({ href }) => href).map(({ icon, label, href }) => <a key={label} href={href} aria-label={t(label)} rel="noopener noreferrer" target="_blank" className="grid h-8 w-8 place-items-center rounded-full border border-mist-100 bg-white text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"><FontAwesomeIcon icon={icon} aria-hidden="true" /></a>)}</div>
     </Container>
     <Container className="hidden items-start gap-10 py-8 md:grid md:grid-cols-[1.4fr_2fr]">
       <div className="flex w-full min-w-0 items-center justify-between gap-3 md:grid md:w-auto md:content-start md:justify-items-start md:gap-4">

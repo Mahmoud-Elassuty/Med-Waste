@@ -187,7 +187,7 @@ describe('MSW contract API', () => {
 
   it('runs extend, package change, expire, reactivate, assign and rejects invalid transitions', async () => {
     await login(adminCredentials);
-    const active = mockDb.subscriptions.find(({ status }) => status === 'active')!;
+    const active = mockDb.subscriptions.find(({ status, currentPeriodStart }) => status === 'active' && currentPeriodStart && currentPeriodStart.slice(0, 10) < todayInCairo())!;
     const originalStart = active.currentPeriodStart;
     const originalEnd = active.currentPeriodEnd!;
     const extended = await extendAdminSubscription(active.customerId, { months: 1 });

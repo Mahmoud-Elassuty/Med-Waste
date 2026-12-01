@@ -115,7 +115,7 @@ describe('dashboard shell navigation', () => {
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(menuButton).toHaveFocus();
+    await waitFor(() => expect(menuButton).toHaveFocus());
   });
 
   it.each(['customer', 'admin'] as const)('keeps the topbar, active item, and page heading aligned for every %s nav route', async (role) => {

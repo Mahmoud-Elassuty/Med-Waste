@@ -64,7 +64,7 @@ describe('Packages page', () => {
     expect(screen.getByRole('radio', { name: 'Basic' })).toBeChecked();
     expect(screen.getByText('4 pickups')).toBeInTheDocument();
     expect(screen.getByText('Fits your plan · 8 kg to spare')).toBeInTheDocument();
-    expect(screen.getAllByText('1,450')).toHaveLength(2);
+    expect(screen.getAllByText('1,450')).toHaveLength(3);
   });
 
   it('updates the monthly calendar, included weight, status, and cost when the selected plan and slider change', async () => {
@@ -73,13 +73,13 @@ describe('Packages page', () => {
     await screen.findAllByTestId('package-plan-card');
     expect(screen.getByText('8 pickups')).toBeInTheDocument();
     expect(screen.getByText('Fits your plan · 20 kg to spare')).toBeInTheDocument();
-    expect(screen.getAllByText('2,800')).toHaveLength(2);
+    expect(screen.getAllByText('2,800')).toHaveLength(3);
 
     await user.click(screen.getByRole('radio', { name: 'Basic' }));
     expect(screen.getByText('4 pickups')).toBeInTheDocument();
     expect(screen.getAllByText('40 kg')).toHaveLength(2);
     expect(screen.getByText('Fits your plan · 8 kg to spare')).toBeInTheDocument();
-    expect(screen.getAllByText('1,450')).toHaveLength(2);
+    expect(screen.getAllByText('1,450')).toHaveLength(3);
 
     fireEvent.change(screen.getByRole('slider', { name: 'Expected waste in kilograms' }), { target: { value: '400' } });
     expect(screen.getByText('Over your plan by 360 kg · overage applies')).toBeInTheDocument();

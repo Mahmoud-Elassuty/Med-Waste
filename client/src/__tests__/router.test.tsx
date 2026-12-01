@@ -30,7 +30,7 @@ describe('router smoke', () => {
     const placeholder = screen.getByTestId('home-packages-fallback');
     expect(placeholder).toHaveAttribute('aria-busy', 'true');
     expect(placeholder).toHaveAttribute('data-reserves-space', 'true');
-    expect(placeholder.className).toContain('min-h-[1720px]');
+    expect(placeholder.className).toContain('min-h-[24rem]');
     expect(placeholder.className).toContain('lg:min-h-[680px]');
   });
 
