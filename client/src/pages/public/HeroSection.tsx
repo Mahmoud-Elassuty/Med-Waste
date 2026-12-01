@@ -110,9 +110,8 @@ export function HeroBackground() {
       poster={heroPoster}
       preload="metadata"
       onError={() => setVideoFailed(true)}
-      className={`absolute inset-0 h-full w-full bg-transparent object-cover transition-opacity duration-500 motion-reduce:transition-none ${videoReady ? 'opacity-100' : 'opacity-0'}`}
+      className={`absolute inset-0 h-full w-full bg-transparent object-cover object-[center_42%] transition-opacity duration-500 motion-reduce:transition-none sm:object-center ${videoReady ? 'opacity-100' : 'opacity-0'}`}
     >
-      {/* PLACEHOLDER media path; replace with approved ambient footage before launch. */}
       <source src={heroMp4} type="video/mp4" />
     </video>}
     <div className="absolute inset-0 bg-ink-900/65" />
@@ -133,7 +132,7 @@ export function HeroSection({ onContentReady }: { onContentReady?: () => void })
     { label: 'navWasteGuide', target: 'waste-guide', icon: faBiohazard, color: 'text-white' },
   ] as const;
 
-  return <section id="top" aria-labelledby="home-hero-heading" className="relative isolate grid w-full overflow-hidden bg-ink-900" style={{ height: 'calc(100svh - 5rem)', minHeight: '24rem' }}>
+  return <section id="top" aria-labelledby="home-hero-heading" className="relative isolate grid w-full overflow-hidden bg-ink-900 lg:max-h-[52rem]" style={{ height: 'calc(100svh - 5rem)', minHeight: '24rem' }}>
     <HeroBackground />
     <Container className="relative z-10 flex min-h-0 flex-col items-center justify-center pb-20 pt-20 text-center text-white">
       <m.h1 id="home-hero-heading" initial={reducedMotion ? false : { opacity: 0, y: 18 }} animate={reducedMotion ? { opacity: 1, y: 0 } : { opacity: 1, y: 0, backgroundPosition: ['0% 50%', '100% 50%', '0% 50%'] }} transition={{ opacity: { duration: 0.4 }, y: { duration: 0.48 }, backgroundPosition: { duration: 12, repeat: Infinity, ease: 'easeInOut' } }} className="max-w-full bg-gradient-to-r from-white via-signal-500 to-teal-300 bg-[length:200%_100%] bg-clip-text px-2 pb-2 font-display text-[clamp(2.65rem,11vw,12rem)] font-semibold leading-[1.06] tracking-[-0.045em] text-transparent sm:leading-[0.98] sm:tracking-[-0.06em]">
