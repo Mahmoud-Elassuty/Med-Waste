@@ -2,17 +2,18 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowLeft, faArrowRight, faPlus } from '@fortawesome/free-solid-svg-icons';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import type { Inquiry, Order, Pickup, Subscription } from '@medwaste/shared';
+import type { CustomerNotification, Inquiry, Order, Pickup, Subscription } from '@medwaste/shared';
 import { Button } from '../../../components/ui/Button';
-import { Card, CardHeading, DashboardSkeleton, ErrorState, InternalNotes, PageHeader, PickupDayDots, StatusBadge, UsageMeter } from '../../../components/dashboard';
+import { Card, CardHeading, DashboardSkeleton, ErrorState, PageHeader, PickupDayDots, StatusBadge, UsageMeter } from '../../../components/dashboard';
 import { CreatePickupDrawer } from './CreatePickupDrawer';
 import { CustomerSubscriptionDialogs, type CustomerSubscriptionDialogAction } from './CustomerSubscriptionDialogs';
 import { EditCustomerDrawer } from './EditCustomerDrawer';
 import { useToast } from '../../../components/ui/Toast';
 import {
-  useAdminCustomer, useAdminCustomerNotes, useAdminCustomerSubscription, useAdminInquiries,
-  useAdminManifests, useAdminOrders, useAdminPickups, useCreateAdminCustomerNote,
+  useAdminCustomer, useAdminCustomerSubscription, useAdminInquiries,
+  useAdminManifests, useAdminOrders, useAdminPickups,
 } from '../../../hooks/useAdminPickups';
+import { useAdminCustomerNotifications, useSendCustomerNotification } from '../../../hooks/useNotifications';
 import { usePlans } from '../../../hooks/useCustomerData';
 import { estimatedOverage, usageForPeriod } from '../../../lib/customer/logic';
 import { formatCustomerDate, formatCustomerTimestamp, formatKg } from '../../../lib/customer/format';
@@ -111,26 +112,51 @@ function OrderSummaryRow({ order }: { order: Order }) {
   </li>;
 }
 
+function CustomerInstructions({ notifications, value, error, pending, onChange, onSubmit }: {
+  notifications: readonly CustomerNotification[];
+  value: string;
+  error: string;
+  pending: boolean;
+  onChange: (value: string) => void;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+}) {
+  return <Card className="grid min-w-0 gap-4">
+    <CardHeading level={2} title={t('adminCustomerInstructionsTitle')} />
+    <p className="text-sm leading-6 text-slate-500">{t('adminCustomerInstructionsDescription')}</p>
+    {notifications.length ? <ol className="grid max-h-72 gap-3 overflow-y-auto">{notifications.map((item) => <li key={item.id} className="grid gap-1 border-b border-mist-100 pb-3 last:border-0">
+      <p className="whitespace-pre-wrap break-words text-sm leading-6 text-ink-900">{item.text}</p>
+      <p className="font-mono text-[10px] text-slate-500">{item.authorName} · {timestampInCairo(item.createdAt)} · {item.readAt ? t('adminCustomerInstructionRead') : t('adminCustomerInstructionUnread')} · {t(item.emailStatus === 'sent' ? 'adminCustomerEmailSent' : item.emailStatus === 'failed' ? 'adminCustomerEmailFailed' : item.emailStatus === 'pending' ? 'adminCustomerEmailPending' : 'adminCustomerEmailDisabled')}</p>
+    </li>)}</ol> : <p className="text-sm text-slate-500">{t('adminCustomerInstructionsEmpty')}</p>}
+    <form onSubmit={onSubmit} className="grid gap-2 border-t border-mist-100 pt-4">
+      <label htmlFor="admin-customer-instruction" className="text-sm font-semibold text-ink-900">{t('adminCustomerInstructionsLabel')}</label>
+      <textarea id="admin-customer-instruction" value={value} onChange={(event) => onChange(event.target.value)} maxLength={1000} rows={4} placeholder={t('adminCustomerInstructionsPlaceholder')} aria-invalid={Boolean(error) || undefined} aria-describedby={error ? 'admin-customer-instruction-error' : undefined} className="w-full rounded-xl border border-mist-100 px-3 py-2 text-sm text-ink-900 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500" />
+      <p className="text-right font-mono text-[10px] text-slate-500">{value.length} / 1000</p>
+      {error && <p id="admin-customer-instruction-error" role="alert" className="text-sm text-status-missed">{error}</p>}
+      <Button type="submit" disabled={!value.trim() || pending} loading={pending}>{pending ? t('adminCustomerInstructionsSending') : t('adminCustomerInstructionsSend')}</Button>
+    </form>
+  </Card>;
+}
+
 export function CustomerDetailPage() {
   const { id = '' } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
   const toast = useToast();
-  const [noteText, setNoteText] = useState('');
-  const [noteError, setNoteError] = useState('');
+  const [instructionText, setInstructionText] = useState('');
+  const [instructionError, setInstructionError] = useState('');
   const [pickupOpen, setPickupOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [dialogAction, setDialogAction] = useState<CustomerSubscriptionDialogAction | null>(null);
 
   const customerQuery = useAdminCustomer(id);
   const subscriptionQuery = useAdminCustomerSubscription(id, Boolean(customerQuery.data));
-  const notesQuery = useAdminCustomerNotes(id, Boolean(customerQuery.data));
+  const notificationsQuery = useAdminCustomerNotifications(id, Boolean(customerQuery.data));
   const pickupsQuery = useAdminPickups();
   const manifestsQuery = useAdminManifests();
   const ordersQuery = useAdminOrders();
   const inquiriesQuery = useAdminInquiries();
   const plansQuery = usePlans();
-  const createNote = useCreateAdminCustomerNote();
+  const sendNotification = useSendCustomerNotification();
   const forced = forcedView(location.search);
 
   useEffect(() => {
@@ -146,7 +172,7 @@ export function CustomerDetailPage() {
   }, [customerQuery.data, location.pathname, location.search, navigate, subscriptionQuery.data]);
 
   const retry = () => { void Promise.all([
-    customerQuery.refetch(), subscriptionQuery.refetch(), notesQuery.refetch(), pickupsQuery.refetch(),
+    customerQuery.refetch(), subscriptionQuery.refetch(), notificationsQuery.refetch(), pickupsQuery.refetch(),
     manifestsQuery.refetch(), ordersQuery.refetch(), inquiriesQuery.refetch(), plansQuery.refetch(),
   ]); };
 
@@ -154,13 +180,13 @@ export function CustomerDetailPage() {
   const plan = useMemo(() => plansQuery.data?.find(({ code }) => code === subscription?.packageId), [plansQuery.data, subscription?.packageId]);
 
   if (forced === 'loading' || (forced !== 'error' && forced !== 'empty' && (
-    customerQuery.isLoading || (Boolean(customerQuery.data) && (subscriptionQuery.isLoading || notesQuery.isLoading)) || pickupsQuery.isLoading || manifestsQuery.isLoading || ordersQuery.isLoading || inquiriesQuery.isLoading || plansQuery.isLoading
+    customerQuery.isLoading || (Boolean(customerQuery.data) && (subscriptionQuery.isLoading || notificationsQuery.isLoading)) || pickupsQuery.isLoading || manifestsQuery.isLoading || ordersQuery.isLoading || inquiriesQuery.isLoading || plansQuery.isLoading
   ))) return <DashboardSkeleton variant="overview" label={t('adminCustomerDetailLoading')} />;
 
   const notFound = customerQuery.isError && customerQuery.error instanceof Error && 'code' in customerQuery.error && customerQuery.error.code === 'NOT_FOUND';
   if (forced === 'empty' || notFound) return <DetailNotFound />;
 
-  if (forced === 'error' || customerQuery.isError || subscriptionQuery.isError || notesQuery.isError || pickupsQuery.isError || manifestsQuery.isError || ordersQuery.isError || inquiriesQuery.isError || plansQuery.isError) {
+  if (forced === 'error' || customerQuery.isError || subscriptionQuery.isError || notificationsQuery.isError || pickupsQuery.isError || manifestsQuery.isError || ordersQuery.isError || inquiriesQuery.isError || plansQuery.isError) {
     return <div className="grid min-w-0 gap-6"><PageHeader title={t('adminCustomerDetailTitle')} showTitle={false} /><ErrorState title={t('adminCustomerDetailErrorTitle')} description={t('adminCustomerDetailErrorDescription')} retryLabel={t('adminCustomerTryAgain')} onRetry={retry} /></div>;
   }
 
@@ -170,8 +196,8 @@ export function CustomerDetailPage() {
   const orders = ordersQuery.data;
   const inquiries = inquiriesQuery.data;
   const plans = plansQuery.data;
-  const notes = notesQuery.data;
-  if (!customer || !pickups || !manifests || !orders || !inquiries || !plans || !notes) return <DashboardSkeleton variant="overview" label={t('adminCustomerDetailLoading')} />;
+  const notifications = notificationsQuery.data;
+  if (!customer || !pickups || !manifests || !orders || !inquiries || !plans || !notifications) return <DashboardSkeleton variant="overview" label={t('adminCustomerDetailLoading')} />;
 
   const recentPickups = latestPickups(pickups, customer.id);
   const recentOrders = latestOrders(orders, customer.id);
@@ -181,15 +207,15 @@ export function CustomerDetailPage() {
   const overage = usedKg !== null && plan ? estimatedOverage(usedKg, plan) : null;
   const actions = subscriptionActions(subscription);
 
-  const saveNote = async (event: FormEvent<HTMLFormElement>) => {
+  const sendInstruction = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!noteText.trim()) { setNoteError(t('adminPickupNoteRequired')); return; }
-    setNoteError('');
+    if (!instructionText.trim()) { setInstructionError(t('adminCustomerInstructionsRequired')); return; }
+    setInstructionError('');
     try {
-      await createNote.mutateAsync({ id: customer.id, input: { text: noteText.trim() } });
-      setNoteText('');
-      toast.success(t('adminCustomerNoteSaved'));
-    } catch { setNoteError(t('adminCustomerNoteError')); }
+      await sendNotification.mutateAsync({ customerId: customer.id, input: { text: instructionText.trim() } });
+      setInstructionText('');
+      toast.success(t('adminCustomerInstructionsSent'));
+    } catch { setInstructionError(t('adminCustomerInstructionsError')); }
   };
 
   return <div className="grid min-w-0 gap-5 sm:gap-6">
@@ -247,9 +273,7 @@ export function CustomerDetailPage() {
               <div className="grid gap-2 border-t border-mist-100 pt-4">{actions.map((action) => <Button key={action} type="button" variant={action === 'cancel' ? 'outline' : 'primary'} onClick={() => setDialogAction(action)}>{t(actionLabel(action))}</Button>)}</div>
             </>}
         </Card>
-        <InternalNotes notes={notes.slice().sort((left, right) => right.createdAt.localeCompare(left.createdAt))} loading={notesQuery.isLoading} error={notesQuery.isError} pending={createNote.isPending} value={noteText} noteError={noteError} onValueChange={(value) => { setNoteText(value); setNoteError(''); }} onSubmit={(event) => void saveNote(event)} onRetry={() => { void notesQuery.refetch(); }} labels={{
-          title: t('adminCustomerInternalNotes'), loading: t('adminCustomerNotesLoading'), loadError: t('adminCustomerNotesLoadError'), tryAgain: t('adminCustomerTryAgain'), empty: t('adminCustomerNoInternalNotes'), addLabel: t('adminCustomerAddInternalNote'), placeholder: t('adminCustomerInternalNotePlaceholder'), save: t('adminCustomerSaveNote'), saving: t('adminCustomerNotesSaving'), required: t('adminPickupNoteRequired'), saveError: t('adminCustomerNoteError'), savedLength: (count) => t('adminCustomerNotesLength').replace('{count}', String(count)),
-        }} />
+        <CustomerInstructions notifications={notifications} value={instructionText} error={instructionError} pending={sendNotification.isPending} onChange={(value) => { setInstructionText(value); setInstructionError(''); }} onSubmit={(event) => void sendInstruction(event)} />
       </div>
     </div>
 

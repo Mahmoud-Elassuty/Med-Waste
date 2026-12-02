@@ -14,6 +14,7 @@ The React client and Express API are separate Vercel projects. The client forwar
 - Public pages for plans, products, waste classification, the team, contact, and manifest verification.
 - Customer accounts for subscriptions, pickup requests, orders, and account settings.
 - Admin tools for customers, pickups, manifests, orders, products, inquiries, and plans.
+- Customer notifications for admin instructions and important subscription, pickup, and order updates. Email delivery is optional and configured on the API server.
 - A support chat backed by the server's Groq API proxy and a platform-specific knowledge base. The API key stays on the server.
 - Responsive layouts for mobile, tablet, and desktop, with reduced-motion support.
 
@@ -48,13 +49,15 @@ Open `http://localhost:5173` for the client and `http://localhost:4000/api/healt
 
 ## Production setup
 
-1. Configure the server project's `DATABASE_URL`, `DIRECT_URL`, Supabase variables, `CLIENT_ORIGIN`, and optional `GROQ_API_KEY`. Set `CLIENT_ORIGIN` to `https://med-waste-client.vercel.app`.
+1. Configure the server project's `DATABASE_URL`, `DIRECT_URL`, Supabase variables, `CLIENT_ORIGIN`, and optional `GROQ_API_KEY`. Set `CLIENT_ORIGIN` to `https://med-waste-client.vercel.app`. For customer email notifications, also set `BREVO_API_KEY`, `NOTIFICATION_FROM_EMAIL` (a sender verified in Brevo), and optionally `NOTIFICATION_FROM_NAME` in the server environment. Keep the API key off the client.
 2. Keep the client project's `VITE_API_URL` empty so its `/api` rewrite is used. Set `VITE_USE_MOCK=false`. Enable `VITE_FEATURE_AI` only if the optional image assistant is configured.
 3. Run the manual **Production database migration** workflow on `main` when a new migration is present. It backs up the database before applying migrations.
 4. Create the real admin account with `npm run admin:create --workspace server` from a secure local environment. Never commit an admin password.
 5. Deploy both Vercel projects from `main`, then check the website, API health, registration, session refresh, and admin sign-in.
 
 See [deployment and backup instructions](docs/backend/b9-free-deployment.md), [Groq support chat setup](docs/backend/b9-groq-support-chat.md), and [AI assistant setup](docs/backend/b9-ai-assistant.md) for the full configuration. Supabase Free does not provide managed daily backups; the repository includes a GitHub Actions logical backup workflow.
+
+The Brevo free plan currently permits up to 300 email sends per day. If email is unconfigured or a send fails, the customer still gets the in-app notification and the admin can see its email status on the customer details page. The API waits for Brevo's response before finishing the request; a `sent` status means Brevo accepted the message, not that the recipient opened it.
 
 ## Project references
 

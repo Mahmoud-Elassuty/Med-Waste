@@ -13,6 +13,7 @@ import { env } from '../config/env.js';
 import { ApiError } from '../middleware/errors.js';
 import { validateBody } from '../middleware/validate.js';
 import type { Identity } from '../auth/identity.js';
+import { createCustomerNotificationSafely } from '../services/customerNotifications.js';
 
 const bucket = 'product-images';
 const include = { items: true, statusHistory: { orderBy: { timestamp: 'asc' as const } } };
@@ -39,6 +40,19 @@ export function orderDto(row: OrderRow) {
       from: entry.from, to: entry.to, actor: { id: entry.actorId, role: entry.actorRole },
       actorName: entry.actorName, note: entry.note, timestamp: entry.timestamp.toISOString() })),
   });
+}
+
+async function notifyOrder(order: ReturnType<typeof orderDto>, action: 'placed' | 'confirmed' | 'delivered' | 'cancelled', identity: Identity) {
+  if (!order.customerId) return;
+  const details = {
+    placed: `Your order ${order.number} has been placed.`,
+    confirmed: `Your order ${order.number} has been confirmed.`,
+    delivered: `Your order ${order.number} has been delivered.`,
+    cancelled: `Your order ${order.number} has been cancelled.`,
+  };
+  await createCustomerNotificationSafely({ customerId: order.customerId, authorId: identity.id,
+    authorName: identity.user.name, text: details[action], subject: 'Order update',
+    path: `/app/orders/${encodeURIComponent(order.id)}` });
 }
 
 function storageUrl(path: string) {
@@ -110,7 +124,7 @@ async function createOrder(input: CreateOrderInput, owner: { customerId: string 
 }
 
 async function changeOrder(id: string, action: 'confirm' | 'deliver' | 'cancel', note: string | undefined, identity: Identity) {
-  return db().$transaction(async (tx) => {
+  const order = await db().$transaction(async (tx) => {
     // Serializes status changes and stock restoration for the same order.
     await tx.$queryRaw`SELECT id FROM public."Order" WHERE id = ${id} FOR UPDATE`;
     const row = await tx.order.findUnique({ where: { id }, include }) ?? missing();
@@ -124,6 +138,8 @@ async function changeOrder(id: string, action: 'confirm' | 'deliver' | 'cancel',
       statusHistory: { create: { from: row.status, to: result.order.status, actorId: identity.id,
         actorRole: identity.role, actorName: identity.user.name, note: note?.trim() || null } } }, include }));
   }, { maxWait: 30_000, timeout: 30_000 });
+  await notifyOrder(order, action === 'confirm' ? 'confirmed' : action === 'deliver' ? 'delivered' : 'cancelled', identity);
+  return order;
 }
 
 export function createPublicShopRouter() {
@@ -161,6 +177,7 @@ export function createCustomerShopRouter() {
     const identity = actor(res);
     const customer = await db().customer.findUnique({ where: { userId: identity.id } }) ?? missing();
     const row = await createOrder(req.body, { customerId: customer.id, userId: identity.id, name: identity.user.name, actorId: identity.id });
+    await notifyOrder(row, 'placed', identity);
     res.status(201).json({ data: row });
   });
   return router;

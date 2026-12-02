@@ -40,6 +40,10 @@ import {
   createAdminPickupInputSchema,
   createPickupNoteInputSchema,
   createCustomerNoteInputSchema,
+  createCustomerNotificationInputSchema,
+  customerNotificationArraySchema,
+  customerNotificationFeedSchema,
+  customerNotificationSchema,
   createInquiryInputSchema,
   createGuestOrderInputSchema,
   createOrderInputSchema,
@@ -77,6 +81,7 @@ import {
   type ApiErrorCode,
   type Customer,
   type CustomerNote,
+  type CustomerNotification,
   type OrderAction,
   type Pickup,
   type PickupActor,
@@ -656,6 +661,48 @@ export const handlers = [
     const note: CustomerNote = customerNoteSchema.parse({ id: newId('customer-note'), customerId: params.id, text: input.text, authorId: user.id, authorName: user.name, createdAt: new Date().toISOString() });
     mockDb.customerNotes.push(note);
     return ok(customerNoteSchema, note, 201);
+  }),
+
+  http.get('/api/admin/customers/:id/notifications', async ({ request, params }) => {
+    const user = await authorize(request, ['admin']);
+    if (isResponse(user)) return user;
+    if (!mockDb.customers.some(({ id }) => id === params.id)) return fail('NOT_FOUND', 'Customer was not found.', 404);
+    return ok(customerNotificationArraySchema, mockDb.customerNotifications.filter(({ customerId }) => customerId === params.id).slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 50));
+  }),
+
+  http.post('/api/admin/customers/:id/notifications', async ({ request, params }) => {
+    const user = await authorize(request, ['admin']);
+    if (isResponse(user)) return user;
+    const input = await parseBody(request, createCustomerNotificationInputSchema);
+    if (isResponse(input)) return input;
+    if (!mockDb.customers.some(({ id }) => id === params.id)) return fail('NOT_FOUND', 'Customer was not found.', 404);
+    const notification: CustomerNotification = customerNotificationSchema.parse({
+      id: newId('notification'), customerId: params.id, text: input.text, authorName: user.name,
+      createdAt: new Date().toISOString(), readAt: null, emailStatus: 'disabled',
+    });
+    mockDb.customerNotifications.push(notification);
+    return ok(customerNotificationSchema, notification, 201);
+  }),
+
+  http.get('/api/me/notifications', async ({ request }) => {
+    const user = await authorize(request, ['customer']);
+    if (isResponse(user)) return user;
+    const notifications = mockDb.customerNotifications.filter(({ customerId }) => customerId === user.customerId);
+    return ok(customerNotificationFeedSchema, {
+      items: notifications.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 50),
+      unreadCount: notifications.filter(({ readAt }) => !readAt).length,
+    });
+  }),
+
+  http.patch('/api/me/notifications/:id/read', async ({ request, params }) => {
+    const user = await authorize(request, ['customer']);
+    if (isResponse(user)) return user;
+    const index = mockDb.customerNotifications.findIndex(({ id, customerId }) => id === params.id && customerId === user.customerId);
+    if (index < 0) return fail('NOT_FOUND', 'Notification was not found.', 404);
+    const current = mockDb.customerNotifications[index]!;
+    const notification = current.readAt ? current : { ...current, readAt: new Date().toISOString() };
+    mockDb.customerNotifications[index] = notification;
+    return ok(customerNotificationSchema, notification);
   }),
 
   http.post('/api/admin/customers/:id/subscription/activate', async ({ request, params }) => {

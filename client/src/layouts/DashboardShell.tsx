@@ -11,6 +11,7 @@ import { dashboardNav, getDashboardPage, type DashboardNavItem } from '../lib/ro
 import type { UserRole } from '../lib/routes';
 import { useAuth } from '../lib/auth/AuthProvider';
 import { useCartCount } from '../lib/cart';
+import { NotificationBell } from '../components/dashboard/NotificationBell';
 
 const SIDEBAR_STORAGE_KEY = 'medwaste-dashboard-sidebar-collapsed';
 const utilityLinks: readonly DashboardNavItem[] = [
@@ -100,6 +101,7 @@ export function DashboardShell({ role }: { role: UserRole }) {
       <header className="sticky top-0 z-30 border-b border-mist-100 bg-white">
         <Container className="flex min-h-16 min-w-0 items-center gap-2 sm:gap-4">
           <h1 className="min-w-0 flex-1 truncate font-display text-lg text-ink-900 sm:text-xl">{t(currentPage.label)}</h1>
+          {role === 'customer' && <NotificationBell />}
           {role === 'customer' && <Link to="/shop" state={{ openCart: true }} aria-label={cartCount ? `${t('navCart')}, ${cartCount}` : t('navCart')} className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full text-teal-700 hover:bg-mist-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 md:hidden"><FontAwesomeIcon icon={faCartShopping} aria-hidden="true" />{cartCount > 0 && <span aria-hidden="true" className="absolute right-0 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-signal-500 px-1 text-[10px] font-bold text-ink-900">{cartCount}</span>}</Link>}
           <button ref={menuButtonRef} type="button" aria-label={t('navOpenMenu')} aria-expanded={open} onClick={() => setOpen(true)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500 md:hidden">
             <FontAwesomeIcon icon={faBars} aria-hidden="true" />
