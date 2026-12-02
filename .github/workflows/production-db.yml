@@ -1,5 +1,9 @@
 name: Production database migration
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'server/prisma/migrations/**'
   workflow_dispatch:
 permissions:
   contents: read
