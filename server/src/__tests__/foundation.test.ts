@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Role } from '@prisma/client';
 import { assertDemoDatabase, loadCatalog, loadDemoData } from '../seed/data.js';
@@ -10,8 +10,17 @@ describe('B1 persistent foundation', () => {
   it('covers every business table with RLS and browser privilege revocation', () => {
     const schema = readFileSync(new URL('../../prisma/schema.prisma', import.meta.url), 'utf8');
     const sql = readFileSync(new URL('../../prisma/migrations/202611270002_b1_integrity_rls/migration.sql', import.meta.url), 'utf8');
+    const migrationRoot = new URL('../../prisma/migrations/', import.meta.url);
+    const migrations = readdirSync(migrationRoot, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => readFileSync(new URL(`${entry.name}/migration.sql`, migrationRoot), 'utf8'));
     for (const [, name] of schema.matchAll(/^model (\w+) \{/gm)) {
-      expect(sql, `RLS coverage for ${name}`).toContain(`'${name}'`);
+      const coveredByFoundation = sql.includes(`'${name}'`);
+      const coveredByDedicatedMigration = migrations.some((migration) =>
+        migration.includes(`ALTER TABLE public."${name}" ENABLE ROW LEVEL SECURITY;`) &&
+        migration.includes(`REVOKE ALL ON TABLE public."${name}" FROM PUBLIC;`) &&
+        migration.includes("ARRAY['anon', 'authenticated']"));
+      expect(coveredByFoundation || coveredByDedicatedMigration, `RLS coverage for ${name}`).toBe(true);
     }
     expect(sql).toContain('ENABLE ROW LEVEL SECURITY');
     expect(sql).toContain('REVOKE ALL ON TABLE');

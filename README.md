@@ -29,7 +29,7 @@ The React client and Express API are separate Vercel projects. The client forwar
 | Data and auth | PostgreSQL/Supabase, Prisma, Supabase Auth |
 | Hosting and CI | Two Vercel projects, GitHub Actions |
 
-The npm workspace contains `client/`, `server/`, and `shared/`. Database migrations are committed in `server/prisma/migrations/` and run through the manual production GitHub Actions workflow, never during API startup.
+The npm workspace contains `client/`, `server/`, and `shared/`. Database migrations are committed in `server/prisma/migrations/`. On `main`, a migration commit triggers the production GitHub Actions workflow, which backs up the database before running `prisma migrate deploy`. Migrations never run during API startup.
 
 ## Run locally
 
@@ -51,7 +51,7 @@ Open `http://localhost:5173` for the client and `http://localhost:4000/api/healt
 
 1. Configure the server project's `DATABASE_URL`, `DIRECT_URL`, Supabase variables, `CLIENT_ORIGIN`, and optional `GROQ_API_KEY`. Set `CLIENT_ORIGIN` to `https://med-waste-client.vercel.app`. For customer email notifications, also set `BREVO_API_KEY`, `NOTIFICATION_FROM_EMAIL` (a sender verified in Brevo), and optionally `NOTIFICATION_FROM_NAME` in the server environment. Keep the API key off the client.
 2. Keep the client project's `VITE_API_URL` empty so its `/api` rewrite is used. Set `VITE_USE_MOCK=false`. Enable `VITE_FEATURE_AI` only if the optional image assistant is configured.
-3. Run the manual **Production database migration** workflow on `main` when a new migration is present. It backs up the database before applying migrations.
+3. Commit a new migration on `main` before deploying code that needs it, and wait for the **Production database migration** workflow to pass. The workflow can also be started manually on `main`.
 4. Create the real admin account with `npm run admin:create --workspace server` from a secure local environment. Never commit an admin password.
 5. Deploy both Vercel projects from `main`, then check the website, API health, registration, session refresh, and admin sign-in.
 
