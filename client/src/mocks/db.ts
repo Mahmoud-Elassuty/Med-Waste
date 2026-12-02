@@ -4,6 +4,7 @@ import {
   DEFAULT_ADMIN_SETTINGS,
   type Customer,
   type CustomerNote,
+  type CustomerNotification,
   type Inquiry,
   type InquiryNote,
   type AdminSettings,
@@ -40,6 +41,7 @@ export interface MockDatabase {
   credentials: Map<string, MockCredential>;
   customers: Customer[];
   customerNotes: CustomerNote[];
+  customerNotifications: CustomerNotification[];
   inquiryNotes: InquiryNote[];
   settings: AdminSettings;
   packages: Package[];
@@ -554,7 +556,7 @@ function seedDatabase(): MockDatabase {
   ];
 
   return {
-    users, credentials, customers, customerNotes, inquiryNotes: [], settings: { ...DEFAULT_ADMIN_SETTINGS }, packages, subscriptions, pickups, pickupNotes, manifests, products, orders, inquiries,
+    users, credentials, customers, customerNotes, customerNotifications: [], inquiryNotes: [], settings: { ...DEFAULT_ADMIN_SETTINGS }, packages, subscriptions, pickups, pickupNotes, manifests, products, orders, inquiries,
     subscriptionEvents: [
       { id: 'subscription-event-demo-1', subscriptionId: subscriptions[0]!.id, customerId: subscriptions[0]!.customerId, type: 'activated', packageId: subscriptions[0]!.packageId, actorId: additionalAdmins[0]!.id, actorName: additionalAdmins[0]!.name, createdAt: timestampOn(offsetCairoDate(adminToday, -1), 11) },
       { id: 'subscription-event-demo-2', subscriptionId: subscriptions[3]!.id, customerId: subscriptions[3]!.customerId, type: 'extended', packageId: subscriptions[3]!.packageId, actorId: additionalAdmins[1]!.id, actorName: additionalAdmins[1]!.name, createdAt: timestampOn(offsetCairoDate(adminToday, -2), 12) },

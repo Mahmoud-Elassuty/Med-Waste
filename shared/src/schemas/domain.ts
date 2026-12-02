@@ -197,6 +197,24 @@ export type CreateInquiryNoteInput = z.infer<typeof createInquiryNoteInputSchema
 export const createCustomerNoteInputSchema = z.object({ text: z.string().trim().min(1).max(1000) }).strict();
 export type CreateCustomerNoteInput = z.input<typeof createCustomerNoteInputSchema>;
 
+export const customerNotificationSchema = z.object({
+  id: idSchema,
+  customerId: idSchema,
+  text: z.string().trim().min(1).max(1000),
+  authorName: z.string().trim().min(1),
+  createdAt: isoDateTimeSchema,
+  readAt: isoDateTimeSchema.nullable(),
+  emailStatus: z.enum(['disabled', 'pending', 'sent', 'failed']),
+}).strict();
+export type CustomerNotification = z.infer<typeof customerNotificationSchema>;
+export const customerNotificationArraySchema = z.array(customerNotificationSchema);
+export const customerNotificationFeedSchema = z.object({
+  items: customerNotificationArraySchema,
+  unreadCount: z.number().int().nonnegative(),
+}).strict();
+export const createCustomerNotificationInputSchema = z.object({ text: z.string().trim().min(1).max(1000) }).strict();
+export type CreateCustomerNotificationInput = z.input<typeof createCustomerNotificationInputSchema>;
+
 export const manifestItemSchema = z.object({
   id: idSchema,
   wasteType: wasteTypeSchema,

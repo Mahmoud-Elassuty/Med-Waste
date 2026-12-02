@@ -111,6 +111,7 @@ model User {
   customerNotes CustomerNote[]
   pickupNotes   PickupNote[]
   inquiryNotes  InquiryNote[]
+  sentNotifications CustomerNotification[] @relation("NotificationAuthor")
 }
 
 model Customer {
@@ -132,6 +133,7 @@ model Customer {
   orders             Order[]
   notes              CustomerNote[]
   subscriptionEvents SubscriptionEvent[]
+  notifications      CustomerNotification[]
 
   @@index([createdAt])
 }
@@ -274,6 +276,23 @@ model CustomerNote {
   createdAt  DateTime @default(now()) @db.Timestamptz(3)
 
   @@index([customerId, createdAt])
+}
+
+model CustomerNotification {
+  id         String    @id @default(uuid())
+  customerId String
+  customer   Customer  @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  text       String
+  authorId   String
+  author     User      @relation("NotificationAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  authorName String
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  readAt     DateTime? @db.Timestamptz(3)
+  emailStatus String   @default("disabled")
+  emailSentAt DateTime? @db.Timestamptz(3)
+
+  @@index([customerId, createdAt])
+  @@index([customerId, readAt])
 }
 
 model Manifest {

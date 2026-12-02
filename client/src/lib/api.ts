@@ -37,6 +37,10 @@ import {
   collectPickupInputSchema,
   createAdminPickupInputSchema,
   createCustomerNoteInputSchema,
+  createCustomerNotificationInputSchema,
+  customerNotificationArraySchema,
+  customerNotificationFeedSchema,
+  customerNotificationSchema,
   createPickupNoteInputSchema,
   createInquiryInputSchema,
   createGuestOrderInputSchema,
@@ -93,6 +97,8 @@ import {
   type AdminSubscriptionExtendInput,
   type CreateCustomerNoteInput,
   type CustomerNote,
+  type CustomerNotification,
+  type CreateCustomerNotificationInput,
   type Inquiry,
   type InquiryNote,
   type LoginInput,
@@ -272,6 +278,10 @@ export async function changeAdminSubscriptionPackage(customerId: string, input: 
 export async function cancelAdminSubscription(customerId: string, input: AdminSubscriptionCancelInput): Promise<Subscription> { return sendValidated(`/admin/customers/${encodeURIComponent(customerId)}/subscription/cancel`, 'POST', input, adminSubscriptionCancelInputSchema, subscriptionSchema); }
 export async function getAdminCustomerNotes(id: string): Promise<CustomerNote[]> { return getValidated(`/admin/customers/${encodeURIComponent(id)}/notes`, customerNoteArraySchema); }
 export async function createAdminCustomerNote(id: string, input: CreateCustomerNoteInput): Promise<CustomerNote> { return sendValidated(`/admin/customers/${encodeURIComponent(id)}/notes`, 'POST', input, createCustomerNoteInputSchema, customerNoteSchema); }
+export async function getAdminCustomerNotifications(id: string): Promise<CustomerNotification[]> { return getValidated(`/admin/customers/${encodeURIComponent(id)}/notifications`, customerNotificationArraySchema); }
+export async function createAdminCustomerNotification(id: string, input: CreateCustomerNotificationInput): Promise<CustomerNotification> { return sendValidated(`/admin/customers/${encodeURIComponent(id)}/notifications`, 'POST', input, createCustomerNotificationInputSchema, customerNotificationSchema); }
+export async function getCustomerNotifications(): Promise<{ items: CustomerNotification[]; unreadCount: number }> { return getValidated('/me/notifications', customerNotificationFeedSchema); }
+export async function markCustomerNotificationRead(id: string): Promise<CustomerNotification> { return sendValidated(`/me/notifications/${encodeURIComponent(id)}/read`, 'PATCH', {}, { parse: (value: unknown) => value }, customerNotificationSchema); }
 export async function getAdminPickups(): Promise<Pickup[]> { return getValidated('/admin/pickups', pickupArraySchema); }
 export async function getAdminPickup(id: string): Promise<Pickup> { return getValidated(`/admin/pickups/${encodeURIComponent(id)}`, pickupSchema); }
 export async function getAdminPickupNotes(id: string): Promise<PickupNote[]> { return getValidated(`/admin/pickups/${encodeURIComponent(id)}/notes`, pickupNoteArraySchema); }

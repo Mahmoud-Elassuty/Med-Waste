@@ -13,6 +13,7 @@ import type { Identity } from '../auth/identity.js';
 import { ApiError } from '../middleware/errors.js';
 import { validateBody } from '../middleware/validate.js';
 import { randomBytes } from 'node:crypto';
+import { createCustomerNotificationSafely } from '../services/customerNotifications.js';
 
 const include = { items: true, statusHistory: { orderBy: { timestamp: 'asc' as const } } };
 type PickupRow = DbPickup & { items: DbPickupItem[]; statusHistory: DbHistory[] };
@@ -25,6 +26,20 @@ function database() {
   const db = getDatabase();
   if (!db) throw new ApiError(503, 'SERVICE_UNAVAILABLE', 'Database is not configured.');
   return db;
+}
+async function notifyPickup(row: PickupRow, action: 'requested' | 'scheduled' | 'rescheduled' | 'collected' | 'completed' | 'missed' | 'cancelled', actor: Identity) {
+  const date = dateOnly(row.scheduledDate);
+  const details: Record<typeof action, string> = {
+    requested: `Your pickup request ${row.number} for ${date} has been received.`,
+    scheduled: `Pickup ${row.number} is scheduled for ${date}.`,
+    rescheduled: `Pickup ${row.number} has been rescheduled to ${date}.`,
+    collected: `Waste for pickup ${row.number} was collected. Your electronic manifest is available in the dashboard.`,
+    completed: `Pickup ${row.number} is complete. You can review its manifest in the dashboard.`,
+    missed: `Pickup ${row.number} was marked as missed. Please contact the team to arrange the next step.`,
+    cancelled: `Pickup ${row.number} has been cancelled.`,
+  };
+  await createCustomerNotificationSafely({ customerId: row.customerId, authorId: actor.id, authorName: actor.user.name,
+    text: details[action], subject: 'Pickup update', path: `/app/pickups/${encodeURIComponent(row.id)}` });
 }
 export function pickupDto(row: PickupRow): PickupDto {
   return pickupSchema.parse({
@@ -181,6 +196,7 @@ export function createCustomerPickupsRouter() {
       await ensureWeeklySpace(tx, customer.id, pkg, req.body.scheduledDate, false);
       return createPickup(tx, customer, subscription, { ...req.body, address: customer.address!, city: customer.city! }, identity(res.locals));
     }, { maxWait: 30_000, timeout: 30_000 });
+    await notifyPickup(row, 'requested', identity(res.locals));
     res.status(201).json({ data: pickupDto(row) });
   });
   router.get('/pickups/:id', async (req, res) => {
@@ -191,6 +207,7 @@ export function createCustomerPickupsRouter() {
   router.post('/pickups/:id/cancel', validateBody(pickupActionInputSchema), async (req, res) => {
     const customer = await customerForUser(identity(res.locals).id);
     const row = await actionOnPickup(paramId(req), identity(res.locals), 'cancel', req.body, customer.id);
+    await notifyPickup(row, 'cancelled', identity(res.locals));
     res.json({ data: pickupDto(row) });
   });
   return router;
@@ -221,12 +238,14 @@ export function createAdminPickupsRouter() {
       } });
       return collected;
     }, { maxWait: 30_000, timeout: 30_000 });
+    await notifyPickup(row, 'collected', identity(res.locals));
     res.json({ data: pickupDto(row) });
   });
   router.post('/pickups/:id/complete', validateBody(pickupActionInputSchema), async (req, res) => {
     if (!await database().manifest.findUnique({ where: { pickupId: paramId(req) }, select: { id: true } }))
       throw new ApiError(409, 'INVALID_TRANSITION', 'A collection manifest is required before completing a pickup.');
     const row = await actionOnPickup(paramId(req), identity(res.locals), 'complete', req.body);
+    await notifyPickup(row, 'completed', identity(res.locals));
     res.json({ data: pickupDto(row) });
   });
   router.get('/pickups', async (_req, res) => {
@@ -243,6 +262,7 @@ export function createAdminPickupsRouter() {
       await ensureWeeklySpace(tx, customer.id, pkg, req.body.scheduledDate, true);
       return createPickup(tx, customer, subscription, req.body, identity(res.locals), req.body.confirmed);
     }, { maxWait: 30_000, timeout: 30_000 });
+    await notifyPickup(row, row.status === 'scheduled' ? 'scheduled' : 'requested', identity(res.locals));
     res.status(201).json({ data: pickupDto(row) });
   });
   router.get('/pickups/:id', async (req, res) => {
@@ -270,6 +290,7 @@ export function createAdminPickupsRouter() {
   for (const [action, schema] of Object.entries(actions)) {
     router.post(`/pickups/:id/${action}`, validateBody(schema), async (req, res) => {
       const row = await actionOnPickup(paramId(req), identity(res.locals), action as PickupAction, req.body);
+      await notifyPickup(row, action === 'schedule' ? 'scheduled' : action === 'reschedule' ? 'rescheduled' : action === 'miss' ? 'missed' : 'cancelled', identity(res.locals));
       res.json({ data: pickupDto(row) });
     });
   }

@@ -15,6 +15,7 @@ import { adminAuth } from '../auth/supabase.js';
 import type { Identity } from '../auth/identity.js';
 import { ApiError } from '../middleware/errors.js';
 import { validateBody } from '../middleware/validate.js';
+import { createCustomerNotificationSafely } from '../services/customerNotifications.js';
 
 function database() {
   const db = getDatabase();
@@ -257,7 +258,17 @@ export function createAdminSubscriptionsRouter() {
   } as const;
   for (const [action, schema] of Object.entries(actions)) {
     router.post(`/customers/:id/subscription/${action}`, validateBody(schema), async (req, res) => {
-      const row = await mutateSubscription(paramId(req), action as Action, req.body, identity(res.locals));
+      const admin = identity(res.locals);
+      const row = await mutateSubscription(paramId(req), action as Action, req.body, admin);
+      const descriptions: Record<Action, string> = {
+        activate: `Your MedWaste subscription is active until ${row.currentPeriodEnd ? dateOnly(row.currentPeriodEnd) : 'the end of its period'}.`,
+        extend: `Your MedWaste subscription has been extended until ${row.currentPeriodEnd ? dateOnly(row.currentPeriodEnd) : 'the new end date'}.`,
+        'change-package': 'Your MedWaste subscription package has changed. View your dashboard for the current plan.',
+        cancel: 'Your MedWaste subscription has been cancelled. Contact the team if you need help.',
+        expire: 'Your MedWaste subscription has expired. Contact the team to renew it.',
+      };
+      await createCustomerNotificationSafely({ customerId: row.customerId, authorId: admin.id, authorName: admin.user.name,
+        text: descriptions[action as Action], subject: 'Subscription update', path: '/app/subscription' });
       res.json({ data: subscriptionDto(row) });
     });
   }

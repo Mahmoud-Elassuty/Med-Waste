@@ -17,6 +17,7 @@ import { createPublicInquiriesRouter, createAdminInquiriesRouter } from './route
 import { createAdminOverviewRouter } from './routes/overview.js';
 import { createAssistantRouter } from './routes/assistant.js';
 import { createChatRouter } from './routes/chat.js';
+import { createAdminNotificationsRouter, createCustomerNotificationsRouter } from './routes/notifications.js';
 
 export function createApp(options: HealthOptions = {
   checkDatabase: env.DATABASE_URL ? checkDatabase : undefined,
@@ -47,6 +48,8 @@ export function createApp(options: HealthOptions = {
   app.use('/api/me', requireRole('customer'));
   app.use('/api/admin', createAdminSubscriptionsRouter());
   app.use('/api/me', createCustomerRouter());
+  app.use('/api/admin', createAdminNotificationsRouter());
+  app.use('/api/me', createCustomerNotificationsRouter());
   app.use('/api/admin', createAdminPickupsRouter());
   app.use('/api/me', createCustomerPickupsRouter());
   app.use('/api/admin', createAdminManifestsRouter());
