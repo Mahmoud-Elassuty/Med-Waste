@@ -4,6 +4,7 @@ import { m, useReducedMotion } from 'motion/react';
 import { Navbar } from '../components/brand/Navbar';
 import { Footer } from '../components/brand/Footer';
 import { CartDrawer } from '../components/shop/CartDrawer';
+import { NotificationBell } from '../components/dashboard/NotificationBell';
 import { useProducts } from '../hooks';
 import { useAuth } from '../lib/auth/AuthProvider';
 import { OPEN_CART_EVENT, useCart, useCartCount } from '../lib/cart';
@@ -41,6 +42,7 @@ export function PublicLayout() {
       role={user?.role}
       accountName={user?.role === 'admin' ? 'Admin' : user?.name}
       accountEmail={user?.email}
+      notificationAction={user?.role === 'customer' ? <NotificationBell variant="public" /> : undefined}
       onSignOut={() => { void logout(); }}
       cartCount={cartCount}
     />

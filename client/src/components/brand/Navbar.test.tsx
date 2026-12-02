@@ -80,6 +80,19 @@ describe('unified navbar', () => {
     expect(screen.getByRole('button', { name: 'Cart, 4' })).toBeInTheDocument();
   });
 
+  it('keeps the customer notification action visible in the public header at mobile sizes', () => {
+    const router = createMemoryRouter([{
+      path: '/',
+      element: <Navbar isAuthenticated role="customer" cartCount={0} notificationAction={<button type="button" aria-label="Notifications" />} />,
+    }]);
+    const { container } = render(<RouterProvider router={router} />);
+    const header = container.querySelector('header')!;
+    const notification = screen.getByRole('button', { name: 'Notifications' });
+    expect(header).toContainElement(notification);
+    expect(notification.parentElement).toHaveClass('flex');
+    expect(notification.parentElement).not.toHaveClass('hidden');
+  });
+
   it('opens a mobile drawer with the shared links in the same order', async () => {
     const user = userEvent.setup();
     renderNavbar();
