@@ -104,7 +104,7 @@ export function WasteGuidePage() {
 
 function WasteGuidePanels({ wasteTypes }: { wasteTypes: WasteTypeDTO[] }) {
   return <>
-    <section aria-label={t('wasteGuideStreamsLabel')} className="flex w-full flex-col overflow-hidden lg:h-[640px] lg:flex-row">
+    <section aria-label={t('wasteGuideStreamsLabel')} className="flex w-full flex-col overflow-hidden bg-ink-900 lg:h-[640px] lg:flex-row">
       {wasteTypes.map((wasteType, index) => <WasteGuidePanel key={wasteType.key} wasteType={wasteType} index={index} />)}
     </section>
   </>;
@@ -117,7 +117,7 @@ function WasteGuidePanel({ wasteType, index }: { wasteType: WasteTypeDTO; index:
     aria-label={`${t(stream.nameKey)}. ${t('wasteGuideExploreStream')}`}
     data-testid="waste-guide-page-panel"
     data-waste-key={wasteType.key}
-    className={`group relative isolate flex min-h-[210px] flex-1 flex-col justify-between overflow-hidden border-t-4 bg-ink-900 p-6 text-white transition-[flex] duration-500 ease-out focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 lg:h-full lg:min-h-0 lg:basis-0 xl:px-3 xl:transition-[flex] xl:duration-500 xl:hover:flex-[1.35] xl:focus-visible:flex-[1.35] 2xl:p-7 2xl:hover:flex-[1.65] 2xl:focus-visible:flex-[1.65] motion-reduce:transition-none sm:p-7 ${stream.border}`}
+    className={`group relative isolate flex min-h-[210px] flex-1 flex-col justify-between overflow-hidden border-t-4 bg-ink-900 p-6 text-white transition-[flex] duration-500 ease-out focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 lg:-mr-px lg:h-full lg:min-h-0 lg:basis-0 lg:last:mr-0 xl:px-3 xl:transition-[flex] xl:duration-500 xl:hover:flex-[1.35] xl:focus-visible:flex-[1.35] 2xl:p-7 2xl:hover:flex-[1.65] 2xl:focus-visible:flex-[1.65] motion-reduce:transition-none sm:p-7 ${stream.border}`}
   >
     <img
       src={stream.image}
