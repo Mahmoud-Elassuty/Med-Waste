@@ -76,6 +76,11 @@ async function fillRegistration(user: ReturnType<typeof userEvent.setup>, email 
 describe('authentication forms', () => {
   beforeEach(() => { setAuthToken(null); });
 
+  it('shows a localized message after Google sign-in is rate limited', async () => {
+    renderAuth('/login?google_error=rate_limited');
+    expect(await screen.findByRole('alert')).toHaveTextContent(t('authGoogleRateLimited'));
+  });
+
   it('registers a customer and carries the selected plan through to subscription', async () => {
     const user = userEvent.setup();
     renderAuth('/register?plan=standard');

@@ -32,4 +32,13 @@ describe('B2 authentication boundaries', () => {
     const response = await request(app).post('/api/auth/refresh').expect(401);
     expect(response.body.code).toBe('UNAUTHORIZED');
   });
+
+  it('redirects repeated Google sign-in attempts to a readable login error', async () => {
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      await request(app).get('/api/auth/google/callback?error=access_denied').expect(303);
+    }
+    const response = await request(app).get('/api/auth/google/callback?error=access_denied').expect(303);
+    expect(response.headers.location).toContain('/login?google_error=rate_limited');
+    expect(response.body).not.toMatchObject({ code: 'RATE_LIMITED' });
+  });
 });

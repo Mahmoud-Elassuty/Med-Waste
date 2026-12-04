@@ -12,7 +12,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { Input } from '../../components/ui/Input';
 import { Textarea } from '../../components/ui/Textarea';
 import { useChooseSubscription, useCreateGuestOrder, useCreateOrder, usePlans, useProfile, useProducts, useSubscription } from '../../hooks';
-import { useCart } from '../../lib/cart';
+import { cartStore, useCart } from '../../lib/cart';
 import { ProductImage } from '../../components/shop/ShopProductCard';
 import { formatShopMoney, calculateCartSubtotal } from '../../lib/shop/logic';
 import { t } from '../../lib/i18n';
@@ -60,16 +60,22 @@ export function CheckoutPage() {
 }
 
 function PaymentReturn({ sessionId }: { sessionId: string }) {
-  const cart = useCart();
+  const { status, user } = useAuth();
   const cleared = useRef(false);
   const session = useQuery({ queryKey: ['payment-session', sessionId], queryFn: () => getPaymentSessionStatus(sessionId),
     refetchInterval: (query) => query.state.data?.status === 'pending' || query.state.data?.status === 'refund_pending' ? 2000 : false });
   useEffect(() => {
-    if (session.data?.status === 'paid' && session.data.kind === 'order' && !cleared.current) {
-      cleared.current = true;
-      cart.clear();
-    }
-  }, [cart, session.data?.kind, session.data?.status]);
+    if (session.data?.status !== 'paid' || session.data.kind !== 'order' || cleared.current) return;
+    const key = `medwaste-checkout-cart:${sessionId}`;
+    let savedOwner: string | null = null;
+    try { savedOwner = sessionStorage.getItem(key); } catch { /* Storage can be disabled. */ }
+    if (savedOwner === 'cleared') { cleared.current = true; return; }
+    if (savedOwner === null && status === 'loading') return;
+    const checkoutOwner = savedOwner === null ? user?.id ?? null : savedOwner === 'guest' ? null : savedOwner;
+    cartStore.clearForOwner(checkoutOwner);
+    try { sessionStorage.setItem(key, 'cleared'); } catch { /* The in-memory cart is already clear. */ }
+    cleared.current = true;
+  }, [session.data?.kind, session.data?.status, sessionId, status, user?.id]);
   const paid = session.data?.status === 'paid';
   const failed = session.isError || session.data?.status === 'failed' || session.data?.status === 'refunded';
   return <section className="min-h-[60vh] bg-white-50 py-12"><Container><Card className="mx-auto grid max-w-3xl gap-4 p-6 sm:p-8">
@@ -213,6 +219,8 @@ function ProductCheckout() {
         const session = isCustomer
           ? await createStripeOrder({ items, ...parsed.data }, true)
           : await createStripeOrder({ items, ...parsed.data, guestContact: guestContact!.data }, false);
+        try { sessionStorage.setItem(`medwaste-checkout-cart:${session.sessionId}`, isCustomer && user ? user.id : 'guest'); }
+        catch { /* Checkout still works without session storage. */ }
         redirectToStripe(session.url);
         return;
       }

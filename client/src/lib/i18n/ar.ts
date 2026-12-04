@@ -510,6 +510,7 @@ export const ar: Record<string, string> = {
   "authOrContinueWith": "أو تابع باستخدام",
   "authGoogleAction": "المتابعة باستخدام Google",
   "authGoogleFailed": "تعذر إكمال الدخول بحساب Google. حاول مرة أخرى أو تواصل مع الدعم إذا كان البريد مستخدمًا بالفعل.",
+  "authGoogleRateLimited": "محاولات الدخول بحساب Google كثيرة. انتظر ١٥ دقيقة ثم حاول مرة أخرى.",
   "authGoogleSetupTitle": "أكمل بيانات منشأتك",
   "authGoogleSetupDescription": "تم التحقق من بريد Google. أضف بيانات المنشأة لإكمال حساب العميل.",
   "authGoogleSetupFailed": "تعذر حفظ بيانات المنشأة. تحقق منها وحاول مرة أخرى.",

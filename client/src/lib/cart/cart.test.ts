@@ -34,6 +34,18 @@ describe('cart store', () => {
     expect(localStorage.getItem('medwaste-cart')).toBe('[{"productId":"SKU-1","qty":4}]');
   });
 
+  it('clears the paid account cart even before that account is restored', () => {
+    cartStore.setOwner('customer-1');
+    cartStore.add('PAID-SKU');
+    cartStore.setOwner(null);
+    cartStore.add('GUEST-SKU');
+    cartStore.clearForOwner('customer-1');
+    expect(cartStore.getSnapshot()).toEqual([{ productId: 'GUEST-SKU', qty: 1 }]);
+    cartStore.setOwner('customer-1');
+    expect(cartStore.getSnapshot()).toEqual([]);
+    cartStore.setOwner(null);
+  });
+
   it('keeps the in-memory cart usable when localStorage fails', () => {
     vi.stubGlobal('localStorage', {
       getItem: () => { throw new Error('storage unavailable'); },

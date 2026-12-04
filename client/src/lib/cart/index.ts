@@ -80,6 +80,17 @@ export const cartStore = {
   clear(): void {
     update([]);
   },
+  clearForOwner(nextOwnerId: string | null): void {
+    if (ownerId === nextOwnerId) {
+      update([]);
+      return;
+    }
+    try {
+      globalThis.localStorage?.setItem(nextOwnerId ? `${STORAGE_KEY}:user:${nextOwnerId}` : STORAGE_KEY, '[]');
+    } catch {
+      // Keep the active cart usable when storage is unavailable.
+    }
+  },
   count(): number {
     return items.reduce((total, item) => total + item.qty, 0);
   },

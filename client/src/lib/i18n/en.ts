@@ -259,6 +259,7 @@ export const en = {
   authPassword: 'Password', authConfirmPassword: 'Confirm password', authLoginAction: 'Log in', authRegisterAction: 'Create account',
   authOrContinueWith: 'or continue with', authGoogleAction: 'Continue with Google',
   authGoogleFailed: 'Google sign-in could not be completed. Try again or contact support if this email is already in use.',
+  authGoogleRateLimited: 'Too many Google sign-in attempts. Please wait 15 minutes, then try again.',
   authGoogleSetupTitle: 'Complete your facility profile', authGoogleSetupDescription: 'Your Google email is verified. Add your facility details to finish creating your customer account.',
   authGoogleSetupFailed: 'Could not save your facility details. Please check them and try again.', authGoogleComplete: 'Finish setup', authBackToLogin: 'Back to login',
   authAlreadyAccount: 'Already have an account? Log in', authNeedAccount: 'New to MedWaste? Create an account',

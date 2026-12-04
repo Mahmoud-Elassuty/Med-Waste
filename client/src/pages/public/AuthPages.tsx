@@ -173,7 +173,7 @@ function LoginForm() {
 
   return <>
   <AuthFrame title={t('authLoginTitle')} description={t('authLoginDescription')} footer={<Link className="font-semibold text-teal-700 underline decoration-signal-500 underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500" to={`/register${getPreservedAuthSearch(location.search)}`}>{t('authNeedAccount')}</Link>}>
-    {new URLSearchParams(location.search).has('google_error') && <p role="alert" className="mb-4 rounded-xl border border-waste-infectious/30 bg-waste-infectious/5 p-3 text-sm text-waste-infectious">{t('authGoogleFailed')}</p>}
+    {new URLSearchParams(location.search).has('google_error') && <p role="alert" className="mb-4 rounded-xl border border-waste-infectious/30 bg-waste-infectious/5 p-3 text-sm text-waste-infectious">{t(new URLSearchParams(location.search).get('google_error') === 'rate_limited' ? 'authGoogleRateLimited' : 'authGoogleFailed')}</p>}
     <form noValidate onSubmit={onSubmit} className="grid gap-3 [&_input]:transition-colors [&_input]:hover:border-teal-700/60 [&_input:focus-visible]:ring-teal-700">
       <FormErrorSummary errors={showSummary ? summaryErrors : []} summaryRef={summaryRef} />
       <Input {...register('email')} label={t('authEmail')} type="email" autoComplete="email" required error={formState.errors.email?.message} />

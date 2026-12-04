@@ -74,6 +74,13 @@ const authLimit = rateLimit({
   legacyHeaders: false,
   message: { code: 'RATE_LIMITED', message: 'Too many attempts. Please try again later.' },
 });
+const googleLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (_req, res) => googleRedirect(res, 'login', { google_error: 'rate_limited' }),
+});
 const refreshLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 120,
@@ -140,7 +147,7 @@ async function sessionResponse(session: Session, res: Response, status = 200) {
 export function createAuthRouter() {
   const router = Router();
   router.use(requireTrustedOrigin);
-  router.get('/google/start', authLimit, async (req, res) => {
+  router.get('/google/start', googleLimit, async (req, res) => {
     const next = safeGoogleNext(req.query.next);
     res.clearCookie(GOOGLE_PENDING_COOKIE, googleCookieOptions);
     const result = await googleAuth(req, res).auth.signInWithOAuth({
@@ -152,7 +159,7 @@ export function createAuthRouter() {
     res.setHeader('Cache-Control', 'no-store');
     res.redirect(302, result.data.url);
   });
-  router.get('/google/callback', authLimit, async (req, res) => {
+  router.get('/google/callback', googleLimit, async (req, res) => {
     const next = safeGoogleNext(req.cookies?.[GOOGLE_NEXT_COOKIE]);
     res.clearCookie(GOOGLE_NEXT_COOKIE, googleCookieOptions);
     const code = typeof req.query.code === 'string' ? req.query.code : '';
@@ -171,7 +178,8 @@ export function createAuthRouter() {
       await database().user.update({ where: { id: existing.id }, data: { lastSignInAt: new Date() } });
       res.clearCookie(GOOGLE_PENDING_COOKIE, googleCookieOptions);
       res.cookie(COOKIE, result.data.session.refresh_token, cookieOptions);
-      return googleRedirect(res, 'finish', { next });
+      res.setHeader('Cache-Control', 'no-store');
+      return res.redirect(303, `${env.CLIENT_ORIGIN}${next}`);
     }
     const sameEmail = await database().user.findFirst({ where: { email: { equals: authUser.email, mode: 'insensitive' } } });
     if (sameEmail) return googleRedirect(res, 'login', { google_error: 'account' });
