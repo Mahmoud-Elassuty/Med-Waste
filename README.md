@@ -19,7 +19,7 @@ The React client and Express API are separate Vercel projects. The client forwar
 - A support chat backed by the server's Groq API proxy and a platform-specific knowledge base. The API key stays on the server.
 - Responsive layouts for mobile, tablet, and desktop, with reduced-motion support.
 
-Checkout supports Stripe hosted payments for shop products and one-month plan purchases when the server has both Stripe secrets configured. The customer is redirected to Stripe to enter card details; MedWaste never stores card numbers. Orders and plan requests are recorded only after a verified payment webhook. A paid plan still awaits admin activation. Without Stripe configuration, the existing demonstration checkout remains available and makes no real charge; never enter a real card number in that demo form. The optional xAI/Hugging Face image assistant is separate from the Groq support chat and requires its own configured provider and credits.
+Checkout supports Stripe hosted payments for shop products and one-month plan purchases when the server has both Stripe secrets configured. The customer is redirected to Stripe to enter card details; MedWaste never stores card numbers. Orders and plan requests are recorded only after a verified payment webhook. A paid plan still awaits admin activation. Without Stripe configuration, the clearly labeled demonstration checkout remains available and makes no real charge; it no longer asks for card details. The optional xAI/Hugging Face image assistant is separate from the Groq support chat and requires its own configured provider and credits.
 
 ## Technology
 
