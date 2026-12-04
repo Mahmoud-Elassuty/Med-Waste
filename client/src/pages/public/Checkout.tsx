@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCircleCheck } from '@fortawesome/free-solid-svg-icons';
+import { faArrowRight, faCircleCheck, faCreditCard, faLock, faShieldHalved } from '@fortawesome/free-solid-svg-icons';
 import { useForm } from 'react-hook-form';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { createGuestOrderInputSchema, createOrderInputSchema, type Order } from '@medwaste/shared';
@@ -20,12 +20,36 @@ import { formatMoney } from '../../lib/format';
 import { useToast } from '../../components/ui/Toast';
 import { useAuth } from '../../lib/auth/AuthProvider';
 import { RequireRole } from '../../routes/AuthGuards';
-import { DemoPaymentFields, useDemoPayment } from '../../components/checkout/DemoPaymentFields';
 import { createStripeOrder, createStripePlan, getPaymentConfig, getPaymentSessionStatus, redirectToStripe } from '../../lib/payments';
 
 type CheckoutFormValues = { shippingAddress: string; city: string; notes: string; name: string; facility: string; email: string; phone: string };
 const checkoutFieldsSchema = createOrderInputSchema.pick({ shippingAddress: true, city: true, notes: true });
 const guestContactSchema = createGuestOrderInputSchema.shape.guestContact;
+
+function CheckoutSteps({ plan = false }: { plan?: boolean }) {
+  return <ol className="mt-6 grid grid-cols-3 gap-2 rounded-2xl border border-mist-100 bg-white p-2 text-center text-[11px] font-semibold text-slate-500 sm:text-sm" aria-label={t('checkoutStepsLabel')}>
+    {[t(plan ? 'checkoutStepPlan' : 'checkoutStepDelivery'), t('checkoutStepReview'), t('checkoutStepPayment')].map((label, index) =>
+      <li key={label} className={`flex min-w-0 items-center justify-center gap-2 rounded-xl px-2 py-2.5 ${index === 2 ? 'bg-teal-700 text-white' : 'bg-white-50 text-ink-900'}`}>
+        <span className={`grid size-5 shrink-0 place-items-center rounded-full text-[10px] ${index === 2 ? 'bg-signal-500 text-ink-900' : 'bg-mist-100 text-teal-700'}`}>{index + 1}</span>
+        <span className="truncate">{label}</span>
+      </li>)}
+  </ol>;
+}
+
+function PaymentMethodPanel({ mode }: { mode: 'test' | 'live' | 'unconfigured' }) {
+  const connected = mode !== 'unconfigured';
+  return <div className="overflow-hidden rounded-2xl border border-mist-100 bg-white">
+    <div className="flex items-center gap-3 p-4 sm:p-5">
+      <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-mist-100 text-teal-700"><FontAwesomeIcon icon={faCreditCard} aria-hidden="true" /></span>
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold text-ink-900">{t(connected ? 'checkoutStripeMethod' : 'checkoutSubscriptionDemoMethod')}</p>
+        <p className="mt-0.5 text-xs text-slate-500">{t(connected ? 'checkoutStripeHosted' : 'checkoutDemoHosted')}</p>
+      </div>
+      <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${mode === 'live' ? 'bg-teal-700 text-white' : 'bg-signal-500/25 text-ink-900'}`}>{t(mode === 'live' ? 'checkoutLiveBadge' : mode === 'test' ? 'checkoutTestBadge' : 'checkoutDemoBadge')}</span>
+    </div>
+    <p className="border-t border-mist-100 bg-white-50 px-4 py-3 text-xs leading-5 text-slate-500 sm:px-5">{t(mode === 'test' ? 'checkoutStripeTestNotice' : mode === 'live' ? 'checkoutStripeLiveNotice' : 'checkoutDemoNotice')}</p>
+  </div>;
+}
 
 export function CheckoutPage() {
   const [searchParams] = useSearchParams();
@@ -65,7 +89,6 @@ function SubscriptionCheckout({ planCode }: { planCode: string }) {
   const chooseSubscription = useChooseSubscription();
   const stripeConfig = useQuery({ queryKey: ['payment-config'], queryFn: getPaymentConfig, staleTime: 60_000 });
   const toast = useToast();
-  const payment = useDemoPayment();
   const [redirecting, setRedirecting] = useState(false);
   const plans = plansQuery.data ?? [];
   const plan = plans.find(({ code }) => code === planCode);
@@ -81,10 +104,8 @@ function SubscriptionCheckout({ planCode }: { planCode: string }) {
       catch { setRedirecting(false); toast.error(t('checkoutStripeStartFailed')); }
       return;
     }
-    if (!payment.validate()) return;
     try {
       await chooseSubscription.mutateAsync({ packageId: plan.code });
-      payment.clear();
       toast.success(t('checkoutSubscriptionPaymentSuccess'));
       navigate('/app/subscription', { replace: true });
     } catch {
@@ -100,13 +121,14 @@ function SubscriptionCheckout({ planCode }: { planCode: string }) {
   return <section className="bg-white-50 py-8 sm:py-12">
     <Container>
       <div className="mx-auto max-w-5xl">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-teal-700">{t('checkoutSubscriptionEyebrow')}</p>
+        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-teal-700">{t(stripeConfig.data?.enabled ? 'checkoutStripeEyebrow' : 'checkoutSubscriptionEyebrow')}</p>
         <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-ink-900 sm:text-4xl">{t('checkoutSubscriptionTitle')}</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">{t('checkoutSubscriptionSubtitle')}</p>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">{t(stripeConfig.data?.enabled ? 'checkoutStripePlanSubtitle' : 'checkoutSubscriptionSubtitle')}</p>
+        <CheckoutSteps plan />
 
-        <div className="mt-6 grid min-w-0 gap-5 lg:grid-cols-[1fr_0.9fr]">
+        <div className="mt-5 grid min-w-0 gap-5 lg:grid-cols-[1fr_0.9fr] lg:items-start">
           <Card className="grid content-start gap-5 p-5 sm:p-6">
-            <h2 className="font-display text-xl font-semibold text-ink-900">{t('checkoutSubscriptionPlanHeading')}</h2>
+            <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-ink-900"><span className="grid size-8 place-items-center rounded-lg bg-mist-100 font-sans text-xs text-teal-700">01</span>{t('checkoutSubscriptionPlanHeading')}</h2>
             <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-mist-100 bg-white-50 p-4">
               <div><p className="font-semibold text-ink-900">{plan.name}</p><p className="mt-1 text-sm text-slate-500">{t('customerMonth')}</p></div>
               <strong className="font-display text-2xl tabular-nums text-ink-900">{formatMoney(plan.priceMonthly)}</strong>
@@ -114,15 +136,13 @@ function SubscriptionCheckout({ planCode }: { planCode: string }) {
             <p className="text-sm leading-6 text-slate-500">{t('customerActivationReview')}</p>
           </Card>
 
-          <Card className="grid content-start gap-5 p-5 sm:p-6">
-            <h2 className="font-display text-xl font-semibold text-ink-900">{t('checkoutSubscriptionPaymentHeading')}</h2>
+          <Card className="grid content-start gap-5 border-t-4 border-t-signal-500 p-5 sm:p-6 lg:sticky lg:top-24">
+            <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-ink-900"><span className="grid size-8 place-items-center rounded-lg bg-mist-100 font-sans text-xs text-teal-700">02</span>{t('checkoutSubscriptionPaymentHeading')}</h2>
             {new URLSearchParams(window.location.search).get('payment') === 'cancelled' && <p role="status" className="rounded-xl border border-mist-100 bg-white p-3 text-sm text-ink-900">{t('checkoutStripeCancelled')}</p>}
-            <div className="rounded-2xl border border-teal-700/20 bg-mist-100 p-4">
-              <p className="font-semibold text-ink-900">{t(stripeConfig.data?.enabled ? 'checkoutStripeMethod' : 'checkoutSubscriptionDemoMethod')}</p>
-              <p className="mt-2 text-sm leading-6 text-slate-500">{t(stripeConfig.data?.enabled ? stripeConfig.data.mode === 'test' ? 'checkoutStripeTestNotice' : 'checkoutStripeLiveNotice' : 'checkoutSubscriptionDemoNotice')}</p>
-            </div>
-            {!stripeConfig.data?.enabled && <DemoPaymentFields payment={payment} />}
-            <Button type="button" size="lg" className="w-full" disabled={chooseSubscription.isPending || redirecting} loading={chooseSubscription.isPending || redirecting} onClick={() => void submitDemoPayment()}>{t(stripeConfig.data?.enabled ? 'checkoutStripePay' : 'checkoutSubscriptionConfirmPayment')}</Button>
+            <PaymentMethodPanel mode={stripeConfig.data?.mode ?? 'unconfigured'} />
+            <div className="flex items-center justify-between gap-3 border-t border-mist-100 pt-4"><span className="text-sm text-slate-500">{t('checkoutTotalDue')}</span><strong className="font-display text-2xl tabular-nums text-ink-900">{formatMoney(plan.priceMonthly)}</strong></div>
+            <Button type="button" size="lg" className="w-full" trailingIcon={faArrowRight} disabled={chooseSubscription.isPending || redirecting} loading={chooseSubscription.isPending || redirecting} onClick={() => void submitDemoPayment()}>{t(stripeConfig.data?.enabled ? stripeConfig.data.mode === 'test' ? 'checkoutStripeTestPay' : 'checkoutStripePay' : 'checkoutSubscriptionConfirmPayment')}</Button>
+            {stripeConfig.data?.enabled && <p className="flex items-start gap-2 text-xs leading-5 text-slate-500"><FontAwesomeIcon icon={faLock} className="mt-0.5 text-teal-700" aria-hidden="true" />{t('checkoutStripeSecurity')}</p>}
             <Button to="/app/subscription" variant="outline" className="w-full">{t('checkoutBackToSubscription')}</Button>
           </Card>
         </div>
@@ -142,7 +162,6 @@ function ProductCheckout() {
   const createGuestOrder = useCreateGuestOrder();
   const stripeConfig = useQuery({ queryKey: ['payment-config'], queryFn: getPaymentConfig, staleTime: 60_000 });
   const [guestOrderPlaced, setGuestOrderPlaced] = useState<Order | null>(null);
-  const payment = useDemoPayment();
   const [redirecting, setRedirecting] = useState(false);
   const { register, handleSubmit, reset, setError, formState } = useForm<CheckoutFormValues>({
     defaultValues: { shippingAddress: '', city: '', notes: '', name: '', facility: '', email: '', phone: '' },
@@ -183,7 +202,6 @@ function ProductCheckout() {
       }
       return;
     }
-    if (!stripeConfig.data?.enabled && !payment.validate()) return;
     const items = rows.flatMap(({ item, product }) => product ? [{ productId: item.productId, quantity: item.qty }] : []);
     if (!items.length || missingProducts) {
       setError('root.server', { type: 'server', message: t('checkoutProductsUnavailable') });
@@ -202,7 +220,6 @@ function ProductCheckout() {
         ? await createOrder.mutateAsync({ items, ...parsed.data })
         : await createGuestOrder.mutateAsync({ items, ...parsed.data, guestContact: guestContact!.data });
       cart.clear();
-      payment.clear();
       if (isCustomer) navigate(`/app/orders/${encodeURIComponent(order.id)}`, { replace: true, state: { demoPaid: true } });
       else setGuestOrderPlaced(order);
     } catch {
@@ -225,13 +242,14 @@ function ProductCheckout() {
   return <section className="bg-white-50 py-8 sm:py-12">
     <Container>
       <div className="mx-auto max-w-5xl">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-teal-700">{t('checkoutEyebrow')}</p>
+        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-teal-700">{t(stripeConfig.data?.enabled ? 'checkoutStripeEyebrow' : 'checkoutEyebrow')}</p>
         <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-ink-900 sm:text-4xl">{t('checkoutTitle')}</h1>
-        <p className="mt-2 text-sm text-slate-500">{t('checkoutSubtitle')}</p>
+        <p className="mt-2 text-sm leading-6 text-slate-500">{t(stripeConfig.data?.enabled ? 'checkoutStripeOrderSubtitle' : 'checkoutSubtitle')}</p>
+        <CheckoutSteps />
 
-        <form noValidate onSubmit={onSubmit} className="mt-6 grid min-w-0 gap-5 lg:grid-cols-[1fr_0.9fr]">
+        <form noValidate onSubmit={onSubmit} className="mt-5 grid min-w-0 gap-5 lg:grid-cols-[1fr_0.9fr] lg:items-start">
           <Card className="grid content-start gap-4 p-5 sm:p-6">
-            <h2 className="font-display text-xl font-semibold text-ink-900">{t('checkoutDeliveryHeading')}</h2>
+            <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-ink-900"><span className="grid size-8 place-items-center rounded-lg bg-mist-100 font-sans text-xs text-teal-700">01</span>{t('checkoutDeliveryHeading')}</h2>
             {new URLSearchParams(window.location.search).get('payment') === 'cancelled' && <p role="status" className="rounded-xl border border-mist-100 bg-white p-3 text-sm text-ink-900">{t('checkoutStripeCancelled')}</p>}
             {!isCustomer && <>
               <Input label={t('checkoutContactName')} autoComplete="name" required error={formState.errors.name?.message} {...register('name')} />
@@ -242,11 +260,10 @@ function ProductCheckout() {
             <Input label={t('checkoutAddress')} autoComplete="street-address" required error={formState.errors.shippingAddress ? t('checkoutAddressInvalid') : undefined} {...register('shippingAddress')} />
             <Input label={t('checkoutCity')} autoComplete="address-level2" required error={formState.errors.city ? t('checkoutCityInvalid') : undefined} {...register('city')} />
             <Textarea label={t('checkoutNotes')} rows={3} error={formState.errors.notes ? t('checkoutNotesInvalid') : undefined} {...register('notes')} />
-            <p className="rounded-2xl border border-teal-700/15 bg-mist-100 p-4 text-sm leading-6 text-ink-900">{t(stripeConfig.data?.enabled ? stripeConfig.data.mode === 'test' ? 'checkoutStripeTestNotice' : 'checkoutStripeLiveNotice' : 'checkoutDemoNotice')}</p>
           </Card>
 
-          <Card className="grid content-start gap-4 p-5 sm:p-6">
-            <h2 className="font-display text-xl font-semibold text-ink-900">{t('checkoutReviewHeading')}</h2>
+          <Card className="grid content-start gap-4 border-t-4 border-t-signal-500 p-5 sm:p-6 lg:sticky lg:top-24">
+            <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-ink-900"><span className="grid size-8 place-items-center rounded-lg bg-mist-100 font-sans text-xs text-teal-700">02</span>{t('checkoutReviewHeading')}</h2>
             <ul className="divide-y divide-mist-100">
               {rows.map(({ item, product }) => <li key={item.productId} className="flex min-w-0 items-start justify-between gap-3 py-3 first:pt-0">
                 <div className="flex min-w-0 items-start gap-3">
@@ -257,12 +274,13 @@ function ProductCheckout() {
               </li>)}
             </ul>
             <div className="flex items-center justify-between gap-4 border-t border-mist-100 pt-4">
-              <span className="text-sm font-medium text-slate-500">{t('shopSubtotal')}</span>
-              <strong className="font-display text-xl tabular-nums text-ink-900">{formatShopMoney(subtotal)}</strong>
+              <span className="text-sm font-medium text-slate-500">{t('checkoutTotalDue')}</span>
+              <strong className="font-display text-2xl tabular-nums text-ink-900">{formatShopMoney(subtotal)}</strong>
             </div>
-            {!stripeConfig.data?.enabled && <DemoPaymentFields payment={payment} />}
+            <PaymentMethodPanel mode={stripeConfig.data?.mode ?? 'unconfigured'} />
             {formState.errors.root?.server && <p role="alert" className="rounded-xl border border-waste-infectious/30 bg-waste-infectious/5 p-3 text-sm text-ink-900">{formState.errors.root.server.message}</p>}
-            <Button type="submit" size="lg" className="w-full" disabled={missingProducts || createOrder.isPending || createGuestOrder.isPending || redirecting} loading={createOrder.isPending || createGuestOrder.isPending || redirecting}>{t(stripeConfig.data?.enabled ? 'checkoutStripePay' : 'checkoutPlaceDemoOrder')}</Button>
+            <Button type="submit" size="lg" className="w-full" trailingIcon={faArrowRight} disabled={missingProducts || createOrder.isPending || createGuestOrder.isPending || redirecting} loading={createOrder.isPending || createGuestOrder.isPending || redirecting}>{t(stripeConfig.data?.enabled ? stripeConfig.data.mode === 'test' ? 'checkoutStripeTestPay' : 'checkoutStripePay' : 'checkoutPlaceDemoOrder')}</Button>
+            {stripeConfig.data?.enabled && <p className="flex items-start gap-2 text-xs leading-5 text-slate-500"><FontAwesomeIcon icon={faShieldHalved} className="mt-0.5 text-teal-700" aria-hidden="true" />{t('checkoutStripeSecurity')}</p>}
           </Card>
         </form>
       </div>
