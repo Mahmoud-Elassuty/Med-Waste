@@ -6,8 +6,10 @@ import { useCustomerNotifications, useMarkNotificationRead } from '../../hooks/u
 import { formatCustomerTimestamp } from '../../lib/customer/format';
 import { t } from '../../lib/i18n';
 import { cn } from '../../lib/cn';
+import { useLocale } from '../../lib/i18n/LocaleProvider';
 
 export function NotificationBell({ variant = 'dashboard' }: { variant?: 'dashboard' | 'public' }) {
+  useLocale();
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const feed = useCustomerNotifications();
@@ -18,7 +20,7 @@ export function NotificationBell({ variant = 'dashboard' }: { variant?: 'dashboa
   return <>
     <button ref={triggerRef} type="button" aria-label={unreadCount ? `${t('navNotifications')}, ${unreadCount} ${t('notificationsUnread')}` : t('navNotifications')}
       aria-haspopup="dialog" aria-expanded={open} onClick={() => { setOpen(true); void feed.refetch(); }}
-      className={cn('relative grid h-11 w-11 shrink-0 place-items-center rounded-full text-teal-700 transition-colors hover:bg-mist-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500', variant === 'public' && 'h-10 w-10 border border-mist-100 bg-white-50 shadow-sm hover:border-teal-700/30 sm:h-11 sm:w-11')}>
+      className={cn('relative grid h-11 w-11 shrink-0 place-items-center rounded-full text-teal-700 transition-colors hover:bg-mist-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500', variant === 'public' && 'border border-mist-100 bg-white-50 hover:border-teal-700/30')}>
       <FontAwesomeIcon icon={faBell} aria-hidden="true" />
       {unreadCount > 0 && <span aria-hidden="true" className="absolute right-0 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-signal-500 px-1 text-[10px] font-bold text-ink-900">{unreadCount > 9 ? '9+' : unreadCount}</span>}
     </button>

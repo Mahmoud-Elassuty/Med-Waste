@@ -6,7 +6,9 @@ import { faArrowLeft, faArrowRight, faCircleCheck, faRotateRight } from '@fortaw
 import { ApiError, verifyManifest } from '../../lib/api';
 import { wasteTypes } from '../../content/wasteTypes';
 import type { PublicManifest } from '@medwaste/shared';
-import { t } from '../../lib/i18n';
+import { getActiveLocale, t } from '../../lib/i18n';
+import { localizeWaste } from '../../lib/i18n/localizeContent';
+import { formatKg } from '../../lib/customer/format';
 import { queryKeys } from '../../lib/queryKeys';
 import { Breadcrumbs } from '../../components/ui/Breadcrumbs';
 import { Button } from '../../components/ui/Button';
@@ -22,11 +24,12 @@ export function normalizeManifestCode(code: string): string {
 
 function formatIssuedDate(value: string): string {
   const date = new Date(value);
-  return new Intl.DateTimeFormat('en-EG', { dateStyle: 'medium' }).format(date);
+  return new Intl.DateTimeFormat(getActiveLocale() === 'ar' ? 'ar-EG' : 'en-EG', { dateStyle: 'medium' }).format(date);
 }
 
 function wasteStreamLabel(value: string): string {
-  return wasteTypes.find(({ key }) => key === value)?.name ?? value;
+  const waste = wasteTypes.find(({ key }) => key === value);
+  return waste ? localizeWaste(waste, getActiveLocale()).name : value;
 }
 
 function ManifestResult({ manifest }: { manifest: PublicManifest }) {
@@ -52,11 +55,11 @@ function ManifestResult({ manifest }: { manifest: PublicManifest }) {
         </div>
         {manifest.items.map((item) => <div key={item.wasteType} className="grid grid-cols-[1fr_auto] items-center gap-4 border-b border-mist-100 py-3 text-sm last:border-0">
           <span>{wasteStreamLabel(item.wasteType)}</span>
-          <span className="font-mono tabular-nums">{item.recordedKg.toLocaleString('en-EG', { maximumFractionDigits: 2 })} kg</span>
+          <span className="font-mono tabular-nums">{formatKg(item.recordedKg)}</span>
         </div>)}
         <div className="flex items-baseline justify-between gap-4 border-t border-mist-100 pt-4">
           <span className="font-semibold text-ink-900">{t('verifyTotal')}</span>
-          <span className="font-mono text-lg font-bold tabular-nums text-ink-900">{manifest.totalKg.toLocaleString('en-EG', { maximumFractionDigits: 2 })} kg</span>
+          <span className="font-mono text-lg font-bold tabular-nums text-ink-900">{formatKg(manifest.totalKg)}</span>
         </div>
       </div>
     </div>

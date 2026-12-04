@@ -29,6 +29,7 @@ const CustomerPickupsPage = lazy(() => import('../pages/dashboard/customer/Picku
 const CustomerPickupDetailPage = lazy(() => import('../pages/dashboard/customer/PickupDetailPage').then(({ PickupDetailPage: Component }) => ({ default: Component })));
 const CustomerRequestPickupPage = lazy(() => import('../pages/dashboard/customer/RequestPickupPage').then(({ RequestPickupPage: Component }) => ({ default: Component })));
 const CustomerOrdersPage = lazy(() => import('../pages/dashboard/customer/OrdersPage').then(({ OrdersPage: Component }) => ({ default: Component })));
+const CustomerReportsPage = lazy(() => import('../pages/dashboard/customer/ReportsPage').then(({ ReportsPage: Component }) => ({ default: Component })));
 const CustomerOrderDetailPage = lazy(() => import('../pages/dashboard/customer/OrdersPage').then(({ OrderDetailPage: Component }) => ({ default: Component })));
 const CustomerSettingsPage = lazy(() => import('../pages/dashboard/customer/SettingsPage').then(({ SettingsPage: Component }) => ({ default: Component })));
 const AdminPickupsPage = lazy(() => import('../pages/dashboard/admin/PickupsPage').then(({ AdminPickupsPage: Component }) => ({ default: Component })));
@@ -46,6 +47,7 @@ const AdminPackagesPage = lazy(() => import('../pages/dashboard/admin/PackagesPa
 const AdminSettingsPage = lazy(() => import('../pages/dashboard/admin/SettingsPage').then(({ AdminSettingsPage: Component }) => ({ default: Component })));
 const LoginPage = lazy(() => import('../pages/public/AuthPages').then(({ LoginPage: Component }) => ({ default: Component })));
 const RegisterPage = lazy(() => import('../pages/public/AuthPages').then(({ RegisterPage: Component }) => ({ default: Component })));
+const GoogleFinishPage = lazy(() => import('../pages/public/AuthPages').then(({ GoogleFinishPage: Component }) => ({ default: Component })));
 const CheckoutPage = lazy(() => import('../pages/public/Checkout').then(({ CheckoutPage: Component }) => ({ default: Component })));
 
 function RouteFallback() {
@@ -76,6 +78,7 @@ export const router = createBrowserRouter([
     { path: '/contact', element: lazyRoute(ContactPage), handle: { titleKey: 'navContact' } },
     { path: '/login', element: lazyRoute(LoginPage), handle: { titleKey: 'navLogin' } },
     { path: '/register', element: lazyRoute(RegisterPage), handle: { titleKey: 'navGetStarted' } },
+    { path: '/auth/google/finish', element: lazyRoute(GoogleFinishPage), handle: { titleKey: 'navLogin' } },
     { path: '/terms', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'footerTerms' } },
     { path: '/privacy', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'footerPrivacy' } },
     { path: '/medical-waste-policy', element: lazyRoute(RoutePlaceholder), handle: { titleKey: 'footerPolicy' } },
@@ -90,6 +93,7 @@ export const router = createBrowserRouter([
     pickupDetail: lazyRoute(CustomerPickupDetailPage),
     requestPickup: lazyRoute(CustomerRequestPickupPage),
     orders: lazyRoute(CustomerOrdersPage),
+    reports: lazyRoute(CustomerReportsPage),
     orderDetail: lazyRoute(CustomerOrderDetailPage),
     settings: lazyRoute(CustomerSettingsPage),
   }) },

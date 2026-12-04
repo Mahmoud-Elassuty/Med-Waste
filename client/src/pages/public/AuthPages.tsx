@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useForm, type FieldPath, type UseFormRegisterReturn } from 'react-hook-form';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
+import { faGoogle } from '@fortawesome/free-brands-svg-icons';
 import { m, useReducedMotion } from 'motion/react';
-import { ApiError } from '../../lib/api';
+import { ApiError, completeGoogleProfile, getGooglePendingProfile, googleSignInUrl } from '../../lib/api';
 import { GuestOnly } from '../../routes/AuthGuards';
 import { Button } from '../../components/ui/Button';
 import { Container } from '../../components/ui/Container';
 import { Input } from '../../components/ui/Input';
 import { useAuth } from '../../lib/auth/AuthProvider';
-import { getPostAuthPath, getPreservedAuthSearch } from '../../lib/auth/authRedirect';
+import { getPostAuthPath, getPreservedAuthSearch, getSafeNextPath } from '../../lib/auth/authRedirect';
 import { loginInputSchema, registerFormSchema, type LoginInput, type RegisterFormInput, type RegisterInput } from '@medwaste/shared';
 import { t } from '../../lib/i18n';
 import { LogoMark } from '../../components/brand/LogoMark';
@@ -73,6 +75,16 @@ function PasswordField({ label, autoComplete, error, registerProps }: {
     <button type="button" onClick={() => setVisible((value) => !value)} aria-label={t(visible ? 'authHidePassword' : 'authShowPassword')} aria-pressed={visible} className="absolute bottom-0 right-1 grid h-11 w-11 place-items-center rounded-full text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500">
       <FontAwesomeIcon aria-hidden="true" icon={visible ? faEyeSlash : faEye} />
     </button>
+  </div>;
+}
+
+function GoogleSignIn({ search }: { search: string }) {
+  if (import.meta.env.VITE_USE_MOCK === 'true') return null;
+  return <div className="mt-4 grid gap-3">
+    <div className="flex items-center gap-3 text-xs text-slate-500"><span className="h-px flex-1 bg-mist-100" />{t('authOrContinueWith')}<span className="h-px flex-1 bg-mist-100" /></div>
+    <a href={googleSignInUrl(getPostAuthPath('customer', search))} className="inline-flex min-h-12 items-center justify-center gap-3 rounded-xl border border-mist-100 bg-white px-4 text-sm font-semibold text-ink-900 transition-colors hover:border-teal-700/40 hover:bg-white-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700">
+      <FontAwesomeIcon icon={faGoogle} aria-hidden="true" className="text-base text-teal-700" />{t('authGoogleAction')}
+    </a>
   </div>;
 }
 
@@ -161,12 +173,14 @@ function LoginForm() {
 
   return <>
   <AuthFrame title={t('authLoginTitle')} description={t('authLoginDescription')} footer={<Link className="font-semibold text-teal-700 underline decoration-signal-500 underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500" to={`/register${getPreservedAuthSearch(location.search)}`}>{t('authNeedAccount')}</Link>}>
+    {new URLSearchParams(location.search).has('google_error') && <p role="alert" className="mb-4 rounded-xl border border-waste-infectious/30 bg-waste-infectious/5 p-3 text-sm text-waste-infectious">{t('authGoogleFailed')}</p>}
     <form noValidate onSubmit={onSubmit} className="grid gap-3 [&_input]:transition-colors [&_input]:hover:border-teal-700/60 [&_input:focus-visible]:ring-teal-700">
       <FormErrorSummary errors={showSummary ? summaryErrors : []} summaryRef={summaryRef} />
       <Input {...register('email')} label={t('authEmail')} type="email" autoComplete="email" required error={formState.errors.email?.message} />
       <PasswordField label={t('authPassword')} autoComplete="current-password" error={formState.errors.password?.message} registerProps={register('password')} />
       <Button type="submit" size="lg" loading={formState.isSubmitting} disabled={formState.isSubmitting} className="mt-1 w-full border-teal-700 bg-gradient-to-r from-teal-700 to-emerald-600 text-white shadow-lg shadow-teal-700/20 hover:from-teal-800 hover:to-emerald-700">{t('authLoginAction')}</Button>
     </form>
+    <GoogleSignIn search={location.search} />
     {import.meta.env.VITE_USE_MOCK === 'true' && <div className="mt-6 border-t border-mist-100 pt-5">
       <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">{t('authDemoHeading')}</p>
       <div className="mt-3 flex flex-wrap gap-2">
@@ -182,6 +196,37 @@ function LoginForm() {
 
 export function RegisterPage() {
   return <GuestOnly><RegisterForm /></GuestOnly>;
+}
+
+export function GoogleFinishPage() {
+  const { status, user } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const next = getSafeNextPath(new URLSearchParams(location.search).get('next')) ?? '/app';
+  const pending = useQuery({ queryKey: ['auth', 'google', 'pending'], queryFn: getGooglePendingProfile, enabled: status === 'unauthenticated', retry: false });
+  const { register, handleSubmit, setValue, formState } = useForm<{ facilityName: string; contactName: string; phone: string }>({ defaultValues: { facilityName: '', contactName: '', phone: '' } });
+  const [submitError, setSubmitError] = useState(false);
+  useEffect(() => { if (status === 'authenticated' && user) navigate(next, { replace: true }); }, [status, user, next, navigate]);
+  useEffect(() => { if (pending.data?.contactName) setValue('contactName', pending.data.contactName); }, [pending.data?.contactName, setValue]);
+  const onSubmit = handleSubmit(async (values) => {
+    setSubmitError(false);
+    try {
+      await completeGoogleProfile(values);
+      window.location.replace(next);
+    } catch { setSubmitError(true); }
+  });
+  return <AuthFrame title={t('authGoogleSetupTitle')} description={t('authGoogleSetupDescription')} footer={<Link to="/login" className="font-semibold text-teal-700 underline underline-offset-4">{t('authBackToLogin')}</Link>}>
+    {status === 'loading' || status === 'authenticated' || pending.isPending ? <p role="status" className="text-sm text-slate-500">{t('authLoading')}</p>
+      : pending.isError ? <p role="alert" className="rounded-xl border border-waste-infectious/30 bg-waste-infectious/5 p-3 text-sm text-waste-infectious">{t('authGoogleFailed')}</p>
+        : <form noValidate onSubmit={onSubmit} className="grid gap-3">
+          <p className="break-all rounded-xl bg-white-50 p-3 text-sm text-slate-500">{pending.data.email}</p>
+          <Input {...register('facilityName', { required: t('authErrorRequired') })} label={t('authFacilityName')} autoComplete="organization" required error={formState.errors.facilityName?.message} />
+          <Input {...register('contactName', { required: t('authErrorRequired') })} label={t('authContactName')} autoComplete="name" required error={formState.errors.contactName?.message} />
+          <Input {...register('phone', { required: t('authErrorRequired'), minLength: { value: 5, message: t('authErrorPhoneInvalid') } })} label={t('authPhone')} type="tel" autoComplete="tel" required error={formState.errors.phone?.message} />
+          {submitError && <p role="alert" className="text-sm text-waste-infectious">{t('authGoogleSetupFailed')}</p>}
+          <Button type="submit" size="lg" loading={formState.isSubmitting} disabled={formState.isSubmitting} className="w-full">{t('authGoogleComplete')}</Button>
+        </form>}
+  </AuthFrame>;
 }
 
 function RegisterForm() {
@@ -241,5 +286,6 @@ function RegisterForm() {
       <PasswordField label={t('authConfirmPassword')} autoComplete="new-password" error={formState.errors.confirmPassword?.message} registerProps={register('confirmPassword')} />
       <Button type="submit" size="lg" loading={formState.isSubmitting} disabled={formState.isSubmitting} className="mt-1 w-full border-teal-700 bg-gradient-to-r from-teal-700 to-emerald-600 text-white shadow-lg shadow-teal-700/20 hover:from-teal-800 hover:to-emerald-700">{t('authRegisterAction')}</Button>
     </form>
+    <GoogleSignIn search={location.search} />
   </AuthFrame>;
 }

@@ -16,7 +16,7 @@ const socialLinks = [
 
 /** Light brand footer; compact mode is used in signed-in customer layouts. */
 export function Footer({ compact = false }: { compact?: boolean }) {
-  if (compact) return <footer className="border-t border-mist-100 bg-footer py-5 text-ink-900">
+  if (compact) return <footer dir="ltr" className="border-t border-mist-100 bg-footer py-5 text-ink-900">
     <Container className="flex flex-col items-center justify-between gap-3 text-center text-xs sm:flex-row sm:text-left">
       <Logo tone="onLight" size="sm" />
       <span>{formatFooterCopyright()}</span>
@@ -25,17 +25,17 @@ export function Footer({ compact = false }: { compact?: boolean }) {
     </Container>
   </footer>;
 
-  return <footer className="border-t border-t-signal-500 bg-footer text-ink-900 md:border-t-4">
+  return <footer dir="ltr" className="border-t border-t-signal-500 bg-footer text-ink-900 md:border-t-4">
     <Container className="grid justify-items-center gap-1.5 py-3 text-center md:hidden">
       <Logo tone="onLight" size="xs" />
-      <p className="text-[11px] text-slate-500">Egypt · <Link to="/contact" className="font-semibold text-teal-700 underline underline-offset-2">{t('navContact')}</Link></p>
+      <p className="text-[11px] text-slate-500">{t('footerEgypt')} · <Link to="/contact" className="font-semibold text-teal-700 underline underline-offset-2">{t('navContact')}</Link></p>
       <p className="text-[11px] text-slate-500">{t('tagline')}</p>
       <div role="group" aria-label={t('footerSocial')} className="flex gap-2">{socialLinks.filter(({ href }) => href).map(({ icon, label, href }) => <a key={label} href={href} aria-label={t(label)} rel="noopener noreferrer" target="_blank" className="grid h-8 w-8 place-items-center rounded-full border border-mist-100 bg-white text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"><FontAwesomeIcon icon={icon} aria-hidden="true" /></a>)}</div>
     </Container>
     <Container className="hidden items-start gap-10 py-8 md:grid md:grid-cols-[1.4fr_2fr]">
       <div className="flex w-full min-w-0 items-center justify-between gap-3 md:grid md:w-auto md:content-start md:justify-items-start md:gap-4">
         <Logo tone="onLight" size="sm" />
-        {site.address && <p className="hidden max-w-xs text-sm leading-6 text-slate-500 md:block">{site.address}</p>}
+        {site.address && <p className="hidden max-w-xs text-sm leading-6 text-slate-500 md:block">{site.address === 'Egypt' ? t('footerEgypt') : site.address}</p>}
         {socialLinks.some(({ href }) => href) && <nav aria-label={t('footerSocial')} className="flex shrink-0 gap-1 md:gap-2.5">
           {socialLinks.filter(({ href }) => href).map(({ icon, label, href }) => <a key={label} href={href} aria-label={t(label)} rel="noopener noreferrer" target="_blank" className="group grid h-8 w-8 place-items-center rounded-full border border-mist-100 bg-white text-slate-500 transition-[transform,border-color,color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-teal-700 hover:text-teal-700 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-900 motion-reduce:transform-none motion-reduce:transition-none md:h-9 md:w-9">
             <FontAwesomeIcon icon={icon} aria-hidden="true" className="transition-transform duration-200 group-hover:rotate-6 group-hover:scale-110 motion-reduce:transition-none" />

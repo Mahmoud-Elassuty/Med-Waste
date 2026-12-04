@@ -1,5 +1,5 @@
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
-import { faBoxOpen, faBoxesStacked, faCalendarCheck, faCreditCard, faGauge, faGear, faHouse, faMessage, faPeopleGroup, faStore, faTruck } from '@fortawesome/free-solid-svg-icons';
+import { faBoxOpen, faBoxesStacked, faCalendarCheck, faChartPie, faCreditCard, faGauge, faGear, faHouse, faMessage, faPeopleGroup, faStore, faTruck } from '@fortawesome/free-solid-svg-icons';
 import type { TranslationKey } from '../i18n';
 import type { UserRole } from './index';
 
@@ -11,9 +11,10 @@ export interface DashboardNavItem {
 
 export const dashboardNav = {
   customer: [
-    { to: '/app', label: 'adminOverview', icon: faHouse },
+    { to: '/app', label: 'customerOverview', icon: faHouse },
     { to: '/app/pickups', label: 'navPickups', icon: faTruck },
     { to: '/app/orders', label: 'navOrders', icon: faBoxOpen },
+    { to: '/app/reports', label: 'customerReports', icon: faChartPie },
     { to: '/app/subscription', label: 'navSubscription', icon: faCreditCard },
     { to: '/app/settings', label: 'navSettings', icon: faGear },
   ],

@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import { AuthProvider, useAuth } from '../lib/auth/AuthProvider';
 import { ChatWidget } from '../components/assistant/ChatWidget';
+import { LocaleProvider } from '../lib/i18n/LocaleProvider';
 
 function SessionChatWidget() {
   const { status, user } = useAuth();
@@ -11,5 +12,5 @@ function SessionChatWidget() {
 
 /** Gives every route access to the session while keeping navigation inside the router. */
 export function AuthProviderRoute() {
-  return <AuthProvider><Outlet /><SessionChatWidget /></AuthProvider>;
+  return <LocaleProvider><AuthProvider><Outlet /><SessionChatWidget /></AuthProvider></LocaleProvider>;
 }

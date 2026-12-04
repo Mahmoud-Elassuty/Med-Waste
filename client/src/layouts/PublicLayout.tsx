@@ -10,6 +10,7 @@ import { useAuth } from '../lib/auth/AuthProvider';
 import { OPEN_CART_EVENT, useCart, useCartCount } from '../lib/cart';
 import type { ProductPublicDTO } from '@medwaste/shared';
 import { MotionProvider } from '../lib/motion/MotionProvider';
+import { useLocale } from '../lib/i18n/LocaleProvider';
 
 /** Public shell with route-declared hero navigation state and full footer. */
 export function PublicLayout() {
@@ -18,6 +19,7 @@ export function PublicLayout() {
   const cartCount = useCartCount();
   const [cartOpen, setCartOpen] = useState(false);
   const reducedMotion = useReducedMotion();
+  const { locale } = useLocale();
 
   useEffect(() => {
     const openSharedCart = () => setCartOpen(true);
@@ -47,8 +49,8 @@ export function PublicLayout() {
       cartCount={cartCount}
     />
     {location.pathname.startsWith('/shop')
-      ? <main id="main-content" data-public-shell tabIndex={-1}><Outlet /></main>
-      : <MotionProvider><m.main key={location.pathname} id="main-content" data-public-shell tabIndex={-1} initial={reducedMotion ? false : { opacity: 0.96 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}><Outlet /></m.main></MotionProvider>}
+      ? <main key={`${location.pathname}-${locale}`} id="main-content" data-public-shell tabIndex={-1}><Outlet /></main>
+      : <MotionProvider><m.main key={`${location.pathname}-${locale}`} id="main-content" data-public-shell tabIndex={-1} initial={reducedMotion ? false : { opacity: 0.96 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}><Outlet /></m.main></MotionProvider>}
     <Footer />
     {cartOpen && <PublicCartDrawer onOpenChange={setCartOpen} />}
   </>;

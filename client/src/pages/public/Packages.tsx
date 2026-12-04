@@ -10,7 +10,8 @@ import {
   faTriangleExclamation,
 } from '@fortawesome/free-solid-svg-icons';
 import { WEEK_START, weekdayLabels, type PackageDTO } from '@medwaste/shared';
-import { t } from '../../lib/i18n';
+import { getActiveLocale, t } from '../../lib/i18n';
+import { useLocale } from '../../lib/i18n/LocaleProvider';
 import { usePackages } from '../../hooks';
 import { formatMonthTitle, buildMonthGrid, countMonthlyPickups, getPackagePickupWeekdays } from '../../lib/packagesCalendar';
 import { calculateEstimatedMonthlyCost } from '../../lib/pricing';
@@ -41,6 +42,7 @@ const steps = [
 type ForcedState = 'loading' | 'empty' | 'error';
 
 export function PackagesPage({ now: injectedNow }: { now?: Date }) {
+  const { locale } = useLocale();
   const [searchParams] = useSearchParams();
   const { data, isLoading, isError, refetch } = usePackages();
   const forcedState = import.meta.env.VITE_USE_MOCK === 'true' ? searchParams.get('state') as ForcedState | null : null;
@@ -70,7 +72,7 @@ export function PackagesPage({ now: injectedNow }: { now?: Date }) {
   const estimatedCost = selectedPlan
     ? calculateEstimatedMonthlyCost(selectedPlan.priceMonthly, expectedKg, selectedPlan.includedKgPerMonth, selectedPlan.overagePricePerKg)
     : 0;
-  const currencyAmount = new Intl.NumberFormat('en-US').format(estimatedCost);
+  const currencyAmount = new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-US').format(estimatedCost);
 
   return <div className="overflow-x-clip bg-white text-ink-900">
     <PageHeader />
@@ -171,7 +173,7 @@ function PlanPreview({
   const fillRatio = includedKg > 0 ? Math.min(expectedKg / includedKg, 1) : expectedKg > 0 ? 1 : 0;
   const fillHeight = Math.round(fillRatio * 92);
   const fillY = 146 - fillHeight;
-  const monthTitle = formatMonthTitle(now);
+  const monthTitle = formatMonthTitle(now, getActiveLocale() === 'ar' ? 'ar-EG' : 'en-US');
   const calendarLabel = t('packagesCalendarLabel').replace('{month}', monthTitle);
   const monthlyCount = t('packagesMonthlyPickupCount').replace('{count}', String(monthlyPickupCount));
   const status = overCapacity

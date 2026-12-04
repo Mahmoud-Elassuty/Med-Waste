@@ -210,6 +210,15 @@ export async function register(input: RegisterInput): Promise<Session> {
 export async function login(input: LoginInput): Promise<Session> {
   return saveSession(await sendValidated('/auth/login', 'POST', input, loginInputSchema, sessionSchema));
 }
+export function googleSignInUrl(next: string): string {
+  return `${API_BASE}/auth/google/start?${new URLSearchParams({ next }).toString()}`;
+}
+export async function getGooglePendingProfile(): Promise<{ email: string; contactName: string }> {
+  return api<{ email: string; contactName: string }>('/auth/google/pending');
+}
+export async function completeGoogleProfile(input: { facilityName: string; contactName: string; phone: string }): Promise<Session> {
+  return saveSession(await api<unknown>('/auth/google/complete', { method: 'POST', body: JSON.stringify(input) }) as Session);
+}
 export async function logout(): Promise<void> {
   try {
     logoutResponseSchema.parse(await api<unknown>('/auth/logout', { method: 'POST' }));

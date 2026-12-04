@@ -53,15 +53,15 @@ export function Styleguide() {
       <Eyebrow>01 / {t('sectionBrand')}</Eyebrow>
       <div className="mb-8 mt-3 grid gap-4 md:grid-cols-2 md:items-end"><h1 className="font-display text-4xl leading-tight sm:text-5xl">{t('styleguideTitle')}</h1><p className="max-w-lg text-sm leading-6 text-slate-500">{t('typeSampleBody')}</p></div>
       <div className="grid gap-4 lg:grid-cols-3">
-        <div className="grid min-h-64 content-center justify-items-center gap-5 rounded-3xl border border-mist-100 bg-white p-8 shadow-sm"><Eyebrow>On light</Eyebrow><Logo size="lg" tone="onLight" /><p className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">{t('tagline')}</p></div>
-        <div className="grid min-h-64 content-center justify-items-center gap-5 rounded-3xl bg-ink-900 p-8"><Eyebrow className="text-signal-500">On dark</Eyebrow><Logo size="lg" tone="onDark" /><p className="font-mono text-[10px] uppercase tracking-[0.2em] text-signal-500">{t('tagline')}</p></div>
-        <div className="grid min-h-64 content-center justify-items-center gap-5 rounded-3xl bg-ink-900 p-8"><Eyebrow className="text-signal-500">Reverse / card B</Eyebrow><Logo variant="reverse" size="lg" /><p className="font-mono text-[10px] uppercase tracking-[0.2em] text-signal-500">{t('tagline')}</p></div>
+        <div className="grid min-h-64 content-center justify-items-center gap-5 rounded-3xl border border-mist-100 bg-white p-8 shadow-sm"><Eyebrow>{t('styleOnLight')}</Eyebrow><Logo size="lg" tone="onLight" /><p className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">{t('tagline')}</p></div>
+        <div className="grid min-h-64 content-center justify-items-center gap-5 rounded-3xl bg-ink-900 p-8"><Eyebrow className="text-signal-500">{t('styleOnDark')}</Eyebrow><Logo size="lg" tone="onDark" /><p className="font-mono text-[10px] uppercase tracking-[0.2em] text-signal-500">{t('tagline')}</p></div>
+        <div className="grid min-h-64 content-center justify-items-center gap-5 rounded-3xl bg-ink-900 p-8"><Eyebrow className="text-signal-500">{t('styleReverseCard')}</Eyebrow><Logo variant="reverse" size="lg" /><p className="font-mono text-[10px] uppercase tracking-[0.2em] text-signal-500">{t('tagline')}</p></div>
       </div>
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="grid justify-items-center gap-3 p-6"><AppIconPrimary className="h-24 w-24" /><Eyebrow>{t('appIconPrimary')}</Eyebrow></Card>
         <Card className="grid justify-items-center gap-3 p-6"><AppIconAlternate className="h-24 w-24" /><Eyebrow>{t('appIconAlternate')}</Eyebrow></Card>
-        <Card className="grid justify-items-center gap-4 p-6"><Eyebrow>Favicon · supplied logo</Eyebrow><div className="flex items-center gap-5"><img src="/logo-new.png" width="16" height="16" alt="MedWaste favicon at 16 pixels" /><img src="/logo-new.png" width="32" height="32" alt="MedWaste favicon at 32 pixels" /></div><div className="flex items-center gap-3"><LogoMark simplified className="h-4 w-4" /><LogoMark simplified className="h-5 w-5" /><LogoMark className="h-8 w-8" /></div></Card>
-        <Card className="grid justify-items-center gap-3 bg-ink-900 p-6"><LogoMark simplified className="h-12 w-12 text-signal-500" /><Eyebrow className="text-signal-500">Simplified mark</Eyebrow></Card>
+        <Card className="grid justify-items-center gap-4 p-6"><Eyebrow>{t('styleFavicon')}</Eyebrow><div className="flex items-center gap-5"><img src="/logo-new.png" width="16" height="16" alt={t('styleFavicon16')} /><img src="/logo-new.png" width="32" height="32" alt={t('styleFavicon32')} /></div><div className="flex items-center gap-3"><LogoMark simplified className="h-4 w-4" /><LogoMark simplified className="h-5 w-5" /><LogoMark className="h-8 w-8" /></div></Card>
+        <Card className="grid justify-items-center gap-3 bg-ink-900 p-6"><LogoMark simplified className="h-12 w-12 text-signal-500" /><Eyebrow className="text-signal-500">{t('styleSimplified')}</Eyebrow></Card>
       </div>
     </Container>
 

@@ -18,7 +18,7 @@ const dimensions: Record<LogoSize, { mark: string; word: string }> = {
 export function Logo({ tone = 'onLight', variant = 'primary', size = 'md', animateRing = false, className = '' }: { tone?: LogoTone; variant?: LogoVariant; size?: LogoSize; animateRing?: boolean; className?: string }) {
   const markColor = variant === 'reverse' ? 'text-signal-500' : tone === 'onDark' ? 'text-white' : 'text-ink-900';
   const wordColor = variant === 'reverse' || tone === 'onDark' ? 'text-white' : 'text-ink-900';
-  return <span role="img" aria-label={t('appName')} className={`inline-flex items-center whitespace-nowrap ${size === 'sm' || size === 'xs' ? 'gap-1.5' : 'gap-2 sm:gap-3'} ${className}`}>
+  return <span role="img" aria-label={t('appName')} dir="ltr" className={`inline-flex items-center whitespace-nowrap ${size === 'sm' || size === 'xs' ? 'gap-1.5' : 'gap-2 sm:gap-3'} ${className}`}>
     {animateRing ? <span aria-hidden="true" className={`relative block ${dimensions[size].mark} shrink-0`}><LogoMark className="nav-logo-core absolute inset-0 h-full w-full" /><LogoMark className="nav-logo-ring absolute inset-0 h-full w-full" /></span>
       : <LogoMark className={`${dimensions[size].mark} ${markColor} shrink-0 transition-[width,height,transform,filter] duration-300 group-hover/brand:scale-110 group-hover/brand:drop-shadow-[0_0_9px_rgba(61,194,195,0.65)] motion-reduce:transition-none`} />}
     <Wordmark className={`${dimensions[size].word} ${wordColor} transition-[font-size,color] duration-300 motion-reduce:transition-none`} />

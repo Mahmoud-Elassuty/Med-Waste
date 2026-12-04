@@ -3,6 +3,8 @@ import { cancelPickup, changePassword, chooseSubscription, createInquiry, create
 import type { CreateGuestOrderInput, CreateOrderInput, RequestPickupInput } from '@medwaste/shared';
 import { queryKeys } from '../lib/queryKeys';
 import { usePackages } from './usePackages';
+import { useLocale } from '../lib/i18n/LocaleProvider';
+import { localizeOrder } from '../lib/i18n/localizeContent';
 
 /** Customer-facing data hooks use the F2 API client and shared query keys. */
 export function useProfile(enabled = true) {
@@ -30,7 +32,8 @@ export function useManifests() {
 }
 
 export function useOrders() {
-  return useQuery({ queryKey: queryKeys.me.orders, queryFn: getCustomerOrders });
+  const { locale } = useLocale();
+  return useQuery({ queryKey: queryKeys.me.orders, queryFn: getCustomerOrders, select: (orders) => orders.map((order) => localizeOrder(order, locale)) });
 }
 
 /** Plans share the already-centralized public catalog query and package DTO. */

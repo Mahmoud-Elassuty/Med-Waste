@@ -148,7 +148,7 @@ export function ContactPage() {
     ['packagesWeekdayFriday', false],
   ];
 
-  return <div className="grid min-w-0 lg:grid-cols-2">
+  return <div dir="ltr" className="grid min-w-0 lg:grid-cols-2">
     <section aria-labelledby="contact-page-title" className="relative isolate overflow-hidden bg-ink-900 px-5 py-6 text-white sm:px-8 lg:min-h-[calc(100svh-5rem)] lg:px-12 lg:py-6 xl:px-20">
       <LogoMark aria-hidden="true" className="pointer-events-none absolute -bottom-20 -left-20 h-72 w-72 opacity-[0.035] sm:-bottom-24 sm:-left-24 sm:h-96 sm:w-96" />
       <div className="relative z-10 mx-auto max-w-2xl">
@@ -189,7 +189,7 @@ export function ContactPage() {
 
           <Textarea label={t('contactMessageLabel')} required rows={2} className="!min-h-20" error={fieldErrors.message} {...register('message')} />
           <div aria-hidden="true" className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden">
-            <label htmlFor="contact-website">Website</label>
+            <label htmlFor="contact-website">{t('contactWebsite')}</label>
             <input id="contact-website" type="text" tabIndex={-1} autoComplete="off" {...register('website')} />
           </div>
           <div className="grid gap-3 border-t border-white/15 pt-4 sm:grid-cols-[auto_1fr] sm:items-center sm:justify-between">

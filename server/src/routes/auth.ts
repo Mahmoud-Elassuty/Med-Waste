@@ -1,5 +1,7 @@
-import { Router, type Response } from 'express';
+import { Router, type Request, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
+import { createClient } from '@supabase/supabase-js';
+import { z } from 'zod';
 import {
   changePasswordSchema,
   loginInputSchema,
@@ -15,6 +17,9 @@ import { ApiError } from '../middleware/errors.js';
 import { validateBody } from '../middleware/validate.js';
 
 const COOKIE = 'medwaste_refresh';
+const GOOGLE_VERIFIER_COOKIE = 'medwaste_google_verifier';
+const GOOGLE_PENDING_COOKIE = 'medwaste_google_pending';
+const GOOGLE_NEXT_COOKIE = 'medwaste_google_next';
 const cookieOptions = {
   httpOnly: true,
   secure: env.NODE_ENV === 'production',
@@ -22,6 +27,46 @@ const cookieOptions = {
   path: '/api/auth',
   maxAge: 30 * 24 * 60 * 60 * 1000,
 };
+const googleCookieOptions = {
+  ...cookieOptions,
+  path: '/api/auth/google',
+  maxAge: 10 * 60 * 1000,
+};
+const googleProfileSchema = z.object({
+  facilityName: z.string().trim().min(1).max(200),
+  contactName: z.string().trim().min(1).max(120),
+  phone: z.string().trim().min(5).max(32),
+}).strict();
+
+function safeGoogleNext(value: unknown): string {
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return '/app';
+  try {
+    const url = new URL(value, env.CLIENT_ORIGIN);
+    return url.origin === env.CLIENT_ORIGIN && !url.pathname.startsWith('/auth/google') ? `${url.pathname}${url.search}${url.hash}` : '/app';
+  } catch { return '/app'; }
+}
+
+function googleAuth(req: Request, res: Response) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY)
+    throw new ApiError(503, 'SERVICE_UNAVAILABLE', 'Authentication is not configured.');
+  return createClient(env.SUPABASE_URL, env.SUPABASE_PUBLISHABLE_KEY, {
+    auth: {
+      flowType: 'pkce', persistSession: true, autoRefreshToken: false, detectSessionInUrl: false,
+      storageKey: 'medwaste-google-oauth',
+      storage: {
+        getItem: (key) => key.endsWith('-code-verifier') ? req.cookies?.[GOOGLE_VERIFIER_COOKIE] ?? null : null,
+        setItem: (key, value) => { if (key.endsWith('-code-verifier')) res.cookie(GOOGLE_VERIFIER_COOKIE, value, googleCookieOptions); },
+        removeItem: (key) => { if (key.endsWith('-code-verifier')) res.clearCookie(GOOGLE_VERIFIER_COOKIE, googleCookieOptions); },
+      },
+    },
+  });
+}
+
+function googleRedirect(res: Response, destination: 'login' | 'finish', params: Record<string, string> = {}) {
+  const query = new URLSearchParams(params).toString();
+  res.setHeader('Cache-Control', 'no-store');
+  res.redirect(303, `${env.CLIENT_ORIGIN}/${destination === 'login' ? 'login' : 'auth/google/finish'}${query ? `?${query}` : ''}`);
+}
 const authLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 12,
@@ -95,6 +140,80 @@ async function sessionResponse(session: Session, res: Response, status = 200) {
 export function createAuthRouter() {
   const router = Router();
   router.use(requireTrustedOrigin);
+  router.get('/google/start', authLimit, async (req, res) => {
+    const next = safeGoogleNext(req.query.next);
+    res.clearCookie(GOOGLE_PENDING_COOKIE, googleCookieOptions);
+    const result = await googleAuth(req, res).auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: `${env.CLIENT_ORIGIN}/api/auth/google/callback`, skipBrowserRedirect: true },
+    });
+    if (result.error || !result.data.url) throw new ApiError(503, 'SERVICE_UNAVAILABLE', 'Google sign-in is unavailable.');
+    res.cookie(GOOGLE_NEXT_COOKIE, next, googleCookieOptions);
+    res.setHeader('Cache-Control', 'no-store');
+    res.redirect(302, result.data.url);
+  });
+  router.get('/google/callback', authLimit, async (req, res) => {
+    const next = safeGoogleNext(req.cookies?.[GOOGLE_NEXT_COOKIE]);
+    res.clearCookie(GOOGLE_NEXT_COOKIE, googleCookieOptions);
+    const code = typeof req.query.code === 'string' ? req.query.code : '';
+    if (!code || req.query.error) {
+      res.clearCookie(GOOGLE_VERIFIER_COOKIE, googleCookieOptions);
+      return googleRedirect(res, 'login', { google_error: 'cancelled' });
+    }
+    const result = await googleAuth(req, res).auth.exchangeCodeForSession(code);
+    if (result.error || !result.data.session) return googleRedirect(res, 'login', { google_error: 'failed' });
+    const authUser = result.data.user;
+    if (!authUser.email || !authUser.email_confirmed_at) return googleRedirect(res, 'login', { google_error: 'unverified' });
+    const existing = await database().user.findUnique({ where: { id: authUser.id }, include: { customer: true } });
+    if (existing) {
+      if (existing.email.toLowerCase() !== authUser.email.toLowerCase() || existing.role !== 'customer' || !existing.customer)
+        return googleRedirect(res, 'login', { google_error: 'account' });
+      await database().user.update({ where: { id: existing.id }, data: { lastSignInAt: new Date() } });
+      res.clearCookie(GOOGLE_PENDING_COOKIE, googleCookieOptions);
+      res.cookie(COOKIE, result.data.session.refresh_token, cookieOptions);
+      return googleRedirect(res, 'finish', { next });
+    }
+    const sameEmail = await database().user.findFirst({ where: { email: { equals: authUser.email, mode: 'insensitive' } } });
+    if (sameEmail) return googleRedirect(res, 'login', { google_error: 'account' });
+    res.cookie(GOOGLE_PENDING_COOKIE, result.data.session.refresh_token, googleCookieOptions);
+    googleRedirect(res, 'finish', { next });
+  });
+  router.get('/google/pending', authLimit, async (req, res) => {
+    const token = req.cookies?.[GOOGLE_PENDING_COOKIE];
+    if (typeof token !== 'string') throw new ApiError(401, 'UNAUTHORIZED', 'Google sign-in has expired.');
+    const refreshed = await publicAuth().auth.refreshSession({ refresh_token: token });
+    if (refreshed.error || !refreshed.data.session || !refreshed.data.user?.email)
+      throw new ApiError(401, 'UNAUTHORIZED', 'Google sign-in has expired.');
+    res.cookie(GOOGLE_PENDING_COOKIE, refreshed.data.session.refresh_token, googleCookieOptions);
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ data: {
+      email: refreshed.data.user.email,
+      contactName: typeof refreshed.data.user.user_metadata?.full_name === 'string'
+        ? refreshed.data.user.user_metadata.full_name.slice(0, 120) : '',
+    } });
+  });
+  router.post('/google/complete', authLimit, validateBody(googleProfileSchema), async (req, res) => {
+    const token = req.cookies?.[GOOGLE_PENDING_COOKIE];
+    if (typeof token !== 'string') throw new ApiError(401, 'UNAUTHORIZED', 'Google sign-in has expired.');
+    const refreshed = await publicAuth().auth.refreshSession({ refresh_token: token });
+    if (refreshed.error || !refreshed.data.session || !refreshed.data.user?.email || !refreshed.data.user.email_confirmed_at)
+      throw new ApiError(401, 'UNAUTHORIZED', 'Google sign-in has expired.');
+    res.cookie(GOOGLE_PENDING_COOKIE, refreshed.data.session.refresh_token, googleCookieOptions);
+    const authUser = refreshed.data.user;
+    const profile = googleProfileSchema.parse(req.body);
+    const sameEmail = await database().user.findFirst({ where: { email: { equals: authUser.email!, mode: 'insensitive' } } });
+    if (sameEmail && sameEmail.id !== authUser.id)
+      throw new ApiError(409, 'VALIDATION_ERROR', 'An account with this email already exists.');
+    if (sameEmail && sameEmail.role !== 'customer')
+      throw new ApiError(403, 'FORBIDDEN', 'Google sign-in is available for customer accounts only.');
+    if (!sameEmail) await database().user.create({ data: {
+      id: authUser.id, name: profile.contactName, email: authUser.email!, phone: profile.phone, role: 'customer',
+      lastSignInAt: new Date(),
+      customer: { create: { facilityName: profile.facilityName, contactName: profile.contactName, email: authUser.email!, phone: profile.phone } },
+    } });
+    res.clearCookie(GOOGLE_PENDING_COOKIE, googleCookieOptions);
+    await sessionResponse(refreshed.data.session, res);
+  });
   router.post('/register', authLimit, validateBody(registerInputSchema), async (req, res) => {
     const input = registerInputSchema.parse(req.body);
     if (await database().user.findUnique({ where: { email: input.email } }))

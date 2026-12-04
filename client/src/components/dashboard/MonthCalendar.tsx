@@ -4,8 +4,11 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { WEEK_START } from '@medwaste/shared';
 import { addCalendarDays, buildCalendarGrid, calendarDate } from '../../lib/calendar';
 import { formatCustomerDate } from '../../lib/customer/format';
+import { getActiveLocale } from '../../lib/i18n';
 
-const monthFormatter = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+function formatMonth(value: Date): string {
+  return new Intl.DateTimeFormat(getActiveLocale() === 'ar' ? 'ar-EG' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(value);
+}
 
 export interface MonthCalendarLabels {
   calendar: string;
@@ -129,7 +132,7 @@ export function MonthCalendar({
 
   return <div className="grid min-w-0 gap-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="font-display text-lg font-semibold text-ink-900" aria-live="polite">{monthFormatter.format(visibleMonth)}</h3>
+      <h3 className="font-display text-lg font-semibold text-ink-900" aria-live="polite">{formatMonth(visibleMonth)}</h3>
       <div className="flex gap-2">
         <button type="button" aria-label={labels.previousMonth} onClick={() => navigateTo(shiftMonth(visibleMonth, -1))} disabled={Boolean(minMonth && compareMonth(visibleMonth, monthStart(minMonth)) <= 0)} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-mist-100 text-ink-900 hover:bg-white-50 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500"><FontAwesomeIcon icon={faChevronLeft} aria-hidden="true" /></button>
         <button type="button" aria-label={labels.nextMonth} onClick={() => navigateTo(shiftMonth(visibleMonth, 1))} disabled={Boolean(maxMonth && compareMonth(visibleMonth, monthStart(maxMonth)) >= 0)} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-mist-100 text-ink-900 hover:bg-white-50 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500"><FontAwesomeIcon icon={faChevronRight} aria-hidden="true" /></button>

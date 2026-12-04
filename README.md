@@ -13,6 +13,7 @@ The React client and Express API are separate Vercel projects. The client forwar
 
 - Public pages for plans, products, waste classification, the team, contact, and manifest verification.
 - Customer accounts for subscriptions, pickup requests, orders, and account settings.
+- Customer sign-in with Google through Supabase Auth; first-time users complete their facility profile before entering the dashboard.
 - Admin tools for customers, pickups, manifests, orders, products, inquiries, and plans.
 - Customer notifications for admin instructions and important subscription, pickup, and order updates. Email delivery is optional and configured on the API server.
 - A support chat backed by the server's Groq API proxy and a platform-specific knowledge base. The API key stays on the server.
@@ -58,6 +59,14 @@ Open `http://localhost:5173` for the client and `http://localhost:4000/api/healt
 See [deployment and backup instructions](docs/backend/b9-free-deployment.md), [Groq support chat setup](docs/backend/b9-groq-support-chat.md), and [AI assistant setup](docs/backend/b9-ai-assistant.md) for the full configuration. Supabase Free does not provide managed daily backups; the repository includes a GitHub Actions logical backup workflow.
 
 The Brevo free plan currently permits up to 300 email sends per day. If email is unconfigured or a send fails, the customer still gets the in-app notification and the admin can see its email status on the customer details page. The API waits for Brevo's response before finishing the request; a `sent` status means Brevo accepted the message, not that the recipient opened it.
+
+## Google customer sign-in
+
+1. In Google Cloud, create a **Web application** OAuth client. Add the site's origin under Authorized JavaScript origins, and add the Supabase Google provider callback URL (shown in the Supabase dashboard) under Authorized redirect URIs. Keep the Google client secret in Supabase, never in this repository or the Vite client.
+2. In Supabase **Authentication → Providers → Google**, enable Google and enter the Google client ID and secret. Under **Authentication → URL Configuration**, allow `https://med-waste-client.vercel.app/api/auth/google/callback`. For local development, also allow `http://localhost:5173/api/auth/google/callback` and set `CLIENT_ORIGIN=http://localhost:5173` on the API.
+3. Deploy the API and client together. The client must keep `VITE_API_URL` empty so `/api/auth/google/*` uses the same-site Vercel rewrite. Google login is hidden in browser-only mock mode (`VITE_USE_MOCK=true`).
+
+Google users are always customer accounts. A first-time Google user enters facility name, contact name, and phone once. Existing accounts are accepted only when Supabase links the Google identity to the same Auth user ID; a separate account with the same email is never merged automatically. Admin sign-in remains email and password. See the [Supabase Google setup guide](https://supabase.com/docs/guides/auth/social-sign-in/auth-google).
 
 ## Project references
 

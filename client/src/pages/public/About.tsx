@@ -8,10 +8,13 @@ import { CtaSection } from './HomeSections';
 import { LogoMark } from '../../components/brand/LogoMark';
 import { Reveal, RevealGroup, RevealItem } from '../../lib/motion/primitives';
 import { TeamShowcase } from './TeamShowcase';
+import { useLocale } from '../../lib/i18n/LocaleProvider';
+import { localizeAboutStory } from '../../lib/i18n/localizeContent';
 
 const pillarIcons = [faFileCircleCheck, faShield, faCalendarCheck] as const;
 
 export function AboutPage() {
+  const { locale } = useLocale();
   return <div className="overflow-hidden bg-white text-ink-900">
     <section className="relative isolate overflow-hidden bg-[radial-gradient(circle_at_88%_12%,rgba(246,198,37,0.16),transparent_28%),radial-gradient(circle_at_8%_78%,rgba(33,120,111,0.09),transparent_34%)] py-10 sm:py-14 lg:py-16">
       <div aria-hidden="true" className="pointer-events-none absolute -right-20 top-10 h-80 w-80 rounded-full border border-teal-700/10 sm:h-[30rem] sm:w-[30rem]" />
@@ -29,9 +32,9 @@ export function AboutPage() {
             <div aria-hidden="true" className="mt-7 flex items-center gap-3"><span className="h-1 w-20 rounded-full bg-signal-500" /><span className="h-1 w-4 rounded-full bg-teal-700" /><span className="h-1 w-2 rounded-full bg-teal-700/40" /></div>
           </Reveal>
           <div className="grid content-start gap-5 text-sm leading-7 text-slate-500 sm:text-base">
-            <p>{aboutStory.claim_aboutStoryBeginning}</p>
-            <p>{aboutStory.claim_aboutObservedGaps}</p>
-            <p>{aboutStory.claim_aboutProductDescription}</p>
+            <p>{localizeAboutStory('claim_aboutStoryBeginning', aboutStory.claim_aboutStoryBeginning, locale)}</p>
+            <p>{localizeAboutStory('claim_aboutObservedGaps', aboutStory.claim_aboutObservedGaps, locale)}</p>
+            <p>{localizeAboutStory('claim_aboutProductDescription', aboutStory.claim_aboutProductDescription, locale)}</p>
           </div>
         </div>
 

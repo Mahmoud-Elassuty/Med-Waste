@@ -3,6 +3,7 @@ import { Link, NavLink } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faBars, faCartShopping, faChevronDown, faGear, faRightFromBracket } from '@fortawesome/free-solid-svg-icons';
 import { Logo } from './Logo';
+import { LanguageToggle } from './LanguageToggle';
 import { Button } from '../ui/Button';
 import { Container } from '../ui/Container';
 import { Drawer } from '../ui/Modal';
@@ -55,7 +56,7 @@ export function Navbar({ isAuthenticated, authLoading = false, role, cartCount, 
       : `${linkClasses} ${isActive ? 'border-b-2 border-signal-500' : ''}`}`}
   >{t(item.label)}</NavLink>);
 
-  return <div className="sticky top-0 z-40">
+  return <div dir="ltr" className="sticky top-0 z-40">
     <a href="#main-content" onClick={(event) => {
       const mainContent = document.getElementById('main-content');
       if (!mainContent) return;
@@ -65,27 +66,29 @@ export function Navbar({ isAuthenticated, authLoading = false, role, cartCount, 
       window.history.replaceState(null, '', '#main-content');
     }} className="sr-only z-[60] rounded-full bg-signal-500 px-4 py-2 font-semibold text-ink-900 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">{t('navSkip')}</a>
     <header className={`border-b border-transparent transition-[min-height,box-shadow] duration-300 motion-reduce:transition-none ${compact ? 'min-h-16' : 'min-h-20'} ${solid ? 'border-mist-100 bg-white shadow-sm' : 'bg-ink-900/25 backdrop-blur-sm'}`} data-nav-state={solid ? 'solid' : 'transparent'} data-nav-compact={compact}>
-      <Container className={`flex max-w-[1320px] items-center justify-between gap-1 transition-[min-height] duration-300 motion-reduce:transition-none sm:gap-2 xl:gap-5 ${compact ? 'min-h-16' : 'min-h-20'}`}>
+      <Container className={`relative flex max-w-[1600px] items-center justify-between gap-1 transition-[min-height] duration-300 motion-reduce:transition-none sm:gap-2 lg:px-10 2xl:gap-5 2xl:px-12 ${compact ? 'min-h-16' : 'min-h-20'}`}>
         <Link to="/" aria-label={t('logoHome')} className="group/brand min-w-0 justify-self-start rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500"><Logo tone={solid ? 'onLight' : 'onDark'} size={compact ? 'sm' : 'responsive'} animateRing className="transition-[gap] duration-300 motion-reduce:transition-none" /></Link>
-        <nav aria-label={t('navPrimary')} className="mx-auto hidden items-center gap-2 xl:flex 2xl:gap-4">{renderLinks()}</nav>
-        <div className="flex min-w-0 items-center justify-self-end gap-1 sm:gap-2 lg:gap-3">
+        <nav aria-label={t('navPrimary')} className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-2 2xl:flex 2xl:gap-4">{renderLinks()}</nav>
+        <div className="ml-auto flex min-w-0 items-center justify-self-end gap-1 sm:gap-2 lg:gap-3">
           <CartButton label={t('navCart')} count={cartCount} dark={!solid} />
           {notificationAction}
+          <LanguageToggle className="hidden sm:inline-flex" />
           {authLoading
-            ? <div aria-hidden="true" className="hidden h-11 w-11 rounded-full border border-mist-100 bg-mist-100 sm:block xl:w-56" />
+            ? <div aria-hidden="true" className="hidden h-11 w-11 rounded-full border border-mist-100 bg-mist-100 sm:block 2xl:w-56" />
             : isAuthenticated
-            ? <AccountMenu className="hidden xl:block" role={role} name={accountName} email={accountEmail} onSignOut={onSignOut} />
-            : <div className="hidden items-center gap-3 xl:flex">
+            ? <AccountMenu className="hidden 2xl:block" role={role} name={accountName} email={accountEmail} onSignOut={onSignOut} />
+            : <div className="hidden items-center gap-3 2xl:flex">
               <Link className={linkClasses} to="/login">{t('navLogin')}</Link>
               <Button size="sm" to="/register">{t('navGetStarted')}</Button>
             </div>}
-          {isAuthenticated && <AccountMenu className="hidden sm:block xl:hidden" compact role={role} name={accountName} email={accountEmail} onSignOut={onSignOut} />}
-          <button type="button" onClick={() => setMenuOpen(true)} aria-label={t('navOpenMenu')} className={`grid h-10 w-10 shrink-0 place-items-center rounded-full sm:h-11 sm:w-11 xl:hidden ${foreground} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500`}><FontAwesomeIcon icon={faBars} aria-hidden="true" /></button>
+          {isAuthenticated && <AccountMenu className="hidden sm:block 2xl:hidden" compact role={role} name={accountName} email={accountEmail} onSignOut={onSignOut} />}
+          <button type="button" onClick={() => setMenuOpen(true)} aria-label={t('navOpenMenu')} className={`grid h-11 w-11 shrink-0 place-items-center rounded-full 2xl:hidden ${foreground} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500`}><FontAwesomeIcon icon={faBars} aria-hidden="true" /></button>
         </div>
       </Container>
     </header>
-    <Drawer open={menuOpen} onOpenChange={setMenuOpen} title={t('navMenu')} side="right" className="grid-rows-[auto_minmax(0,1fr)]">
+    <Drawer open={menuOpen} onOpenChange={setMenuOpen} title={t('navMenu')} side="right" className="public-nav-drawer grid-rows-[auto_minmax(0,1fr)]">
       <div className="flex min-h-0 flex-col overflow-y-auto">
+        <LanguageToggle className="mb-4" onChange={() => setMenuOpen(false)} />
         <nav aria-label={t('navMobile')} className="grid gap-2">{renderLinks(true)}</nav>
         {authLoading
           ? <div aria-hidden="true" className="mt-auto h-11 rounded-full bg-mist-100" />
@@ -134,7 +137,7 @@ function AccountMenu({ role, name, email, onSignOut, compact = false, className 
 }
 
 function CartButton({ label, count, dark }: { label: string; count: number; dark: boolean }) {
-  return <button type="button" onClick={openCartDrawer} aria-label={count > 0 ? `${label}, ${count}` : label} className={`relative grid h-10 w-10 shrink-0 place-items-center rounded-full sm:h-11 sm:w-11 ${dark ? 'text-white hover:bg-white/10' : 'text-teal-700 hover:bg-mist-100'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500`}>
+  return <button type="button" onClick={openCartDrawer} aria-label={count > 0 ? `${label}, ${count}` : label} className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-full border ${dark ? 'border-white/25 text-white hover:bg-white/10' : 'border-mist-100 bg-white-50 text-teal-700 hover:border-teal-700/30 hover:bg-mist-100'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-500`}>
     <FontAwesomeIcon icon={faCartShopping} aria-hidden="true" />
     {count > 0 && <span aria-hidden="true" className="absolute right-0 top-0 grid min-h-5 min-w-5 place-items-center rounded-full bg-signal-500 px-1 text-[10px] font-bold text-ink-900">{count > 99 ? t('navCountMany') : count}</span>}
   </button>;

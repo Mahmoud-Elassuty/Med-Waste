@@ -12,6 +12,7 @@ export interface CustomerDashboardPages {
   pickupDetail?: ReactNode;
   requestPickup?: ReactNode;
   orders?: ReactNode;
+  reports?: ReactNode;
   orderDetail?: ReactNode;
   settings?: ReactNode;
 }
@@ -52,6 +53,7 @@ export function createDashboardChildRoutes(role: UserRole, page: ReactNode, cust
           : label === 'navSubscription' ? customerPages.subscription ?? page
           : label === 'navPickups' ? customerPages.pickups ?? page
             : label === 'navOrders' ? customerPages.orders ?? page
+              : label === 'customerReports' ? customerPages.reports ?? page
               : label === 'navSettings' ? customerPages.settings ?? page : page,
     }));
 
@@ -69,7 +71,7 @@ export function createDashboardChildRoutes(role: UserRole, page: ReactNode, cust
     ...(role === 'admin' ? [{ path: 'pickups/:pickupId', element: adminPages.pickupDetail ?? page }] : []),
     ...(role === 'customer' ? [{ path: 'billing', element: <Navigate to={`${root}/subscription`} replace /> }] : []),
     ...(role === 'customer' ? [{ path: 'dashboard', element: <Navigate to={root} replace /> }] : []),
-    // Removed legacy paths (including Admin Drivers, Payments, Reports, and Waste Guide) return to Overview.
+    // Removed legacy paths (including Admin Drivers, Payments, and Waste Guide) return to Overview.
     { path: '*', element: <Navigate to={home.to} replace /> },
   ];
 }
