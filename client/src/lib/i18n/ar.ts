@@ -1109,5 +1109,18 @@ export const ar: Record<string, string> = {
   "styleFavicon": "أيقونة الموقع · الشعار المعتمد",
   "styleFavicon16": "أيقونة ميدويست بحجم 16 بكسل",
   "styleFavicon32": "أيقونة ميدويست بحجم 32 بكسل",
-  "styleSimplified": "الرمز المبسط"
+  "styleSimplified": "الرمز المبسط",
+  "checkoutStripeMethod": "دفع آمن بالبطاقة عبر Stripe",
+  "checkoutStripeTestNotice": "وضع تجربة Stripe: استخدم بطاقة Visa التجريبية 4242 4242 4242 4242 في صفحة Stripe، مع تاريخ صلاحية مستقبلي وأي 3 أرقام للأمان. لن يُخصم أي مبلغ.",
+  "checkoutStripeLiveNotice": "ستدخل بيانات بطاقتك في صفحة Stripe الآمنة. لا تحتفظ MedWaste ببيانات البطاقة.",
+  "checkoutStripePay": "المتابعة للدفع الآمن",
+  "checkoutStripeStartFailed": "تعذر بدء الدفع الآمن. حاول مرة أخرى.",
+  "checkoutStripeCancelled": "أُلغيت عملية الدفع. عناصر السلة ما زالت محفوظة.",
+  "checkoutStripePaidTitle": "تم تأكيد الدفع",
+  "checkoutStripeOrderPaid": "تم دفع طلبك وإرساله إلى الفريق.",
+  "checkoutStripePlanPaid": "تم تأكيد دفع الباقة. سيراجع الفريق الطلب ويفعّل الباقة.",
+  "checkoutStripePendingTitle": "جارٍ تأكيد الدفع",
+  "checkoutStripePending": "ننتظر التأكيد الآمن من Stripe. ستتحدث الصفحة تلقائيًا.",
+  "checkoutStripeFailedTitle": "تعذر تأكيد الدفع",
+  "checkoutStripeFailed": "لم يتأكد الطلب. إذا ظهر خصم على بطاقتك، تواصل مع الفريق لمراجعة حالته أو استرداده."
 };

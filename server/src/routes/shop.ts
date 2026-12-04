@@ -14,6 +14,7 @@ import { ApiError } from '../middleware/errors.js';
 import { validateBody } from '../middleware/validate.js';
 import type { Identity } from '../auth/identity.js';
 import { createCustomerNotificationSafely } from '../services/customerNotifications.js';
+import { stripeMode } from '../services/stripe.js';
 
 const bucket = 'product-images';
 const include = { items: true, statusHistory: { orderBy: { timestamp: 'asc' as const } } };
@@ -93,12 +94,13 @@ async function storeImages(images: string[]) {
   }
 }
 
-async function createOrder(input: CreateOrderInput, owner: { customerId: string | null; userId: string | null; guestContact?: unknown; name: string; actorId: string }) {
+export type OrderOwner = { customerId: string | null; userId: string | null; guestContact?: unknown; name: string; actorId: string };
+
+export async function createOrderInTransaction(tx: Prisma.TransactionClient, input: CreateOrderInput, owner: OrderOwner, checkoutMode: 'simulated' | 'stripe' = 'simulated') {
   const quantities = new Map<string, number>();
   for (const item of input.items) quantities.set(item.productId, (quantities.get(item.productId) ?? 0) + item.quantity);
   if ([...quantities.values()].some((quantity) => !Number.isSafeInteger(quantity) || quantity > 100000))
     throw new ApiError(422, 'VALIDATION_ERROR', 'The requested quantity is too large.');
-  return db().$transaction(async (tx) => {
     const lines = [];
     for (const [key, quantity] of [...quantities].sort(([a], [b]) => a.localeCompare(b))) {
       const product = await tx.product.findFirst({ where: { OR: [{ id: key }, { sku: key }], isActive: true } }) ?? missing();
@@ -115,12 +117,15 @@ async function createOrder(input: CreateOrderInput, owner: { customerId: string 
       number: `ORD-${year}-${sequence.padStart(4, '0')}`, code: `OR-${year}-${sequence.padStart(6, '0')}`,
       customerId: owner.customerId, userId: owner.userId,
       ...(owner.guestContact ? { guestContact: owner.guestContact as Prisma.InputJsonValue } : {}),
-      totalPiasters: total, shippingAddress: input.shippingAddress, city: input.city, notes: input.notes,
+      totalPiasters: total, shippingAddress: input.shippingAddress, city: input.city, notes: input.notes, checkoutMode,
       items: { create: lines },
       statusHistory: { create: { from: null, to: 'placed', actorId: owner.actorId, actorRole: 'customer', actorName: owner.name } },
     }, include });
     return orderDto(row);
-  }, { maxWait: 30_000, timeout: 30_000 });
+}
+
+async function createOrder(input: CreateOrderInput, owner: OrderOwner) {
+  return db().$transaction((tx) => createOrderInTransaction(tx, input, owner), { maxWait: 30_000, timeout: 30_000 });
 }
 
 async function changeOrder(id: string, action: 'confirm' | 'deliver' | 'cancel', note: string | undefined, identity: Identity) {
@@ -159,6 +164,7 @@ export function createGuestShopRouter() {
   const router = Router();
   router.post('/orders', rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false }),
     validateBody(createGuestOrderInputSchema), async (req, res) => {
+      if (stripeMode() !== 'unconfigured') throw new ApiError(409, 'VALIDATION_ERROR', 'Use secure Stripe Checkout to place an order.');
       const { guestContact, ...input } = req.body;
       const row = await createOrder(input, { customerId: null, userId: null, guestContact, name: guestContact.name, actorId: 'guest-checkout' });
       res.status(201).json({ data: row });
@@ -174,6 +180,7 @@ export function createCustomerShopRouter() {
     res.json({ data: rows.map(orderDto) });
   });
   router.post('/orders', validateBody(createOrderInputSchema), async (req, res) => {
+    if (stripeMode() !== 'unconfigured') throw new ApiError(409, 'VALIDATION_ERROR', 'Use secure Stripe Checkout to place an order.');
     const identity = actor(res);
     const customer = await db().customer.findUnique({ where: { userId: identity.id } }) ?? missing();
     const row = await createOrder(req.body, { customerId: customer.id, userId: identity.id, name: identity.user.name, actorId: identity.id });

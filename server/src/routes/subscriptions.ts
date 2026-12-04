@@ -16,6 +16,7 @@ import type { Identity } from '../auth/identity.js';
 import { ApiError } from '../middleware/errors.js';
 import { validateBody } from '../middleware/validate.js';
 import { createCustomerNotificationSafely } from '../services/customerNotifications.js';
+import { stripeMode } from '../services/stripe.js';
 
 function database() {
   const db = getDatabase();
@@ -120,6 +121,7 @@ export function createCustomerRouter() {
     res.json({ data: row ? subscriptionDto(row, row.package) : null });
   });
   router.post('/subscription', validateBody(chooseSubscriptionInputSchema), async (req, res) => {
+    if (stripeMode() !== 'unconfigured') throw new ApiError(409, 'VALIDATION_ERROR', 'Use secure Stripe Checkout to request a plan.');
     const customer = await customerForUser(identity(res.locals).id);
     const row = await database().$transaction(async (tx) => {
       await requirePackage(req.body.packageId, tx);

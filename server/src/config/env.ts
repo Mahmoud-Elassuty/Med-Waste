@@ -19,6 +19,8 @@ const envSchema = z.object({
   XAI_IMAGE_MODEL: z.string().trim().default('grok-imagine-image-2.0'),
   GROQ_API_KEY: z.string().trim().default(''),
   GROQ_MODEL: z.string().trim().default('openai/gpt-oss-20b'),
+  STRIPE_SECRET_KEY: z.string().trim().default(''),
+  STRIPE_WEBHOOK_SECRET: z.string().trim().default(''),
   BREVO_API_KEY: z.string().trim().default(''),
   NOTIFICATION_FROM_EMAIL: z.union([z.string().email(), z.literal('')]).default(''),
   NOTIFICATION_FROM_NAME: z.string().trim().default('MedWaste'),

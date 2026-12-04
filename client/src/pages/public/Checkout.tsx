@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCircleCheck } from '@fortawesome/free-solid-svg-icons';
 import { useForm } from 'react-hook-form';
@@ -20,6 +21,7 @@ import { useToast } from '../../components/ui/Toast';
 import { useAuth } from '../../lib/auth/AuthProvider';
 import { RequireRole } from '../../routes/AuthGuards';
 import { DemoPaymentFields, useDemoPayment } from '../../components/checkout/DemoPaymentFields';
+import { createStripeOrder, createStripePlan, getPaymentConfig, getPaymentSessionStatus, redirectToStripe } from '../../lib/payments';
 
 type CheckoutFormValues = { shippingAddress: string; city: string; notes: string; name: string; facility: string; email: string; phone: string };
 const checkoutFieldsSchema = createOrderInputSchema.pick({ shippingAddress: true, city: true, notes: true });
@@ -28,7 +30,32 @@ const guestContactSchema = createGuestOrderInputSchema.shape.guestContact;
 export function CheckoutPage() {
   const [searchParams] = useSearchParams();
   const planCode = searchParams.get('plan');
+  const sessionId = searchParams.get('session_id');
+  if (searchParams.get('payment') === 'success' && sessionId) return <PaymentReturn sessionId={sessionId} />;
   return planCode ? <RequireRole role="customer"><SubscriptionCheckout planCode={planCode} /></RequireRole> : <ProductCheckout />;
+}
+
+function PaymentReturn({ sessionId }: { sessionId: string }) {
+  const cart = useCart();
+  const cleared = useRef(false);
+  const session = useQuery({ queryKey: ['payment-session', sessionId], queryFn: () => getPaymentSessionStatus(sessionId),
+    refetchInterval: (query) => query.state.data?.status === 'pending' || query.state.data?.status === 'refund_pending' ? 2000 : false });
+  useEffect(() => {
+    if (session.data?.status === 'paid' && session.data.kind === 'order' && !cleared.current) {
+      cleared.current = true;
+      cart.clear();
+    }
+  }, [cart, session.data?.kind, session.data?.status]);
+  const paid = session.data?.status === 'paid';
+  const failed = session.isError || session.data?.status === 'failed' || session.data?.status === 'refunded';
+  return <section className="min-h-[60vh] bg-white-50 py-12"><Container><Card className="mx-auto grid max-w-3xl gap-4 p-6 sm:p-8">
+    {paid && <FontAwesomeIcon icon={faCircleCheck} className="text-5xl text-teal-700" aria-hidden="true" />}
+    <h1 className="font-display text-3xl font-semibold text-ink-900">{t(paid ? 'checkoutStripePaidTitle' : failed ? 'checkoutStripeFailedTitle' : 'checkoutStripePendingTitle')}</h1>
+    <p role="status" className="text-sm leading-6 text-slate-500">{t(paid ? session.data?.kind === 'plan' ? 'checkoutStripePlanPaid' : 'checkoutStripeOrderPaid'
+      : failed ? 'checkoutStripeFailed' : 'checkoutStripePending')}</p>
+    {paid && session.data?.orderNumber && <p className="font-mono text-sm font-semibold text-teal-700">{session.data.orderNumber}</p>}
+    <Button to={session.data?.kind === 'plan' ? '/app/subscription' : '/shop'} variant="outline" className="justify-self-start">{t(session.data?.kind === 'plan' ? 'checkoutBackToSubscription' : 'checkoutBrowseShop')}</Button>
+  </Card></Container></section>;
 }
 
 function SubscriptionCheckout({ planCode }: { planCode: string }) {
@@ -36,16 +63,24 @@ function SubscriptionCheckout({ planCode }: { planCode: string }) {
   const plansQuery = usePlans();
   const subscriptionQuery = useSubscription();
   const chooseSubscription = useChooseSubscription();
+  const stripeConfig = useQuery({ queryKey: ['payment-config'], queryFn: getPaymentConfig, staleTime: 60_000 });
   const toast = useToast();
   const payment = useDemoPayment();
+  const [redirecting, setRedirecting] = useState(false);
   const plans = plansQuery.data ?? [];
   const plan = plans.find(({ code }) => code === planCode);
   const currentSubscription = subscriptionQuery.data;
   const loading = plansQuery.isLoading || subscriptionQuery.isLoading;
-  const error = plansQuery.isError || subscriptionQuery.isError;
+  const error = plansQuery.isError || subscriptionQuery.isError || stripeConfig.isError || (stripeConfig.data?.mode !== 'unconfigured' && stripeConfig.data?.enabled === false);
 
   const submitDemoPayment = async () => {
     if (!plan || currentSubscription?.status === 'active' || currentSubscription?.status === 'pending') return;
+    if (stripeConfig.data?.enabled) {
+      setRedirecting(true);
+      try { redirectToStripe((await createStripePlan(plan.code)).url); }
+      catch { setRedirecting(false); toast.error(t('checkoutStripeStartFailed')); }
+      return;
+    }
     if (!payment.validate()) return;
     try {
       await chooseSubscription.mutateAsync({ packageId: plan.code });
@@ -57,7 +92,7 @@ function SubscriptionCheckout({ planCode }: { planCode: string }) {
     }
   };
 
-  if (loading) return <div role="status" aria-label={t('checkoutLoading')} className="min-h-[60vh] bg-white-50 px-5 py-12"><div className="mx-auto max-w-5xl animate-pulse rounded-3xl bg-mist-100 p-10 motion-reduce:animate-none" /></div>;
+  if (loading || stripeConfig.isLoading) return <div role="status" aria-label={t('checkoutLoading')} className="min-h-[60vh] bg-white-50 px-5 py-12"><div className="mx-auto max-w-5xl animate-pulse rounded-3xl bg-mist-100 p-10 motion-reduce:animate-none" /></div>;
   if (error) return <section className="min-h-[60vh] bg-white-50 py-12"><Container><div role="alert" className="mx-auto max-w-3xl rounded-3xl border border-mist-100 bg-white p-6"><h1 className="font-display text-3xl font-semibold text-ink-900">{t('checkoutErrorTitle')}</h1><p className="mt-2 text-sm text-slate-500">{t('checkoutErrorDescription')}</p><Button type="button" variant="outline" onClick={() => { void Promise.all([plansQuery.refetch(), subscriptionQuery.refetch()]); }}>{t('checkoutRetry')}</Button></div></Container></section>;
   if (!plan) return <section className="min-h-[60vh] bg-white-50 py-12"><Container><Card className="mx-auto max-w-3xl"><EmptyState title={t('checkoutPlanUnavailable')} description={t('checkoutPlanUnavailableDescription')} action={<Button to="/app/subscription">{t('customerViewSubscription')}</Button>} /></Card></Container></section>;
   if (currentSubscription?.status === 'pending' || currentSubscription?.status === 'active') return <section className="min-h-[60vh] bg-white-50 py-12"><Container><Card className="mx-auto grid max-w-3xl gap-4 p-6 sm:p-8"><FontAwesomeIcon icon={faCircleCheck} className="text-4xl text-teal-700" aria-hidden="true" /><h1 className="font-display text-3xl font-semibold text-ink-900">{t(currentSubscription.status === 'pending' ? 'checkoutSubscriptionPendingTitle' : 'checkoutSubscriptionActiveTitle')}</h1><p className="text-sm leading-6 text-slate-500">{t(currentSubscription.status === 'pending' ? 'checkoutSubscriptionPendingDescription' : 'checkoutSubscriptionActiveDescription')}</p><Button to="/app/subscription" variant="outline" className="justify-self-start">{t('customerViewSubscription')}</Button></Card></Container></section>;
@@ -81,12 +116,13 @@ function SubscriptionCheckout({ planCode }: { planCode: string }) {
 
           <Card className="grid content-start gap-5 p-5 sm:p-6">
             <h2 className="font-display text-xl font-semibold text-ink-900">{t('checkoutSubscriptionPaymentHeading')}</h2>
+            {new URLSearchParams(window.location.search).get('payment') === 'cancelled' && <p role="status" className="rounded-xl border border-mist-100 bg-white p-3 text-sm text-ink-900">{t('checkoutStripeCancelled')}</p>}
             <div className="rounded-2xl border border-teal-700/20 bg-mist-100 p-4">
-              <p className="font-semibold text-ink-900">{t('checkoutSubscriptionDemoMethod')}</p>
-              <p className="mt-2 text-sm leading-6 text-slate-500">{t('checkoutSubscriptionDemoNotice')}</p>
+              <p className="font-semibold text-ink-900">{t(stripeConfig.data?.enabled ? 'checkoutStripeMethod' : 'checkoutSubscriptionDemoMethod')}</p>
+              <p className="mt-2 text-sm leading-6 text-slate-500">{t(stripeConfig.data?.enabled ? stripeConfig.data.mode === 'test' ? 'checkoutStripeTestNotice' : 'checkoutStripeLiveNotice' : 'checkoutSubscriptionDemoNotice')}</p>
             </div>
-            <DemoPaymentFields payment={payment} />
-            <Button type="button" size="lg" className="w-full" disabled={chooseSubscription.isPending} loading={chooseSubscription.isPending} onClick={() => void submitDemoPayment()}>{t('checkoutSubscriptionConfirmPayment')}</Button>
+            {!stripeConfig.data?.enabled && <DemoPaymentFields payment={payment} />}
+            <Button type="button" size="lg" className="w-full" disabled={chooseSubscription.isPending || redirecting} loading={chooseSubscription.isPending || redirecting} onClick={() => void submitDemoPayment()}>{t(stripeConfig.data?.enabled ? 'checkoutStripePay' : 'checkoutSubscriptionConfirmPayment')}</Button>
             <Button to="/app/subscription" variant="outline" className="w-full">{t('checkoutBackToSubscription')}</Button>
           </Card>
         </div>
@@ -104,8 +140,10 @@ function ProductCheckout() {
   const profileQuery = useProfile(isCustomer);
   const createOrder = useCreateOrder();
   const createGuestOrder = useCreateGuestOrder();
+  const stripeConfig = useQuery({ queryKey: ['payment-config'], queryFn: getPaymentConfig, staleTime: 60_000 });
   const [guestOrderPlaced, setGuestOrderPlaced] = useState<Order | null>(null);
   const payment = useDemoPayment();
+  const [redirecting, setRedirecting] = useState(false);
   const { register, handleSubmit, reset, setError, formState } = useForm<CheckoutFormValues>({
     defaultValues: { shippingAddress: '', city: '', notes: '', name: '', facility: '', email: '', phone: '' },
   });
@@ -145,13 +183,21 @@ function ProductCheckout() {
       }
       return;
     }
-    if (!payment.validate()) return;
+    if (!stripeConfig.data?.enabled && !payment.validate()) return;
     const items = rows.flatMap(({ item, product }) => product ? [{ productId: item.productId, quantity: item.qty }] : []);
     if (!items.length || missingProducts) {
       setError('root.server', { type: 'server', message: t('checkoutProductsUnavailable') });
       return;
     }
     try {
+      if (stripeConfig.data?.enabled) {
+        setRedirecting(true);
+        const session = isCustomer
+          ? await createStripeOrder({ items, ...parsed.data }, true)
+          : await createStripeOrder({ items, ...parsed.data, guestContact: guestContact!.data }, false);
+        redirectToStripe(session.url);
+        return;
+      }
       const order = isCustomer
         ? await createOrder.mutateAsync({ items, ...parsed.data })
         : await createGuestOrder.mutateAsync({ items, ...parsed.data, guestContact: guestContact!.data });
@@ -160,15 +206,16 @@ function ProductCheckout() {
       if (isCustomer) navigate(`/app/orders/${encodeURIComponent(order.id)}`, { replace: true, state: { demoPaid: true } });
       else setGuestOrderPlaced(order);
     } catch {
+      setRedirecting(false);
       setError('root.server', { type: 'server', message: t('checkoutCreateFailed') });
     }
   });
 
   if (guestOrderPlaced) return <section className="min-h-[60vh] bg-white-50 py-12"><Container><Card className="mx-auto grid max-w-3xl gap-4 p-6 sm:p-8"><FontAwesomeIcon icon={faCircleCheck} className="text-5xl text-teal-700" aria-hidden="true" /><p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-teal-700">{t('checkoutEyebrow')}</p><h1 className="font-display text-3xl font-semibold text-ink-900">{t('checkoutGuestSuccessTitle')}</h1><p className="text-sm leading-6 text-slate-500">{t('checkoutDemoComplete')}</p><p className="text-sm leading-6 text-slate-500">{t('checkoutGuestSuccessDescription').replace('{number}', guestOrderPlaced.number)}</p><Button to="/shop" className="justify-self-start">{t('checkoutBrowseShop')}</Button></Card></Container></section>;
-  if (productsQuery.isLoading || (isCustomer && profileQuery.isLoading)) {
+  if (productsQuery.isLoading || stripeConfig.isLoading || (isCustomer && profileQuery.isLoading)) {
     return <div role="status" aria-label={t('checkoutLoading')} className="min-h-[60vh] bg-white-50 px-5 py-12"><div className="mx-auto max-w-5xl animate-pulse rounded-3xl bg-mist-100 p-10 motion-reduce:animate-none" /></div>;
   }
-  if (productsQuery.isError) {
+  if (productsQuery.isError || stripeConfig.isError || (stripeConfig.data?.mode !== 'unconfigured' && stripeConfig.data?.enabled === false)) {
     return <section className="min-h-[60vh] bg-white-50 py-12"><Container><div role="alert" className="mx-auto max-w-3xl rounded-3xl border border-mist-100 bg-white p-6"><h1 className="font-display text-3xl font-semibold text-ink-900">{t('checkoutErrorTitle')}</h1><p className="mt-2 text-sm text-slate-500">{t('checkoutErrorDescription')}</p><Button type="button" variant="outline" onClick={() => { void productsQuery.refetch(); }}>{t('checkoutRetry')}</Button></div></Container></section>;
   }
   if (cart.items.length === 0) {
@@ -185,6 +232,7 @@ function ProductCheckout() {
         <form noValidate onSubmit={onSubmit} className="mt-6 grid min-w-0 gap-5 lg:grid-cols-[1fr_0.9fr]">
           <Card className="grid content-start gap-4 p-5 sm:p-6">
             <h2 className="font-display text-xl font-semibold text-ink-900">{t('checkoutDeliveryHeading')}</h2>
+            {new URLSearchParams(window.location.search).get('payment') === 'cancelled' && <p role="status" className="rounded-xl border border-mist-100 bg-white p-3 text-sm text-ink-900">{t('checkoutStripeCancelled')}</p>}
             {!isCustomer && <>
               <Input label={t('checkoutContactName')} autoComplete="name" required error={formState.errors.name?.message} {...register('name')} />
               <Input label={t('checkoutFacility')} autoComplete="organization" required error={formState.errors.facility?.message} {...register('facility')} />
@@ -194,7 +242,7 @@ function ProductCheckout() {
             <Input label={t('checkoutAddress')} autoComplete="street-address" required error={formState.errors.shippingAddress ? t('checkoutAddressInvalid') : undefined} {...register('shippingAddress')} />
             <Input label={t('checkoutCity')} autoComplete="address-level2" required error={formState.errors.city ? t('checkoutCityInvalid') : undefined} {...register('city')} />
             <Textarea label={t('checkoutNotes')} rows={3} error={formState.errors.notes ? t('checkoutNotesInvalid') : undefined} {...register('notes')} />
-            <p className="rounded-2xl border border-teal-700/15 bg-mist-100 p-4 text-sm leading-6 text-ink-900">{t('checkoutDemoNotice')}</p>
+            <p className="rounded-2xl border border-teal-700/15 bg-mist-100 p-4 text-sm leading-6 text-ink-900">{t(stripeConfig.data?.enabled ? stripeConfig.data.mode === 'test' ? 'checkoutStripeTestNotice' : 'checkoutStripeLiveNotice' : 'checkoutDemoNotice')}</p>
           </Card>
 
           <Card className="grid content-start gap-4 p-5 sm:p-6">
@@ -212,9 +260,9 @@ function ProductCheckout() {
               <span className="text-sm font-medium text-slate-500">{t('shopSubtotal')}</span>
               <strong className="font-display text-xl tabular-nums text-ink-900">{formatShopMoney(subtotal)}</strong>
             </div>
-            <DemoPaymentFields payment={payment} />
+            {!stripeConfig.data?.enabled && <DemoPaymentFields payment={payment} />}
             {formState.errors.root?.server && <p role="alert" className="rounded-xl border border-waste-infectious/30 bg-waste-infectious/5 p-3 text-sm text-ink-900">{formState.errors.root.server.message}</p>}
-            <Button type="submit" size="lg" className="w-full" disabled={missingProducts || createOrder.isPending || createGuestOrder.isPending} loading={createOrder.isPending || createGuestOrder.isPending}>{t('checkoutPlaceDemoOrder')}</Button>
+            <Button type="submit" size="lg" className="w-full" disabled={missingProducts || createOrder.isPending || createGuestOrder.isPending || redirecting} loading={createOrder.isPending || createGuestOrder.isPending || redirecting}>{t(stripeConfig.data?.enabled ? 'checkoutStripePay' : 'checkoutPlaceDemoOrder')}</Button>
           </Card>
         </form>
       </div>

@@ -19,7 +19,7 @@ The React client and Express API are separate Vercel projects. The client forwar
 - A support chat backed by the server's Groq API proxy and a platform-specific knowledge base. The API key stays on the server.
 - Responsive layouts for mobile, tablet, and desktop, with reduced-motion support.
 
-**Payment is a demonstration flow.** Card fields are validated for realistic formatting, but no payment provider is connected and no real charge is made. Do not enter a real card number. The optional xAI/Hugging Face image assistant is separate from the Groq support chat and requires its own configured provider and credits.
+Checkout supports Stripe hosted payments for shop products and one-month plan purchases when the server has both Stripe secrets configured. The customer is redirected to Stripe to enter card details; MedWaste never stores card numbers. Orders and plan requests are recorded only after a verified payment webhook. A paid plan still awaits admin activation. Without Stripe configuration, the existing demonstration checkout remains available and makes no real charge; never enter a real card number in that demo form. The optional xAI/Hugging Face image assistant is separate from the Groq support chat and requires its own configured provider and credits.
 
 ## Technology
 
@@ -67,6 +67,15 @@ The Brevo free plan currently permits up to 300 email sends per day. If email is
 3. Deploy the API and client together. The client must keep `VITE_API_URL` empty so `/api/auth/google/*` uses the same-site Vercel rewrite. Google login is hidden in browser-only mock mode (`VITE_USE_MOCK=true`).
 
 Google users are always customer accounts. A first-time Google user enters facility name, contact name, and phone once. Existing accounts are accepted only when Supabase links the Google identity to the same Auth user ID; a separate account with the same email is never merged automatically. Admin sign-in remains email and password. See the [Supabase Google setup guide](https://supabase.com/docs/guides/auth/social-sign-in/auth-google).
+
+## Stripe payment setup
+
+1. Create a Stripe account in a [supported business country](https://stripe.com/global). Egypt is not currently listed for opening a Stripe payments account. Stripe test mode can be used for a prototype; live card payments require an eligible account and Stripe processing fees.
+2. Apply `server/prisma/migrations/202612040001_stripe_checkout` to the target database through the existing CI migration workflow (`prisma migrate deploy`) before deploying code with this feature.
+3. Add `STRIPE_SECRET_KEY=sk_test_...` to the server environment. In Stripe test mode, create a webhook destination pointing to `https://med-waste-rho.vercel.app/api/payments/webhook` (or `http://localhost:4000/api/payments/webhook` when forwarding locally) and subscribe to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, and `checkout.session.expired`. Add that destination's `whsec_...` signing secret as `STRIPE_WEBHOOK_SECRET` on the server. The two values must come from the same Stripe mode. Do not add either value to the client or Git.
+4. In test mode, use Stripe's test Visa `4242 4242 4242 4242` on the Stripe hosted checkout, any future expiry, and any three-digit CVC. No funds move in test mode. Test a shop order and a plan checkout, then confirm the webhook marks the order paid or the plan pending admin activation. Keep live keys disabled until the payment and refund process is ready.
+
+The checkout amount is calculated again on the server in EGP piasters. Product stock and plan availability are checked before payment and again when the payment webhook arrives. If an item or plan becomes unavailable between those points, the integration requests a Stripe refund and shows the attempt as refunded. Admin cancellation of an already paid order does **not** automatically refund it; issue and reconcile that refund in Stripe Dashboard. Stripe keys alone do not enable checkout: the webhook signing secret is required as well.
 
 ## Project references
 

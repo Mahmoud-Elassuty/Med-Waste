@@ -90,9 +90,22 @@ enum InquiryStatus {
   handled
 }
 
-// This marker is not a payment receipt. No payment provider or card data is stored.
 enum CheckoutMode {
   simulated
+  stripe
+}
+
+enum PaymentCheckoutKind {
+  order
+  plan
+}
+
+enum PaymentCheckoutStatus {
+  pending
+  paid
+  failed
+  refund_pending
+  refunded
 }
 
 // B2 assigns the Supabase Auth user ID here. Passwords and refresh tokens belong
@@ -367,6 +380,27 @@ model Order {
 
   @@index([customerId, createdAt])
   @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+// Checkout drafts contain delivery details and a price snapshot, never card data.
+model PaymentCheckout {
+  id                    String                @id @default(uuid())
+  kind                  PaymentCheckoutKind
+  status                PaymentCheckoutStatus @default(pending)
+  customerId            String?
+  userId                String?
+  payload               Json
+  amountPiasters        BigInt
+  currency              String                @default("egp")
+  stripeSessionId       String?               @unique
+  stripePaymentIntentId String?
+  orderId               String?               @unique
+  refundId              String?
+  createdAt             DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime              @updatedAt @db.Timestamptz(3)
+
+  @@index([customerId, createdAt])
   @@index([status, createdAt])
 }
 

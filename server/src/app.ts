@@ -18,6 +18,7 @@ import { createAdminOverviewRouter } from './routes/overview.js';
 import { createAssistantRouter } from './routes/assistant.js';
 import { createChatRouter } from './routes/chat.js';
 import { createAdminNotificationsRouter, createCustomerNotificationsRouter } from './routes/notifications.js';
+import { createPaymentRouter, createStripeWebhookRouter } from './routes/payments.js';
 
 export function createApp(options: HealthOptions = {
   checkDatabase: env.DATABASE_URL ? checkDatabase : undefined,
@@ -31,6 +32,8 @@ export function createApp(options: HealthOptions = {
   app.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false,
     message: { code: 'RATE_LIMITED', message: 'Too many requests. Please try again later.' },
   }));
+  // Signature verification requires the exact raw bytes, before express.json().
+  app.use('/api/payments/webhook', express.raw({ type: 'application/json', limit: '256kb' }), createStripeWebhookRouter());
   app.use(express.json({ limit: '4mb' }));
   app.use(cookieParser());
   // Preserve the existing client contract. The scaffold's health URL remains an alias.
@@ -44,6 +47,7 @@ export function createApp(options: HealthOptions = {
   app.use('/api', createPublicManifestsRouter());
   app.use('/api', createAssistantRouter());
   app.use('/api', createChatRouter());
+  app.use('/api/payments', createPaymentRouter());
   app.use('/api/admin', requireRole('admin'));
   app.use('/api/me', requireRole('customer'));
   app.use('/api/admin', createAdminSubscriptionsRouter());
