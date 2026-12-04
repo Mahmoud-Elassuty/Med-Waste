@@ -29,10 +29,6 @@ test('guest can adjust a real cart and place a demo order', async ({ page }) => 
   await page.getByRole('textbox', { name: 'Phone' }).fill('+201000000001');
   await page.getByRole('textbox', { name: 'Delivery address' }).fill('12 Clinic Street');
   await page.getByRole('textbox', { name: 'City' }).fill('Cairo');
-  await page.getByLabel('Name on card').fill('B8 Guest');
-  await page.getByLabel('Card number').fill('4242424242424242');
-  await page.getByLabel('Expiry (MM/YY)').fill('12/35');
-  await page.getByLabel('CVC').fill('123');
   await page.getByRole('button', { name: 'Place demo order' }).click();
   await expect(page.getByRole('heading', { name: 'Your order has been placed' })).toBeVisible();
 });
