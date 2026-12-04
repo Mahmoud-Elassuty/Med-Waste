@@ -58,7 +58,8 @@ function disposeRoute(view: Awaited<ReturnType<typeof expectRouteToRender>>) {
 
 const appRouteTree = router.routes[0] as unknown as RouteNode;
 const routePatterns = [...new Set(registeredPaths([appRouteTree]))].filter((path) => path.startsWith('/'));
-const publicPaths = routePatterns.filter((path) => !path.startsWith('/app') && !path.startsWith('/admin') && path !== '/checkout');
+// The Google finish route needs OAuth callback parameters and correctly shows an error without them.
+const publicPaths = routePatterns.filter((path) => !path.startsWith('/app') && !path.startsWith('/admin') && !['/checkout', '/auth/google/finish'].includes(path));
 // These two legacy aliases intentionally redirect to the current customer paths.
 // Keep route rendering focused on pages; the static route/link guard covers the aliases.
 const customerPaths = routePatterns.filter((path) => path.startsWith('/app') && !['/app/dashboard', '/app/billing'].includes(path));

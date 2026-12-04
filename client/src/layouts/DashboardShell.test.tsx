@@ -16,7 +16,7 @@ import { DashboardPage } from '../pages/dashboard/DashboardPage';
 afterEach(() => { cleanup(); localStorage.clear(); });
 
 const expectedLabels = {
-  customer: ['Overview', 'Pickups', 'Orders', 'Subscription', 'Settings'],
+  customer: ['Overview', 'Pickups', 'Orders', 'Reports', 'Subscription', 'Settings'],
   admin: ['Overview', 'Customers', 'Pickups', 'Packages', 'Shop', 'Inquiries', 'Settings'],
 } as const;
 

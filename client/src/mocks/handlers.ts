@@ -281,6 +281,7 @@ function applyOrderAction(id: unknown, action: OrderAction, user: User, note?: s
 }
 
 export const handlers = [
+  http.get('/api/payments/config', () => ok(z.object({ mode: z.literal('unconfigured'), enabled: z.literal(false) }), { mode: 'unconfigured', enabled: false })),
   // Authentication: mock tokens and passwords are intentionally development-only.
   http.post('/api/auth/refresh', () => fail('UNAUTHORIZED', 'Please sign in again.', 401)),
   http.post('/api/auth/register', async ({ request }) => {

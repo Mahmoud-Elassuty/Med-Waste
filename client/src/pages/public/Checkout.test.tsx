@@ -46,13 +46,9 @@ describe('demo checkout', () => {
     expect(await screen.findByLabelText(/Delivery address/)).toHaveValue('12 Tahrir Street, Dokki');
     expect(await screen.findByLabelText(/City/)).toHaveValue('Cairo');
     expect(screen.getByText('Demo checkout only. No payment method is connected and no money is charged.')).toBeInTheDocument();
-    expect(screen.getByLabelText('Card number')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Card number')).not.toBeInTheDocument();
     expect((await axe(container)).violations).toEqual([]);
 
-    await user.type(screen.getByLabelText('Name on card'), 'Mariam Khaled');
-    await user.type(screen.getByLabelText('Card number'), '4242424242424242');
-    await user.type(screen.getByLabelText('Expiry (MM/YY)'), '12/35');
-    await user.type(screen.getByLabelText('CVC'), '123');
     await user.click(screen.getByRole('button', { name: 'Place demo order' }));
     expect(await screen.findByRole('heading', { name: 'Order created' })).toBeInTheDocument();
     expect(mockDb.orders).toHaveLength(orderCount + 1);
@@ -76,10 +72,6 @@ describe('demo checkout', () => {
     await user.type(screen.getByRole('textbox', { name: 'Phone' }), '+201000000099');
     await user.type(screen.getByRole('textbox', { name: 'Delivery address' }), '15 Nile Street');
     await user.type(screen.getByRole('textbox', { name: 'City' }), 'Cairo');
-    await user.type(screen.getByLabelText('Name on card'), 'Mahmoud Hassan');
-    await user.type(screen.getByLabelText('Card number'), '4242424242424242');
-    await user.type(screen.getByLabelText('Expiry (MM/YY)'), '12/35');
-    await user.type(screen.getByLabelText('CVC'), '123');
     await user.click(screen.getByRole('button', { name: 'Place demo order' }));
 
     expect(await screen.findByRole('heading', { name: 'Your order has been placed' })).toBeInTheDocument();
